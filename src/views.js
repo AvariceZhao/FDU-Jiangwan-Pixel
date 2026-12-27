@@ -168,7 +168,8 @@ function setSkyCamera(o){
  let a=skyData.bearing
  o.yaw=normAngle(a+s.az);o.pitch=clamp(skyAltitude()+s.el,-1.4,1.51)
  if(current.student)current.student.model.visible=current.student.shadow.visible=false
- if(walkCam.fov!==64||walkCam.far>800){walkCam.fov=64;walkCam.near=.074;walkCam.far=720;walkCam.updateProjectionMatrix()}
+ const fov=s.fov??64
+ if(walkCam.fov!==fov||walkCam.far>800){walkCam.fov=fov;walkCam.near=.074;walkCam.far=720;walkCam.updateProjectionMatrix()}
  const c=walkCam.position
  c.set(1085.53,3.27+max(0,.179-skyData.altitude)*100,676.2)
  o.camTilt=o.pitch

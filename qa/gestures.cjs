@@ -1,0 +1,65 @@
+const {run}=require('./launch.cjs')
+const assert=require('node:assert/strict')
+const drag=async(p,x,y,u,v,button='left')=>{
+ await p.mouse.move(x,y)
+ await p.mouse.down({button})
+ await p.mouse.move(u,v,{steps:9})
+ await p.mouse.up({button})
+ await p.waitForTimeout(145)
+}
+const getState=p=>p.evaluate(()=>{
+ const j=window.__jw
+ if(j.walk)return {yaw:j.walk.yaw,pitch:j.walk.pitch,fov:j.walkCam.fov}
+ const {x,z,angle,elev,span}=j.view
+ return {x,z,angle,elev,span}
+})
+const zoom=async (p,x,y,d=-160)=>{
+ await p.mouse.move(x,y)
+ await p.mouse.wheel(0,d)
+ await p.waitForTimeout(230)
+ return getState(p)
+}
+const label=async p=>p.evaluate(()=>{
+ const el=[...document.querySelectorAll('#labels button')].find(x=>x.offsetWidth>0)
+ const b=el.getBoundingClientRect()
+ return {x:b.x+b.width/2,y:b.y+b.height/2,id:el.dataset.poi}
+})
+run(async p=>{
+ await p.waitForSelector('#cover',{state:'hidden'})
+ const [x,y]=[762,426]
+ assert.equal(await p.evaluate(([x,y])=>document.elementFromPoint(x,y).id,[x,y]),'gl')
+ let a=await getState(p),b=await zoom(p,x,y)
+ assert(b.span<a.span*.83,JSON.stringify(b))
+ let c=await zoom(p,x,y,160)
+ assert(Math.abs(c.span-a.span)<.03)
+ await drag(p,x,y,x+113,y+66)
+ let d=await getState(p)
+ console.log('Zoom and orbit',a,b,c,d)
+ assert(Math.abs(d.angle-c.angle)>.55&&d.elev>c.elev+.22)
+ await drag(p,x,y,x-117,y+91,'right')
+ let e=await getState(p)
+ assert(Math.hypot(e.x-d.x,e.z-d.z)>30&&Math.abs(e.angle-d.angle)<.003)
+ const pin=await label(p)
+ let f=await zoom(p,pin.x,pin.y)
+ assert(f.span<e.span*.83)
+ const g=await label(p)
+ await drag(p,g.x,g.y,g.x-107,g.y-40)
+ let h=await getState(p)
+ assert(Math.abs(h.angle-f.angle)>.5)
+ assert.equal(await p.locator('#placeCard').isVisible(),false)
+ const l=await label(p)
+ await p.mouse.click(l.x,l.y)
+ await p.waitForSelector('#placeCard:visible',{timeout:3000})
+ assert.equal(await p.evaluate(()=>location.hash),'#place/'+l.id)
+ console.log('Pan and label interactions OK',e.x,e.z,l.id)
+ for(const way of ['walk/cross2/4','walk/cross2/4/third','13-atrium']){
+  await p.evaluate(id=>location.hash=id,way)
+  await p.waitForTimeout(330)
+  let start=await getState(p)
+  await drag(p,x,y,x+145,y+63)
+  let end=await zoom(p,x,y)
+  assert(Math.abs(end.yaw-start.yaw)>.45&&Math.abs(end.pitch-start.pitch)>.18,JSON.stringify({start,end}))
+  assert(end.fov<start.fov*.85,JSON.stringify({start,end}))
+  console.log(way,start,end)
+ }
+},{width:1390,height:856}).catch(e=>{console.error(e);process.exitCode=1})

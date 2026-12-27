@@ -4,7 +4,9 @@
 html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#bfe1de;touch-action:none}
 body{user-select:none;-webkit-user-select:none}
 #campus,#ui,#walkUI,#cover,#dialogBox,#labels,#campus>canvas{display:block;position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-#gl{touch-action:none;pointer-events:auto;cursor:grab;outline:0;image-rendering:pixelated}
+/* The WebGL canvas accepts input. Weather and route overlays pass it through. */
+#campus > #gl{pointer-events:auto}
+#gl{touch-action:none;cursor:grab;outline:0;image-rendering:pixelated}
 #gl.on{cursor:pointer}#gl.drag{cursor:grabbing}#gl.pan{cursor:move}
 body[data-ready="0"] #ui{opacity:0}#ui{transition:opacity .26s}
 #ui>*:not(#walkUI),#walkUI>*,#labels>*{pointer-events:auto;position:absolute}
@@ -89,7 +91,7 @@ input[type=range]{height:12px;cursor:pointer;accent-color:var(--blue)}
 #scale:before{left:0}#scale:after{right:0}
 #unhide{position:absolute;right:var(--edge);bottom:var(--bottom);opacity:.27}
 #unhide:hover{opacity:1}
-#labels button{display:flex;background:#fffef4;color:#142d45;box-shadow:0 2px 8px #192f5033,0 1px 2px #0f2b451f;padding:6px 10px;line-height:1.2;font-size:12px;border-radius:9px;gap:5px;white-space:nowrap;position:absolute;border:1px solid #ffffffe0;font-weight:670;will-change:transform;transition:background-color .12s,color .12s}
+#labels button{touch-action:none;display:flex;background:#fffef4;color:#142d45;box-shadow:0 2px 8px #192f5033,0 1px 2px #0f2b451f;padding:6px 10px;line-height:1.2;font-size:12px;border-radius:9px;gap:5px;white-space:nowrap;position:absolute;border:1px solid #ffffffe0;font-weight:670;will-change:transform;transition:background-color .12s,color .12s}
 #labels button[data-category="校门"]{background:#173f67;color:#fffdf6;border-color:#fffbdf47}
 #labels button[data-category="风景"]{background:#e8fbf5;color:#125061;border-color:#fbffffbc}
 #labels button.hot{background:#ffdb81;color:#462e16;z-index:5;border-color:#fff5db}

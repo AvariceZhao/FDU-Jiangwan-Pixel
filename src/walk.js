@@ -178,7 +178,8 @@ function placeEyes(dt,force=false){
  const o=walkState
  if(o.skyLook){setSkyCamera(o);return}
  if(o.shot){showStation(o);return}
- if(walkCam.fov!==62||walkCam.far>800){walkCam.fov=62;walkCam.near=.074;walkCam.far=720;walkCam.updateProjectionMatrix()}
+ const fov=o.fov??62
+ if(walkCam.fov!==fov||walkCam.far>800){walkCam.fov=fov;walkCam.near=.074;walkCam.far=720;walkCam.updateProjectionMatrix()}
  let position=walkCam.position,sy=sin(o.yaw),cy=cos(o.yaw),y=o.alt+1.621
  let target=o.pitch
  if(o.third){

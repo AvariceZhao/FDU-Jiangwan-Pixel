@@ -183,22 +183,33 @@ function mapGestures(){
   let [a,b]=pointers.values()
   return {x:(a.x+b.x)*.5,y:(a.y+b.y)*.5,d:hypot(a.x-b.x,a.y-b.y),angle:atan2(a.y-b.y,a.x-b.x)}
  }
- stage.oncontextmenu=e=>e.preventDefault()
- stage.onwheel=e=>{
-  if(walkState?.shot){walkState.fov=clamp(walkState.fov*Math.exp(e.deltaY*.001),10,W<D?119:96);dirty=true;e.preventDefault();return}
-  if(walkState||!$('dialogBox').hidden)return
+ // The canvas and its clickable place labels share a gesture surface.
+ // Keep this handler below the UI so lists and controls can scroll normally.
+ const surface=$('campus')
+ surface.oncontextmenu=e=>e.preventDefault()
+ surface.addEventListener('wheel',e=>{
+  if(!$('dialogBox').hidden)return
   e.preventDefault()
-  const factor=clamp(e.deltaY*(e.deltaMode===1?14:1),-220,220)
-  zoomAt(Math.exp(factor*(e.ctrlKey?.006:.00188)),e.clientX,e.clientY,false)
- }
- stage.onpointerdown=e=>{
+  const dy=clamp(e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?D:1),-220,220)
+  if(!dy)return
+  if(walkState){
+   const lens=walkState.skyLook||walkState
+   const fov=lens.fov??(walkState.skyLook?64:62)
+   const zoom=Math.exp(dy*(e.ctrlKey?.005:.00138))
+   lens.fov=clamp(fov*zoom,walkState.shot||walkState.skyLook?10:24,W<D?119:96)
+   dirty=true
+  }else zoomAt(Math.exp(dy*(e.ctrlKey?.006:.00188)),e.clientX,e.clientY,false)
+ },{passive:false})
+ surface.onpointerdown=e=>{
   if(walkState){startLook(e);return}
   if(e.button>2)return
-  if(!$('clockPopup').hidden){closeClock();return}
+  if(!$('dialogBox').hidden)return
+  if(!$('clockPopup').hidden)closeClock()
+  const pin=e.target.closest('[data-poi]')?.dataset.poi
   stage.setPointerCapture(e.pointerId)
   let x=e.clientX,y=e.clientY
   pointers.set(e.pointerId,{x,y})
-  drag={x,y,ox:x,oy:y,moved:pointers.size>1,pan:e.shiftKey||panMode||e.button!==0,button:e.button}
+  drag={x,y,ox:x,oy:y,pin,moved:pointers.size>1,pan:e.shiftKey||panMode||e.button!==0,button:e.button}
   if(pointers.size>1)drag.multi=multi()
   stage.classList.add('drag');setHover('')
  }
@@ -238,7 +249,7 @@ function mapGestures(){
   if(!hold||hold.moved||hold.button!==0||e.type!=='pointerup')return
   let {x,y}=hold
   if(panelMode&&panelMode!=='route'){closePopups();dirty=true;return}
-  let id=pickAt(x,y)
+  let id=hold.pin||pickAt(x,y)
   if(!id){
    const [u,v]=groundPoint(x,y),cp=nearestPlace(u,v)[0]
    if(hypot(u-cp.x,v-cp.z)<min(cp.size*.23,max(3,8*view.span/D)))id=cp.id
