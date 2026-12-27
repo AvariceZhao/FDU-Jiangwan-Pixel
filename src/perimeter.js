@@ -28,6 +28,51 @@ function jwTownAprons(){
  pen.restore()
 }
 
+// Distance from the actual campus outline, not the centre of the map.
+// Cache a small field once. The low-resolution cells only control the
+// kilometre-scale atmospheric fade, never the grass or road outlines.
+function jwTownDistance(border,cx,cz,dim){
+ const size=320,inv=dim/size,band=243,values=new Uint8Array(size*size).fill(255)
+ const col=x=>(x-cx)/inv+.5*(size-1),row=z=>(z-cz)/inv+.5*(size-1)
+ for(let j=0;j<border.length;j++){
+  const [x,z]=border[j],[u,v]=border[(j+1)%border.length]
+  const dx=u-x,dz=v-z,l2=dx*dx+dz*dz||1
+  const left=max(0,floor(col(min(x,u)-band))),right=min(size-1,ceil(col(max(x,u)+band)))
+  const top=max(0,floor(row(min(z,v)-band))),bottom=min(size-1,ceil(row(max(z,v)+band)))
+  for(let iz=top;iz<=bottom;iz++){
+   const b=cz+(iz-.5*(size-1))*inv-z
+   for(let ix=left;ix<=right;ix++){
+    const a=cx+(ix-.5*(size-1))*inv-x,t=clamp((dx*a+dz*b)/l2,0,1)
+    const distance=sqrt((a-t*dx)**2+(b-t*dz)**2),k=iz*size+ix
+    values[k]=min(values[k],round(255*distance/band))
+   }
+  }
+ }
+ const tex=new T.DataTexture(values,size,size,T.RedFormat,T.UnsignedByteType)
+ tex.minFilter=tex.magFilter=T.LinearFilter;tex.needsUpdate=true
+ uni.tTownRange.value=tex
+ uni.townFrame.value.set(cx,cz,1/dim)
+}
+// Streets, trees and the outer ground fade together. Keep the edge clear,
+// then restore the lighter background well beyond the first city block.
+function jwTownAirGL(){return `
+uniform sampler2D tTownRange;
+uniform vec3 townFrame;
+vec3 jwTownAir(vec3 body){
+ vec2 p=wp.xz-townFrame.xy;
+ float d=texture2D(tTownRange,.5+p*townFrame.z).r;
+ float outer=smoothstep(.04,.98,d);
+ vec2 uv=abs(p/vec2(1060.,807.));
+ float range=.85*max(uv.x,uv.y)+.15*length(uv);
+ float farFog=smoothstep(.68,1.087,range)*smoothstep(.035,.54,d);
+ if(roaming<.5){
+  body=mix(body,vec3(dot(body,vec3(.247,.656,.097))),.23*outer);
+  farFog=mix(farFog,1.,.263*outer);
+ }
+ return mix(body,hazeCol,farFog);
+}
+`}
+
 // The area outside the surveyed campus is scenery. Its top face has the exact
 // campus contour cut out. No B(), pen, walk cell, shadow caster or route here.
 function jwPerimeter(){
@@ -67,23 +112,51 @@ function jwPerimeter(){
    return [x-(k-v)*f,z+(i-u)*f]
   })
  }
- // Subdued blocks of grass. Leave the high-contrast paths to the university.
- panel(cx,cz,dim+8,dim+8,'#99b77b')
+ // Match the lawn in begin(). A separate random stream keeps all street
+ // furniture and tree positions intact when the stipple changes.
+ panel(cx,cz,dim+8,dim+8,'#a9ca6d')
+ g.beginPath();for(const p of park)g.lineTo(...p);g.closePath();g.fillStyle='#a7c96a';g.fill()
  for(let i=0;i<3200;i++){
   const x=round(next()*542)*4-255,z=round(next()*412)*4-160
-  panel(x,z,24+round(next()*14)*4,12+round(next()*10)*4,i%2?'#628e651a':'#ccdd8b2e')
+  panel(x,z,24+round(next()*14)*4,12+round(next()*10)*4,i%2?'#8ebb671f':'#cce37a21')
  }
- g.beginPath();for(const p of park)g.lineTo(...p);g.closePath();g.fillStyle='#85ac72';g.fill()
+ const keep=state
+ const grass=['#b5d46999','#a6c96899','#9ec16b99','#b4d77599','#a0c46899','#a5cc7099','#b1cb6999','#aac76699']
+ for(let i=0;i<24900;i++){
+  const x=floor(next()*542)*4-255,z=floor(next()*412)*4-160
+  panel(x,z,4+floor(next()*5)*4,4+floor(next()*3)*4,grass[i%8])
+ }
+ state=keep
  for(const p of trails)line(p,3.3,'#cad0a1')
  // Low crowns past the first few blocks of flats stay in the atlas.
  for(const [x,z,r] of far){
   oval(x,z,r*.84,r*.71,0,'#4b755f81')
   oval(x-.7,z-.8,r*.612,r*.54,0,'#5e9262cf')
  }
- // Paint all banks before the water so the three ponds meet without seams.
- for(const [extra,col] of [[15,'#739c69'],[5,'#688766'],[2.2,'#bab790'],[0,'#548483'],[-3.7,'#57929c']]){
-  for(const [w,p] of rivers)line(p,w+extra,col)
+ // The park water used to end on the straight edges of the campus mesh.
+ // Set the painted banks just beyond those edges so the peninsula has a
+ // rounded shore. The surveyed lake, collision boundary and bridges stay put.
+ function bank(extra){
+  const d=-extra*.57
+  g.beginPath();g.rect(cx-dim*.5,cz-dim*.5,dim,dim)
+  g.moveTo(1240,705)
+  g.bezierCurveTo(1314,720,1374+d,747,1366+d,796)
+  g.bezierCurveTo(1360+d,832+d,1331,848+d,1297,845+d)
+  g.quadraticCurveTo(1253,842+d,1211,813)
+  g.closePath()
+  g.clip('evenodd')
+ }
+ // Keep the cul-de-sac ends round where channels meet the south edge.
+ const channels=rivers.map(([w,p],i)=>{
+  if(i===2)return [w,[...p.slice(0,-2),[1080,1119.52]]]
+  if(i===7)return [w,[[967,1213],...p.slice(1)]]
+  return [w,p]
+ })
+ for(const [extra,col] of [[4,'#86ae5e'],[2.6,'#d3bc96'],[.5,'#478d91'],[-1,'#85d8ca'],[-3,'#61c6c4'],[-5,'#51b7c0'],[-8,'#3daabb']]){
+  g.save();bank(extra)
+  for(const [w,p] of channels)line(p,w+extra,col)
   for(const [x,z,w,d,a] of ponds)oval(x,z,w+extra*.5,d+extra*.5,a,col)
+  g.restore()
  }
  line(rail,33,'#aba792');line(rail,29,'#807970')
  for(let j=-3;j<=3;j++){
@@ -194,7 +267,10 @@ function jwPerimeter(){
   if(j<1060)piece(x,z,h*.765,w*.73,w*.704,h*.214,v>.44?0x83b264:0x589958,83,v)
  }
  const atlas=new T.CanvasTexture(layer)
- const mat=new T.ShaderMaterial({defines:{TOWN:1},uniforms:{...uni,tTown:{value:atlas}},vertexShader:vs,fragmentShader:jwTownFragment()})
+ atlas.anisotropy=4
+ uni.tTown.value=atlas
+ jwTownDistance(border,cx,cz,dim)
+ const mat=new T.ShaderMaterial({defines:{TOWN:1},uniforms:uni,vertexShader:vs,fragmentShader:jwTownFragment()})
  for(const batch of batches.values()){
   const mesh=blocksMesh(batch,mat)
   mesh.name='校外街坊';mesh.layers.set(1);mesh.frustumCulled=true;mesh.computeBoundingSphere()
@@ -214,7 +290,7 @@ function jwPerimeter(){
  for(const [tag,attr,size] of [['position',p,3],['normal',n,3],['tone',tone,4],['code',code,3],['uv',uv,2]])
   geo.setAttribute(tag,new T.Float32BufferAttribute(attr,size))
  geo.setIndex(idx)
- const apron=new T.Mesh(geo,mat)
+ const apron=new T.Mesh(geo,terrainMat)
  apron.name='校外地景';apron.layers.set(1);apron.renderOrder=2;world.add(apron)
  current.jwPerimeter={lots:lots.length+homes.length,bridges:bridges.length,trees:trees.length,blocks:count,batches:batches.size+1}
 }
@@ -226,9 +302,9 @@ flat in vec2 panelSize;
 varying vec3 vn;
 varying vec3 wp;
 varying vec2 st;
-uniform sampler2D tTown;
 uniform vec3 ambient,sunColor,sunDir,hazeCol;
 uniform float quarter,night,wet,ice,haze,roaming;
+${jwTownAirGL()}
 float cityCell(vec2 p){
  vec3 v=fract(p.xyx*vec3(.11369,.13787,.12121));
  v+=dot(v,v.yzx+11.19);
@@ -237,19 +313,7 @@ float cityCell(vec2 p){
 void main(){
  float k=vc.w,top=max(vn.y,0.),emission=0.,snow=ice*top;
  vec3 c=vc.rgb;
- if(k==80.){
-  c=texture2D(tTown,st).rgb;
-  if(c.g>c.r*1.07&&c.g>c.b*1.1){
-   if(quarter<.5)c*=vec3(.962,1.07,1.104);
-   else if(quarter<1.5)c*=vec3(.856,.99,1.12);
-   else if(quarter>2.5)c*=vec3(1.05,.96,1.09);
-   snow*=.87;
-  }else if(c.b>c.g*1.02&&c.g>c.r*1.2){
-   c+=.049*(cityCell(floor(wp.xz*vec2(.19,.66)))-.51);
-   snow*=.36;
-  }else snow*=.32;
-  c*=1.-.066*wet;
- }else if(k==83.){
+ if(k==83.){
   if(quarter<.5)c=mix(c,id.y>.923?vec3(.93,.773,.728):vec3(.594,.793,.394),.51);
   else if(quarter>2.5)c=mix(c,vec3(.327,.563,.517),.7);
   else if(quarter>1.5&&id.y>.47)c=mix(c,id.y>.692?vec3(.946,.631,.213):vec3(.766,.399,.19),.83);
@@ -272,22 +336,14 @@ void main(){
  vec3 light=ambient*(.921+dot(vn,vec3(.064,.108,.033)))+
    sunColor*(.075+.09*top+.85*max(dot(vn,sunDir),0.));
  vec3 body=mix(c*light,vec3(1.,.819,.489),night*emission);
- // Fade into the same sky as the university. Distant streets recede before
- // the canvas edge, including at the widest orthographic zoom.
- vec2 uv=abs((wp.xz-vec2(830.,669.))/vec2(1060.,807.));
- float range=.85*max(uv.x,uv.y)+.15*length(uv);
- float fog=.045+.955*smoothstep(.68,1.087,range);
+ if(quarter>2.5)body*=vec3(.977,1.,1.035);
+ body=jwTownAir(body);
  if(roaming>.5){
   float dist=distance(cameraPosition,wp)*(roaming>2.5?.018:roaming>1.5?.103:1.);
   float mist=max(1.-exp(-dist*(.00161+.029*haze)),smoothstep(275.,550.,dist));
-  fog=mix(fog,1.,mist);
- }else{
-  // Keep the campus streets and labels prominent on the orthographic map.
-  body=mix(body,vec3(dot(body,vec3(.247,.656,.097))),.24);
-  fog=mix(fog,1.,.256);
-  fog=mix(fog,1.,min(.34,haze*.52)*(.64+smoothstep(.3,.6,gl_FragCoord.z)*.64));
- }
- gl_FragColor=vec4(mix(body,hazeCol,clamp(fog,0.,1.)),1.);
+  body=mix(body,hazeCol,.97*mist);
+ }else if(haze>.01)body=mix(body,hazeCol,min(.34,haze*.52)*(.64+smoothstep(.3,.6,gl_FragCoord.z)*.64));
+ gl_FragColor=vec4(body,1.);
 }`}
 
 // Satellite survey in world metres. The surveyed industrial railway, university

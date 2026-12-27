@@ -19,6 +19,7 @@ const moods=[
 const SS=['春','夏','秋','冬'],DATES=['04.05','07.15','11.12','01.12'],weather=()=>wNames[skyType]
 let uni={
  shadowSlope:{value:0},tLampField:{value:null},tLeafFall:{value:null},
+ tTown:{value:null},tTownRange:{value:null},townFrame:{value:new T.Vector3()},
  tShadow:{value:null},tLetters:{value:null},tInlay:{value:null},tMainStone:{value:null},tLand:{value:null},tCourt:{value:null},depthMatrix:{value:new T.Matrix4()},texel:{value:1/3072},skyDir:{value:V()},sunDir:{value:V()},ambient:{value:V()},sunColor:{value:V()},night:{value:0},wet:{value:0},ice:{value:0},haze:{value:0},hazeCol:{value:V()},time:{value:0},quarter:{value:2},pickID:{value:-1},activeID:{value:-1},roaming:{value:0},preview:{value:0}
 }
 function initGPU(){
@@ -169,6 +170,7 @@ uniform sampler2D tLetters;
 uniform sampler2D tInlay;
 #ifdef LANDING
 uniform sampler2D tMainStone;
+uniform sampler2D tTown;
 #endif
 uniform mat4 depthMatrix;
 uniform vec3 hazeCol;
@@ -400,6 +402,9 @@ bool courtSurface(inout vec3 base){
 #endif
 
 ${jwMaterialGL()}
+#ifdef LANDING
+${jwTownAirGL()}
+#endif
 ${jwLitterGL()}
 ${typeof jwWaterGL==='function'?jwWaterGL():''}
 void main(){
@@ -414,12 +419,17 @@ void main(){
  float water=0.;
  float win=0.;
  #ifdef LANDING
- if(k==20.){
-   vec4 val=texture2D(tLand,st);
+ // Both sides of the surveyed outline receive the same season, wetness,
+ // lighting, grass detail and water glints, right up to the shared edge.
+ if(k==20.||k==80.){
+   vec4 val=k==80.?texture2D(tTown,st):texture2D(tLand,st);
    c=val.rgb;
 
-   bool court=courtSurface(c);
-   ${typeof jwPlazaShader==='undefined'?'':'jwPlazaStone(c);'}
+   bool court=false;
+   if(k==20.){
+    court=courtSurface(c);
+    ${typeof jwPlazaShader==='undefined'?'':'jwPlazaStone(c);'}
+   }
    if(court){
      if(ice>0.)c=mix(c,vec3(.885,.944,.979)*(.976+.024*val.g),.916*ice);
    }else if(c.g>c.r*1.075&&c.g>c.b*1.1){
@@ -806,7 +816,7 @@ void main(){
    float amount=glow*night*level;
    light+=vec3(1.,.784,.447)*(.936+.093*n.y)*amount*(1.-.26*step(1110.,wp.x)*step(wp.x,1127.)*step(wp.z,358.)*step(337.,wp.z));
    if(k==74.||k==75.)light+=vec3(1.,.952,.825)*(.11+.168*glow)*night;
-   if(k==20.&&water<.5){
+   if((k==20.||k==80.)&&water<.5){
      float hx=hash(floor(wp.xz*vec2(8.,5.)))-.49;
      float shine=amount*amount*(1.+wet*1.8)*(.823+.253*hx);
      c+=vec3(.18,.138,.073)*shine;
@@ -841,6 +851,9 @@ void main(){
    if(abs(pickID-id.x)<.4)base=mix(base,vec3(1.,.88,.429),.18);
    else if(abs(activeID-id.x)<.4)base+=vec3(.027,.017,.004);
  }
+ #ifdef LANDING
+ if(k==80.)base=jwTownAir(base);
+ #endif
  if(roaming>.5){
    float dist=distance(cameraPosition,wp)*(roaming>2.5?.018:roaming>1.5?.103:1.);
    float ambientMist=.00161+.029*haze;
