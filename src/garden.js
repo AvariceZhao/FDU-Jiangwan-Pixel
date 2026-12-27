@@ -1,0 +1,166 @@
+// Roadside planting, groves and lake banks. No random sequence depends on an earlier building.
+function jwGarden(){
+ const prior=seed
+ seed=231196
+ const cell=14,index=new Map(),near=(x,z)=>floor(x/cell)+floor(z/cell)*2048
+ function cache(x,z,w,d,c=1,s=0,round=false){
+  const sx=w*abs(c)+d*abs(s)+6,sz=w*abs(s)+d*abs(c)+6,rec={x,z,w,d,c,s,round}
+  for(let i=floor((x-sx)/cell);i<=floor((x+sx)/cell);i++)for(let j=floor((z-sz)/cell);j<=floor((z+sz)/cell);j++){
+   let k=i+j*2048
+   if(!index.has(k))index.set(k,[])
+   index.get(k).push(rec)
+  }
+ }
+ function free(x,z,r){
+  let a=index.get(near(x,z))
+  if(a)for(let m of a){
+   let u=x-m.x,v=z-m.z
+   if(m.round?u*u+v*v<(m.w+r)**2:abs(u*m.c-v*m.s)<m.w+r&&abs(u*m.s+v*m.c)<m.d+r)return false
+  }
+  return true
+ }
+ for(let row of blocks)cache(...row)
+ for(let [x,z,r] of busy)cache(x,z,r,r,1,0,true)
+ for(let p of spots){
+  let [x,z,tx,tz]=p.view
+  cache(x,z,1.7,1.7)
+  let length=min(26,hypot(x-tx,z-tz)),a=atan2(tx-x,tz-z)
+  cache(x+.5*length*sin(a),z+.5*length*cos(a),.96,.51*length,cos(a),sin(a))
+ }
+ // Preserve the sight lines of survey cameras at the science buildings as well.
+ for(const key of ['15-plaza','13-arcade','13-crown','13-columns','13-glass','16-stone']){
+  const {x,z,yaw:a}=viewStation(key),[u,v]=viewsJW[key][1],len=hypot(u-x,v-z)
+  cache((x+u)*.5,(z+v)*.5,1.83,len*.5+1.41,cos(-a),sin(-a))
+ }
+ // Keep the designed avenues, but don't seed extra trees between a lens and its subject.
+ for(const key in viewsJW){
+  const {x,z,y,yaw:a}=viewStation(key)
+  if(y>13)continue
+  const [u,v]=viewsJW[key][1],len=min(16.5,hypot(u-x,v-z)*.79)
+  cache(x+sin(a)*len*.5,z-cos(a)*len*.5,1.27,len*.5+1.63,cos(a),-sin(a))
+ }
+ cache(1081.9656,744.8873,22,29,cos(57.892*rad),sin(57.892*rad))
+ for(let j=0;j<boxes.length;j+=11){
+  let x=boxes[j],z=boxes[j+1],w=boxes[j+3]*.5,d=boxes[j+4]*.5,h=boxes[j+5],top=boxes[j+2]+h*.5
+  if(top>.47&&top-h<6.7&&w+d>1.3&&w*d>.086)cache(x,z,w,d,cos(boxes[j+9]),sin(boxes[j+9]))
+ }
+ // Protect meadow and equipment court. The wild area south of the library is intentionally open.
+ // Keep the lotus-pool sightline to the distant clock tower.
+ cache(877.75,732,1.30,19.7,cos(.083),sin(.083))
+ cache(918,642,30.57,30.57,1,0,true)
+ // Open bank seen across the boulder on the winter walk. The only trees
+ // here are the aligned dawn redwoods surveyed on the actual bank.
+ cache(785.9,990.57,12.73,13.39,1,0)
+ cache(785.27,1009.94,11.43,11.526,1,0)
+ cache(706,1073,109,28,cos(.046),-sin(.046))
+ // The open lawn has two planted rows at the street, with a low flower border.
+ // A procedural second layer here would put trees in the paved walk or through it.
+ cache(1166.8,423.6,40.8,36.1,cos(.074),sin(.074))
+ cache(1166.9,465.27,48.6,3.17,cos(.082),sin(.082))
+ cache(1097,353,33.7,22,cos(.26),sin(.26))
+ for(let [x,z,h] of current.jwPlanters){
+  if(h===1.75){
+   jwBoxwood(x,z,.136,.999,1.189)
+   // Keep the other rows deterministic when replacing the old four-tier sapling.
+   ran();ran();ran();treeCount++
+  }else tree(x,z,h,.248+ran()*.05,{trunk:.69,crown:.762,planted:true})
+ }
+ const handcrafted=typeof jwGinkgo==='function'
+ if(handcrafted)jwGinkgo()
+ for(let [x,z,h] of current.jwAvenueTrees||[]){
+  // Consume the original avenue tree's random sequence, so the replacement
+  // doesn't relocate unrelated plantings around the rest of the campus.
+  if(handcrafted){for(let j=0;j<(h>11?16:12);j++)ran()}
+  else tree(x,z,h,ran()<.75?.578:.643,{trunk:.66,crown:.86,planted:true})
+  cache(x,z,2,2,1,0,true)
+ }
+ // Tree variants are derived from the peg position. Skipping one for a new
+ // shop or an open view must not move every subsequent tree on the island.
+ const altPalette=[.13,.19,.248,.309,.392,.54,.671,.759,.861,.965]
+ function planted(x,z,h,t=null,trim=false,junction=false){
+  const sz=.244*h,pad=trim?.98:clamp(sz*.544,.55,1.96)
+  if(!onCampus(x,z)||!jwGrass(x,z,pad)||jwWater(x,z,.31)||!free(x,z,sz*.897))return false
+  const next=seed
+  seed=(Math.imul(round(x*61),2654435761)^Math.imul(round(z*61),1597334677))>>>0
+  const o={trunk:.626,crown:trim?.87:1,planted:true}
+  if(t==null)t=ran()<.18?.061:pick(altPalette)
+  tree(x,z,h,t+vary(0,.039),o)
+  cache(x,z,trim?sz*.79:sz,sz,1,0,true)
+  if(h>8.2&&ran()>.78){
+   let col=0x604b30,k=h*.17
+   for(let i of duo)overheadBar(x,z,h*.246,x+i*k,z+k*i*.71,h*.497,.168,col)
+  }
+  seed=next
+  return true
+ }
+ function lantern(x,z,rot){
+  if(!onCampus(x,z)||!jwGrass(x,z,.244)||!free(x,z,.573))return
+  cache(x,z,1.05,1.05,1,0,true)
+  at(x,z,rot,()=>{
+   const pole=0x374658
+   B(0,0,.01,.367,.379,.55,pole)
+   B(0,0,.468,.175,.183,3.715,pole)
+   B(0,0,4.079,.483,.483,.103,0x536461)
+   B(0,0,4.174,.563,.563,.578,0xffebb3,bulb,.88)
+   B(0,0,4.734,.787,.782,.114,pole);B(0,0,4.84,.404,.394,.16,pole)
+   lamps.push([x,4.469,z,6.66])
+  })
+ }
+ // Set lamps first, leaving the shafts visible under tree canopies.
+ for(let row of roads)if(row.type>=1&&!row.deck){
+  const side=pick(duo)
+  jwPathSample(row.ps,row.w>8?33.32:29,(x,z,dx,dz,i)=>{
+   const step=side*(row.w*.5+(row.type===2?3.39:1.897))
+   lantern(x+dz*step,z-dx*step,atan2(dx,dz))
+  })
+ }
+ for(let row of roads)if(!row.deck){
+  let wide=row.type>=1,gap=wide?9.66:13.34,tag=pick([.26,.31,.34,.59,.789,.21,.56,.15,.28])
+  for(let s of duo){
+   jwPathSample(row.ps,gap,(x,z,dx,dz,i)=>{
+    if(!wide&&ran()<.44)return
+    let pad=s*(row.w*.5+(row.type===2?4.73:wide?2.98:3.6)+vary(-.29,.33))
+    let h=wide?vary(8.053,11.746):vary(5.387,8.57)
+    planted(x+dz*pad,z-dx*pad,h,ran()>.69?null:tag,true)
+   })
+  }
+ }
+ for(let ring of current.jwBanks){
+  jwPathSample(jwClosed(ring),7.58,(x,z,dx,dz,k)=>{
+   const a=ran()*3,b=pick([.31,.19,.32,.421,.21,.16,.085])
+   const height=vary(6.55,11.69)
+   for(let s of duo){
+    let l=s*(4.65+a)
+    if(planted(x+dz*l,z-dx*l,height,b,true))break
+   }
+  })
+ }
+ // Pockets of deciduous colour contrast with deep-green evergreens on the western river.
+ const copses=[[716,412,32,225,.24],[840,513,71,112,.383],[572,657,39,222,.32],[507,887,31,109,.16],[744,808,36,52,.942],[847,822,36,67,.192],[942,773,69,63,.24],[996,807,52,56,.835],[965,929,42,110,.421],[850,967,33,68,.754],[753,1110,162,46,.28],[523,1113,144,38,.883],[640,1016,56,36,.234],[1172,645,59,86,.208],[1246,579,76,40,.967],[1210,253,156,41,.206],[1160,197,152,42,.234],[911,185,63,65,.202],[814,319,57,125,.27],[442,776,74,51,.314],[247,853,98,98,.176]]
+ for(let [x,z,w,d,t] of copses){
+  for(let i=0;i<w*d/45;i++){
+   let a=ran()*TAU,r=sqrt(ran())
+   planted(x+w*r*cos(a),z+d*r*sin(a),vary(7.193,13.95),ran()<.7?t:null)
+  }
+ }
+ // Keep the middle of the sports green open. Irregular clusters follow the canopy in the plan.
+ for(let i=0;i<16591&&treeCount<5580;i++){
+  let x=vary(136,1526),z=vary(55,1288)
+  if(!onCampus(x,z)||!jwGrass(x,z))continue
+  if(((x-799)/36)**2+((z-804)/74)**2<1||hypot(x-969,z-855)<30||x>1124&&x<1216&&z>383&&z<465)continue
+  let falloff=sin(x*.073+cos(z*.104)*.56)+sin(z*.091+x*.03)+cos(x*.132-z*.076)
+  if(falloff<-.987&&ran()<.897)continue
+  planted(x,z,vary(5.18,11.62),ran()<.437?.258+ran()*.214:null)
+ }
+ for(let i=0;i<3315;i++){
+  let x=vary(130,1512),z=vary(63,1282)
+  if(!jwGrass(x,z,.944)||!onCampus(x,z)||!free(x,z,1.61))continue
+  const r=vary(1.56,3.087)
+  const next=seed
+  bush(x,z,r,pick([0x698e40,0x557f3e,0xa4bd48,0x6e9741,0x34764e,0x6a9136]))
+  seed=next
+  cache(x,z,r*.52,r*.51)
+ }
+ seed=prior
+}
+

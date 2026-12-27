@@ -1,0 +1,15 @@
+{
+  "name": "fdu-jiangwan-pixel",
+  "version": "1.0.0",
+  "private": true,
+  "description": "复旦大学江湾校区 · 3D 像素地图",
+  "homepage": "https://avaricezhao.github.io/FDU-Jiangwan-Pixel/",
+  "scripts": {
+    "build": "node build.cjs final",
+    "preview": "node build.cjs",
+    "test": "npm run preview && node qa/lenses.cjs && node qa/audit.cjs",
+    "test:release": "npm run build && node qa/smoke.cjs"
+  },
+  "devDependencies": {"esbuild": "0.28.2", "playwright-core": "1.66.1"},
+  "license": "SEE LICENSE IN LICENSE"
+}

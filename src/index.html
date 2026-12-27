@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#b4dce0">
+<title>复旦大学江湾校区 · 像素地图</title>
+{{style}}
+</head>
+<body data-ready="0">
+<main id="campus" aria-label="江湾校区三维像素地图">
+<canvas id="sky"></canvas>
+<canvas id="gl" tabindex="0" aria-label="拖动旋转，滚轮缩放，按住右键拖动平移。按 F 进入步行。"></canvas>
+<canvas id="paths"></canvas>
+<canvas id="weather"></canvas>
+<div id="labels"></div>
+</main>
+<div id="ui">
+ <header id="brand" class="onMap">
+  <button data-act="home" class="logo" title="返回全校视角">
+   <canvas data-art="brand" class="miniArt" aria-hidden="true"></canvas>
+   <span><b>复旦大学江湾校区</b><small>像素地图 <i></i> JIANGWAN CAMPUS</small></span>
+  </button>
+  <div id="actions" class="rail">
+   <button class="btn blue lift" data-act="find"><i data-i="search"></i>找地点</button>
+   <button class="btn lift" data-act="route"><i data-i="route"></i>路线</button>
+   <button class="btn amber lift" data-act="walk"><i data-i="step"></i>自由步行</button>
+  </div>
+ </header>
+ <nav class="group lift onMap" id="zones" aria-label="校区视角"></nav>
+ <section id="air" aria-label="时间、季节和天气">
+  <div class="rail skyRow"><div id="moments" class="group lift"></div><button data-act="full" class="btn icon lift" aria-label="全屏" title="全屏"><i data-i="full"></i></button></div>
+  <div class="rail"><button data-act="time" id="clock" class="btn subtle"><i data-i="clock"></i><span id="timeText">08:30</span><i data-i="down"></i></button><div id="seasons" class="group lift"></div></div>
+  <div id="skies" class="group lift"></div>
+ </section>
+ <button data-act="air" class="btn lift microAir" aria-label="调整时间季节天气" id="airToggle"></button>
+ <div id="clockPopup" class="glass floatCard" hidden></div>
+ <div class="onMap" id="navTools">
+  <button id="compass" data-act="north" class="btn lift" title="正北向上" aria-label="正北向上">
+   <span id="needle"><i>北</i><svg width="18" height="33" viewBox="0 0 18 33"><path fill="#ed633a" d="M9 0 1 16h16Z"/><path fill="#ba392d" d="M9 0v16h8Z"/><path fill="#193861" d="M9 33 1 16h16Z"/><path fill="#356489" d="M9 33V16h8Z"/></svg></span>
+  </button>
+  <div class="stack lift">
+   <button data-act="zoomIn" aria-label="放大" title="放大"><i data-i="plus"></i></button>
+   <button data-act="zoomOut" aria-label="缩小" title="缩小"><i data-i="minus"></i></button>
+   <button data-act="home" aria-label="回到全校" title="回到全校"><i data-i="home"></i></button>
+  </div>
+  <button data-act="pan" title="切换平移和旋转" class="btn lift" id="pan"><i data-i="move"></i><span>平移</span></button>
+ </div>
+ <section id="dock" class="group lift onMap" aria-label="常用地标"></section>
+ <div class="rail onMap" id="helpRow">
+  <button data-act="help" class="btn lift"><i data-i="help"></i><span>操作指南</span></button>
+  <div id="scale"><span>100 米</span></div>
+ </div>
+ <div id="saveRow" class="rail">
+  <button data-act="tags" class="btn icon lift onMap" aria-label="隐藏地名" title="隐藏地名"><i data-i="pin"></i></button>
+  <button data-act="hide" class="btn icon lift" title="隐藏界面 · H" aria-label="隐藏界面"><i data-i="eye"></i></button>
+  <button data-act="snap" class="btn lift" title="保存无界面画面 · P"><i data-i="camera"></i><span>拍照</span></button>
+ </div>
+ <div id="walkUI" class="onFoot">
+  <div id="footLeft" class="rail">
+   <button data-act="leave" class="btn lift"><i data-i="back"></i>返回地图</button>
+   <button data-act="find" id="walkWhere" class="btn lift"><i data-i="pin"></i><span></span><i data-i="down"></i></button>
+  </div>
+  <nav id="person" class="group lift" aria-label="漫游视角"><button data-act="first"><i data-i="eye"></i>第一人称</button><button data-act="third"><i data-i="student"></i>第三人称</button></nav>
+  <div id="stick" aria-label="拖动摇杆行走"><div id="thumb"><i data-i="step"></i></div></div>
+  <div id="footTools">
+   <div id="directions">WASD 移动　·　拖动转向　·　Shift 加速　·　V 切换视角</div>
+   <div class="group lift" id="pace">
+    <label for="speed">步速 <strong id="speedText">1×</strong></label>
+    <button data-act="slower" aria-label="减速"><i data-i="minus"></i></button><input id="speed" type="range" min="0" max="6" value="2" step="1"><button data-act="faster" aria-label="加速"><i data-i="plus"></i></button>
+   </div>
+  </div>
+  <div id="mini"><button data-act="routeMap" title="查看当前位置" aria-label="查看当前位置" id="mapOrb"><canvas id="miniCanvas" width="304" height="304"></canvas></button>
+   <button data-act="find" class="btn lift"><i data-i="pin"></i>换地点<i data-i="down"></i></button>
+  </div>
+  <div id="rightTools" class="stack lift">
+   <button data-act="lock" aria-label="鼠标锁定" title="鼠标锁定"><i data-i="target"></i></button>
+   <button data-act="resetWalk" aria-label="回到落脚点" title="回到落脚点"><i data-i="rotate"></i></button>
+   <button data-act="help" aria-label="操作指南" title="操作指南"><i data-i="help"></i></button>
+  </div>
+  <button class="btn lift" id="skyReturn" data-act="celestial" hidden><i data-i="back"></i>返回原视角</button>
+  <div id="photoTip" class="group lift" hidden></div>
+  <nav class="group lift" id="floors" hidden></nav>
+  <div id="pathPrompt" hidden></div>
+  <div id="aim" hidden></div>
+ </div>
+ <aside id="placeCard" class="onMap glass floatCard" hidden></aside>
+ <section id="routeBadge" class="onMap glass" hidden></section>
+ <aside id="panel" class="glass floatCard" aria-label="地点和路线" hidden></aside>
+ <div id="dialogBox" hidden><section id="dialogContent" class="glass" role="dialog" aria-modal="true"></section></div>
+ <div id="toast" role="status" aria-live="polite" hidden></div>
+</div>
+<button id="unhide" class="btn icon lift" data-act="hide" title="显示界面 · H" aria-label="显示界面" hidden><i data-i="eye"></i></button>
+<div id="cover"><div><canvas class="miniArt" data-art="brand"></canvas><h1>复旦大学江湾校区</h1><p id="loading">正在绘制像素地图</p><span class="bar"><span id="progress"></span></span><small id="loadHint"></small></div></div>
+<noscript>请在开启 JavaScript 的浏览器中打开江湾校区像素地图。</noscript>
+{{app}}
+</body>
+</html>

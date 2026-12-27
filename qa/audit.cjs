@@ -1,0 +1,80 @@
+// Exercise the road network and the exact collision mesh with no network access.
+const {run,fs,path}=require('./launch.cjs')
+const full=process.argv.includes('--all')
+async function examine(page){
+ await page.evaluate(()=>window.__jw.freeze())
+ let result=await page.evaluate(async full=>{
+  const j=window.__jw,drift=[],bad=[],rooms=[],stats=j.stats,examined={pairs:0,points:0,samples:0,dist:0,time:0},exits=[],badInteriors=[],spots=[],saves=[]
+  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+  const checkRun=(path,y,label)=>{
+   let samples=0
+   for(let i=1;i<path.length;i++){
+    let [x,z]=path[i-1],[u,v]=path[i],count=Math.max(1,Math.ceil(dist(path[i-1],path[i])/.145))
+    for(let k=0;k<=count;k++){
+     let a=x+(u-x)*k/count,b=z+(v-z)*k/count,h=j.landAt(a,b,y)
+     samples++
+     if(h==null)return {label,i,samples,x:a,z:b,y,from:[x,z],to:[u,v],water:j.jwWater(a,b,.245)}
+     y=h
+    }
+   }
+   return {samples,y}
+  }
+  for(const p of j.spots){
+   spots.push(p.id)
+   if(dist(p.start,p.view)>.3)exits.push([p.id,p.start,p.view])
+  }
+  for(const [id,list] of Object.entries(j.rooms))for(const [i,r] of list.entries()){
+   const q=j.roomLocate(r)
+   rooms.push([id,i,r[0],r.slice(1,4),q])
+   if(!q||dist(q,r.slice(1,3))>.32)badInteriors.push([id,r[0],q])
+  }
+  const cats=checkRun([[1120.951,351.423],[1122.993,352.406],[1124.72,352.438],[1124.87,352.44]],.066,'cats')
+  const rides=Array.from(j.current.rideBounds.values()).map(b=>b.o)
+  const clippings=[]
+  const axes=o=>[[o.c,-o.s],[o.s,o.c]]
+  function intersect(a,b){
+   const radius=(o,x,z)=>Math.abs(x*o.c-z*o.s)*o.w+Math.abs(x*o.s+z*o.c)*o.d
+   for(let [x,z] of [...axes(a),...axes(b)])if(Math.abs((b.x-a.x)*x+(b.z-a.z)*z)>.015+radius(a,x,z)+radius(b,x,z))return false
+   return true
+  }
+  for(let [i,o] of rides.entries()){
+   let others=(j.boxesFor(o.x,o.z)||[]).filter(v=>v!==o&&v.base<o.top-.05&&v.top>o.base+.126&&!rides.includes(v)&&intersect(o,v))
+   if(others.length)clippings.push({i,x:o.x,z:o.z,o,first:others[0],more:others.length-1})
+  }
+  const overlaps=[]
+  for(let [i,a] of rides.entries())for(let k=0;k<i;k++){
+   const b=rides[k]
+   if(Math.hypot(a.x-b.x,a.z-b.z)>1.92)continue
+   if(intersect(a,b))overlaps.push([k,i])
+  }
+  for(let [i,p] of j.spots.entries()){
+   if(!full&&!['gate1','plaza','cross2'].includes(p.id))continue
+   let clock=performance.now()
+   for(let [k,q] of j.spots.entries()){
+    if(p===q||full&&k<i)continue
+    let name=p.id+'→'+q.id,ps=j.gridRoute(p.start,q.start)
+    examined.pairs++;examined.points+=ps.length
+    if(!ps.length){bad.push({label:name,reason:'no path'});continue}
+    let a=dist(ps[0],p.start),b=dist(ps.at(-1),q.start)
+    if(a>.15||b>.15)drift.push([name,a,b,ps[0],ps.at(-1)])
+    let h=checkRun(ps,p.start[2],name)
+    examined.samples+=h.samples;examined.dist+=j.routeLength(ps)
+    if(h.label)bad.push(h)
+    if(p.id==='gate1')saves.push([q.id,ps])
+   }
+   examined.time+=performance.now()-clock
+   if(full&&i%5===4)console.log('Processed',i+1,'of',j.spots.length,Math.round(examined.time),'ms')
+   await new Promise(r=>setTimeout(r,0))
+  }
+  return {stats,examined,drift,bad,cats,badInteriors,exits,rooms,spots,shots:Object.keys(j.viewsJW),rides:rides.length,clippings,overlaps,vehicles:rides.map(({x,z,c,s,w,d})=>[x,z,c,s,w,d]),saves}
+ },full)
+ fs.writeFileSync(path.resolve(__dirname,full?'audit-full.json':'audit.json'),JSON.stringify(result,null,1))
+ for(let [k,v] of Object.entries(result)){
+  if(['saves','stats','vehicles'].includes(k))continue
+  if(Array.isArray(v)){
+   console.log(k,v.length,['rooms','shots','spots'].includes(k)?'':JSON.stringify(v.slice(0,3)).slice(0,980))
+  }else console.log(k,v)
+ }
+ if(result.exits.length||result.overlaps.length||result.clippings.length||result.bad.length||result.drift.length||result.badInteriors.length||result.cats.label)process.exitCode=1
+}
+run(examine).catch(e=>{console.error(e);process.exitCode=1})

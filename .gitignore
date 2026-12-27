@@ -1,0 +1,5 @@
+node_modules/
+qa/test.html
+qa/*.json
+qa/release/
+.DS_Store

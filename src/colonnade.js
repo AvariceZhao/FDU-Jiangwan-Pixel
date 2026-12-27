@@ -1,0 +1,168 @@
+// The two curved loggias on the entrance bridge follow the six radial bays
+// surveyed for Jiangwan 18.1.1. A walkable ledge sits behind the outer arches.
+function jwMainLanding(x,z){
+ if(!current?.jwMainDeck||x<1054||x>1144||z<704||z>791)return false
+ return jwInside(current.jwMainDeck,x,z)
+}
+function jwMainSquare(){
+ jwCourtInscription()
+ const shell=0xdbc5a6,mortar=0xae9075,border=0xf0dcba,faceStone=0xcbb393,iron=0x414345,base=0x726050,cap=0x7b756c
+ function curve(s,r,a){return [s*(13.864+r*sin(a)),20.644-r*cos(a)]}
+ const perimeter=Array.from({length:19},(_,i)=>curve(1,14.41,i*PI/36))
+ const edge=[[-12.328,-10.614],[12.383,-10.614],[12.401,4.092],[13.773,4.466],...perimeter,[27.667,22.964],[30.419,24.699],[30.648,27.18],[27.988,27.872],[21.477,32.276],[16.473,41.079],[13.37,55.125],[-14.168,49.917],[-18.395,40.331],[-22.084,32.079],[-27.961,27.646],[-30.882,26.947],[-29.811,24.219],[-27.812,23.687],...perimeter.map(([u,v])=>[-u,v]).reverse(),[-13.773,4.466],[-12.401,4.092]]
+ current.jwMainDeck=edge.map(([u,v])=>dot(u,v))
+ face(current.jwMainDeck.map(([x,z])=>[x,.078,z]),[0,1,0],0xffffff,20)
+ function pier(u,v,w,d,h){
+  B(u,v,.012,w,d,h,shell,stone)
+  for(let [y,e,th,col] of [[.054,.116,.565,base],[.62,.178,.073,mortar],[3.544,.123,.16,mortar],[3.727,.196,.122,border],[3.912,.144,.084,mortar],[h-.057,.12,.129,faceStone],[h+.07,.288,.105,border],[h+.172,-.073,.071,cap]])B(u,v,y,w+e,d+e,th,col)
+  for(let s of duo)at(u,v,s<0?PI:0,()=>{
+   for(let k of duo){
+    B(k*(w*.5-.178),d*.5,.72,.233,.196,2.822,faceStone,stone)
+    B(k*(w*.5-.178),d*.5+.046,3.34,.316,.224,.166,border)
+   }
+   B(0,d*.5+.031,1.927,.724,.078,.805,mortar)
+   B(0,d*.5+.065,1.998,.603,.106,.665,shell)
+   for(let i=-2;i<=2;i++)B(i*w*.171,d*.5,h-.838,.116,.118,.477,mortar)
+  })
+  cover(u,v,w,d)
+ }
+ function arcade(w,d,width,height=4.291,grill=false){
+  const start=1.902,rise=.929,gap=(width-w)*.5
+  for(let k of duo){
+   let u=k*(gap+w)*.5
+   B(u,0,.024,gap,d,start+rise+.03,shell,stone)
+   B(u,0,.07,gap+.054,d+.07,.526,base,stone)
+   B(u,0,.588,gap+.082,d+.115,.103,mortar)
+   B(u,0,start-.075,gap+.096,d+.128,.124,border)
+   B(k*(w*.5+.07),0,.68,.113,d+.127,start-.71,border)
+   cover(u,0,gap,d)
+  }
+  at(0,0,0,()=>vault(w,rise,d,shell,stone,7),start)
+  B(0,0,start+rise,width+.016,d,height-start-rise,shell,stone)
+  for(let k of duo)at(0,d*k*.5,0,()=>{
+   at(0,0,0,()=>archTrim(w+.018,rise,.122,.127,border,stone,9),start)
+   B(0,0,start+rise-.052,.191,.196,.235,border)
+   B(0,0,3.085,w*.946,.052,.202,faceStone)
+   B(0,0,3.13,w*.843,.087,.127,shell)
+   for(let y of [3.385,3.617,3.981])B(0,0,y,width+.061,.173,.082,border)
+  })
+  if(grill){
+   for(let i=-5;i<=5;i++){
+    let u=w*i/11
+    B(u,0,.139,.043,.063,1.747+.872*sqrt(1-(u*2/w)**2),iron)
+   }
+   for(let y of [.192,.374,1.257,1.431,1.814])B(0,0,y,w,.073,.053,iron)
+   B(0,0,height-.127,width+.087,d+.168,.174,border)
+  }
+ }
+ for(let s of duo){
+  for(let k of duo)at(s*10.448,k*5.743,0,()=>arcade(1.613,.753,2.749,4.26,true))
+  B(s*11.686,0,.012,.303,11.66,3.57,shell,stone)
+  B(s*10.409,0,3.037,2.943,11.141,1.211,shell,stone)
+  B(s*10.467,0,4.226,2.848,11.816,.094,cap)
+  for(let h of [.354,3.022,3.923])B(s*11.823,0,h,.212,12.227,.178,mortar)
+  // Stone cheeks cover the shoreline cut at both sides of the little bridge.
+  B(s*12.084,-.381,-2.71,.853,10.969,2.818,base,stone)
+  B(s*12.244,-.216,.08,.442,9.731,.403,faceStone,stone)
+  B(s*12.244,-.216,.479,.487,9.811,.091,border)
+  pier(s*12.651,5.903,2.376,2.628,5.387)
+  pier(s*12.756,8.741,2.228,2.979,4.992)
+  pier(s*12.73,-5.986,1.948,2.269,4.917)
+  pier(s*25.499,22.157,3.259,3.177,5.832)
+  // Each bay has an arch on each face and a continuous roof. The space
+  // between the two arches is open along the curve as well as radial.
+  for(let i=0;i<6;i++){
+   const a=(i+.5)*PI/12
+   for(let [r,w] of [[10.322,1.808],[13.136,1.988]]){
+    at(...curve(s,r*cos(PI/24),a),-s*a,()=>arcade(w,.434,r*sin(PI/24)*2+.064))
+   }
+   at(...curve(s,11.723,a),-s*a,()=>{
+    B(0,0,3.124,3.521,2.89,1.13,shell,stone)
+    B(0,0,3.044,.321,.305,.103,iron)
+    B(0,0,2.973,.222,.221,.087,0xfff1c6,bulb)
+    const [x,z]=dot(0,0)
+    lamps.push([x,3.011,z,3.621])
+   })
+  }
+  for(let i=0;i<18;i++){
+   const a=(i+.5)*PI/36
+   at(...curve(s,11.724,a),-s*a,()=>{
+    // Shelf, upper cornice and retaining wall.
+    for(let [off,y,d,h,col] of [[-.621,-2.442,4.198,2.413,base],[-.636,-.039,4.204,.104,faceStone],[0,4.215,3.54,.098,mortar],[0,4.31,3.612,.104,border],[0,4.398,3.277,.094,cap],[1.649,4.427,.206,.183,shell],[-1.649,4.427,.206,.183,shell]]){
+     B(0,off,y,(11.724-off+d*.5)*.08734+.019,d,h,col,6)
+    }
+    const w=1.259
+    for(let y of [.161,.274,.872,.993])B(0,-2.629,y,w+.04,.057,.04,iron)
+    for(let j=-2;j<=2;j++)B(j*w/5,-2.629,.142,.038,.043,.854,iron)
+    if(i%3===1)for(let k of duo)overheadBar(-.239,-2.619,.559+k*.237,.239,-2.619,.559-k*.237,.052,iron)
+    if(i%3===0)B(-s*.629,-2.629,.08,.109,.103,1.05,iron)
+   })
+  }
+  for(let i=0;i<4;i++){
+   const u=s*(8.251+3.322*(i%2)),v=20.389+3.573*floor(i/2)
+   at(u,v,0,()=>{
+    B(0,0,.078,1.913,1.907,.307,0x968672,stone)
+    B(0,0,.377,1.797,1.786,.041,0x624635)
+    for(let k of duo){
+     B(.921*k,0,.086,.163,1.998,.411,0xb9aa92);B(0,.921*k,.086,1.705,.156,.411,0xb9aa92)
+     B(.921*k,0,.488,.192,1.998,.049,border);B(0,.921*k,.488,1.733,.188,.049,border)
+     for(let m of duo)B(k*.499,m*.461,.39,.06,.057,1.745,0x59402d)
+     B(k*.474,0,2.069,.063,1.133,.074,0x785841)
+     B(0,k*.451,2.064,1.128,.068,.062,0x68462a)
+    }
+    cover(0,0,1.977,1.977)
+    tree(0,0,5.58+sin(s*33+i*8.73)*.473,.333+i*.016,{trunk:.557,crown:.686,clearance:.512})
+   })
+  }
+ }
+}
+
+
+// The central medallion uses the same engraved mark as the stone at Gate 2.
+// Build a small enamel atlas locally so the pavement keeps its pixel grain at walking height.
+function jwCourtInscription(){
+ const n=512,m=432,c=canvas(n,m),g=c.getContext('2d')
+ g.fillStyle='#ad9273';g.fillRect(0,0,n,m)
+ const tile=(x,z,w,d,tone)=>{
+  g.fillStyle='#594537';g.fillRect(x,z,w,d)
+  g.fillStyle=tone;g.fillRect(x+1,z+1,w-2,d-2)
+  g.fillStyle='#ffdc9755';g.fillRect(x+1,z+1,w-2,1)
+ }
+ for(let i=0;i<8;i++)for(let k=0;k<7;k++){
+  const q=(i*11+k*3+i*k)%6
+  tile(64*i,k*62,64,62,['#aa9276','#ac8351','#ba9770','#93755b','#8b745c','#d1b78f'][q])
+ }
+ tile(123,93,266,214,'#655349')
+ g.strokeStyle='#bd9970';g.lineWidth=2;g.strokeRect(128,98,256,204)
+ // Outer ring and seal in one even-odd path so all the engraved gaps remain open.
+ g.save()
+ g.translate(256,199);g.scale(.154,-.154);g.translate(-688,-1306)
+ g.beginPath()
+ for(const ring of jwEastInlay){
+  if(ring.some((n,i)=>!(i%2)&&n>1235))continue
+  g.moveTo(ring[0],ring[1])
+  for(let j=2;j<ring.length;j+=2)g.lineTo(ring[j],ring[j+1])
+  g.closePath()
+ }
+ g.fillStyle='#ead19a';g.fill('evenodd')
+ g.restore()
+ g.textAlign='center';g.textBaseline='middle'
+ g.font='bold 30px "KaiTi","STKaiti","Kaiti SC","SimSun",serif'
+ g.fillStyle='#edd1a1'
+ for(let [chars,x] of [['日月光华',357],['旦复旦兮',155]])for(let i=0;i<4;i++)g.fillText(chars[i],x,136+i*43)
+ for(let j=0;j<3;j++){
+  const x=169+87*j
+  tile(x-40,356,80,41,'#735b47')
+  for(let i=0;i<4;i++){
+   g.fillStyle='#c6a77d';g.fillRect(x-28,363+i*8,i===3?42:55,2)
+  }
+ }
+ for(let i of [0,1,2])for(let k of duo){
+  tile(k<0?31:423,74+i*96,58,75,'#836852')
+  g.strokeStyle='#c1a380';g.lineWidth=1
+  g.strokeRect(k<0?35:427,78+i*96,50,67)
+  for(let j=0;j<6;j++)g.fillRect((k<0?42:434)+j*7,87+i*96,1,46)
+ }
+ const t=new T.CanvasTexture(c);t.flipY=false;t.magFilter=T.NearestFilter;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=4
+ uni.tMainStone.value=t
+}
