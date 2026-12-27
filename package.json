@@ -7,7 +7,7 @@
   "scripts": {
     "build": "node build.cjs final",
     "preview": "node build.cjs",
-    "test": "npm run preview && node qa/lenses.cjs && node qa/gestures.cjs && node qa/audit.cjs",
+    "test": "npm run preview && node qa/lenses.cjs && node qa/gestures.cjs && node qa/seasons.cjs && node qa/audit.cjs",
     "test:release": "npm run build && node qa/smoke.cjs"
   },
   "devDependencies": {"esbuild": "0.28.2", "playwright-core": "1.66.1"},

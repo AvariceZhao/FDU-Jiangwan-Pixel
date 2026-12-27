@@ -22,15 +22,16 @@ function buildWalkWorld(arr){
   let longest=max(w,d,h),mid=w+d+h-longest-min(w,d,h),area=mid*longest
   let level=alpha?3:area<.37&&mid<.45?2:area<2.5&&mid<1.27?1:0
   // Winter trees lose their canopy in the shadow and reflection passes too.
-  // Only a handful of tiles actually contain the deciduous stands.
-  let key=(floor(x/124)+128*floor(z/124))*8+(kind===65?4:0)+level,bucket=tiles.get(key)
+  const drops=kind===65||kind===59||(kind===1||kind===56)&&arr[i+8]>=.24||kind===jwLeafTips
+  let key=(floor(x/124)+128*floor(z/124))*8+(drops?4:0)+level,bucket=tiles.get(key)
   if(!bucket){bucket=[];tiles.set(key,bucket)}
   for(let j=0;j<11;j++)bucket.push(arr[i+j])
+  if(kind===jwLeafTips)bucket[bucket.length-4]=38
   kinds.add(kind)
   let bike=current.rideBounds?.get(i)
   if(bike){obstacle(bike.o);rideEnd=bike.end}
   if(i<rideEnd)continue
-  if(kind<0||kind===24||kind===45||kind===16||kind===17||kind===37||kind===38||kind===39||kind===62||kind===65||kind===67||kind===70||kind===77||kind===78||y-h/2>18||y+h/2<-.85||w+d<.134)continue
+  if(kind<0||kind===jwLeafTips||kind===24||kind===45||kind===16||kind===17||kind===37||kind===38||kind===39||kind===62||kind===65||kind===67||kind===70||kind===77||kind===78||y-h/2>18||y+h/2<-.85||w+d<.134)continue
   obstacle({x,z,w:w/2,d:d/2,c:cos(a),s:sin(a),top:y+h/2,base:y-h/2,n,kind})
  }
  current.kinds=[...kinds].sort((a,b)=>a-b)
@@ -66,9 +67,12 @@ function buildWalkWorld(arr){
   m.frustumCulled=true
   if(level>=2)m.layers.set(1)
   m.userData.level=level;m.userData.deciduous=!!(key&4)
+  if(key&4)jwKeepSummerShape(m)
   world.add(m);batches.push(m)
+  return m
  }
  for(let [key,bucket] of tiles)put(key,bucket)
+ jwGroveMeshes(put)
 }
 // Do this *after* the reflection. A dry bank behind us can still be seen in
 // a puddle. The next frame always sets visibility from the full list again.
@@ -82,6 +86,7 @@ function lodView(cam,shadowPass=false){
  for(let mesh of current.batches){
   const l=mesh.userData.level
   if(season===3&&mesh.userData.deciduous){mesh.visible=false;continue}
+  if(mesh.userData.grove){jwGroveDetail(mesh,cam,shadowPass);continue}
   if(shadowPass){mesh.visible=l<2;continue}
   if(walkState&&cam.far>800){mesh.visible=l<2;continue}
   if(walkState){

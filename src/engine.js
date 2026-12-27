@@ -18,7 +18,7 @@ const moods=[
 ]
 const SS=['春','夏','秋','冬'],DATES=['04.05','07.15','11.12','01.12'],weather=()=>wNames[skyType]
 let uni={
- shadowSlope:{value:0},tLampField:{value:null},
+ shadowSlope:{value:0},tLampField:{value:null},tLeafFall:{value:null},
  tShadow:{value:null},tLetters:{value:null},tInlay:{value:null},tMainStone:{value:null},tLand:{value:null},tCourt:{value:null},depthMatrix:{value:new T.Matrix4()},texel:{value:1/3072},skyDir:{value:V()},sunDir:{value:V()},ambient:{value:V()},sunColor:{value:V()},night:{value:0},wet:{value:0},ice:{value:0},haze:{value:0},hazeCol:{value:V()},time:{value:0},quarter:{value:2},pickID:{value:-1},activeID:{value:-1},roaming:{value:0},preview:{value:0}
 }
 function initGPU(){
@@ -72,6 +72,7 @@ function resizeGPU(capture=0){
 }
 function relight(update=true){
  if(flat)return
+ if(current?.batches&&current.canopySeason!==season){jwResizeCrowns();update=true}
  let m=skyData||climate(),night=m.lights,s=m.v
  uni.night.value=night;uni.wet.value=rain?wxPower:0;uni.quarter.value=season
  uni.ice.value=snowDepth;uni.haze.value=skyType===4?.233+1.34*wxPower:skyType===2?.048+.204*wxPower:skyType===3?.107+.45*wxPower:skyType===1?.061*wxPower:0
@@ -110,6 +111,9 @@ function paint(){
  frames++
 }
 const vs=`
+#ifdef TOWN
+uniform float quarter;
+#endif
 attribute vec4 tone;
 attribute vec3 code;
 flat out float hall;
@@ -126,7 +130,7 @@ void main(){
   vec3 n=normal;
   panelSize=vec2(1.);
   #ifdef USE_INSTANCING
-  if(tone.w==31.||tone.w==45.||tone.w==49.){
+  if(tone.w==0.||tone.w==31.||tone.w==45.||tone.w==49.){
    panelSize=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[2].xyz));
   }else if(tone.w==1.||tone.w==2.||tone.w==3.){
    panelSize=vec2(length(abs(normal.x)>.5?instanceMatrix[2].xyz:instanceMatrix[0].xyz),length(abs(normal.y)>.5?instanceMatrix[2].xyz:instanceMatrix[1].xyz));
@@ -136,6 +140,13 @@ void main(){
   // 牌匾字贴只在局部正反面取字，不能把同一字挤进字贴的窄边。
   if((tone.w==16.||tone.w==17.)&&abs(normal.z)<.5)panelSize.x=-1.;
   if((tone.w==72.||tone.w==73.)&&normal.z<.5)panelSize.x=-1.;
+  #ifdef TOWN
+  if(tone.w==83.&&code.y>.47){
+   float growth=quarter<.5?.639:quarter<1.5?1.:quarter<2.5?.778:0.;
+   p.xz*=growth;
+   p.y*=min(1.,growth*1.44);
+  }
+  #endif
   p=instanceMatrix*p;
   n=normalize(mat3(instanceMatrix)*n);
   #endif
@@ -204,15 +215,18 @@ vec3 foliage(float t){
   return vec3(.606,.772,.36);
  }else if(quarter<2.5){
   if(t<.155)return vec3(.21,.55,.402);
-  if(t<.33)return vec3(.423,.668,.299);
-  if(t<.5)return vec3(.622,.744,.309);
+  if(t<.24)return vec3(.339,.599,.306);
+  if(t<.33)return vec3(.838,.702,.241);
+  if(t<.42)return vec3(.882,.507,.178);
+  if(t<.5)return vec3(.791,.699,.297);
   if(t<.608)return vec3(.867,.761,.232);
   if(t<.768)return vec3(1.,.691,.136);
   if(t<.878)return vec3(.964,.448,.155);
   if(t<.97)return vec3(.826,.289,.198);
   return vec3(.744,.245,.207);
  }else{
-  if(t<.33)return vec3(.256,.537,.499);
+  if(t<.18)return vec3(.165,.449,.349);
+  if(t<.33)return vec3(.275,.503,.331);
   if(t<.50)return vec3(.452,.612,.514);
   if(t<.63)return vec3(.782,.497,.343);
   return vec3(.634,.72,.731);
@@ -386,6 +400,7 @@ bool courtSurface(inout vec3 base){
 #endif
 
 ${jwMaterialGL()}
+${jwLitterGL()}
 ${typeof jwWaterGL==='function'?jwWaterGL():''}
 void main(){
  ${typeof jwWaterGL==='function'?'if(jwSurface.y<0.&&wp.y<=jwSurface.x+.002)discard;':''}
@@ -438,8 +453,8 @@ void main(){
        float dark=step(abs(c.r-c.b),.14);
        c*=1.+fall*age-.063*dark;
      }
-     if(!court&&blade>.5&&hash(cell)>.986&&quarter>1.5&&quarter<2.5)c=mix(c,vec3(.96,.598,.167),.62*fall);
    }
+   if(quarter>1.5&&quarter<2.5&&!court&&water<.5)jwLitter(c);
    if(wet>0.){
      float rem=hash(floor(wp.xz*vec2(.46,1.14)));
      c=mix(c,mix(c,c.bgr,.227)*(.80+rem*.135),wet);
@@ -454,6 +469,14 @@ void main(){
  if(k==70.){
    if(quarter>.5)discard;
    c*=1.+.123*step(.581,hash(floor(wp.xz*58.)));
+ }else if(k==87.){
+   // Small upright streaks of rough bark become visible when leaves fall.
+   vec2 q=st*max(vec2(1.),floor(panelSize*vec2(16.,3.7)+.5));
+   float closeUp=1.-smoothstep(.23,1.2,length(fwidth(q)));
+   float ridge=hash(vec2(floor(q.x),floor(q.y*.37)));
+   float grain=hash(floor(q*vec2(1.97,1.32)));
+   c*=mix(.785,1.,smoothstep(.0,.21,st.y))+closeUp*((ridge-.5)*.25+(grain-.5)*.168);
+   sn=ice*(top*.875+.024);
  }else if(k==1.||k==2.){
    if(k==1.)c=foliage(v)*c;
    c=canopyInk(c,n,k,v,top);
@@ -761,6 +784,7 @@ void main(){
    c*=1.-vents*(1.-joint(st.y*9.,.09)*.43);
    sn=top*.83*ice;
  }
+ if(quarter>1.5&&quarter<2.5&&k==0.&&hall<.01&&n.y>.95&&wp.y>.001&&wp.y<=.176&&min(panelSize.x,panelSize.y)>.61)jwLitter(c);
  #endif
  if(sn>0.&&hall<.01)c=mix(c,vec3(.964,.989,1.),sn);
  float ns=dot(n,vec3(-.25,1.,.53));

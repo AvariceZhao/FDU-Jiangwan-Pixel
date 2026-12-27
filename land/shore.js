@@ -146,8 +146,9 @@ function jiangwanShore(){
  function redwood(x,z,h,r,start){
   const [a,b]=dot(x,z),trunk=.018*h+.026,span=h-start
   const bark=one([0x7b5033,0x76543f,0x846044,0x735039]),seedTone=.777+.058*rnd()
+  jwFallSite(a,b,r,seedTone)
   busy.push([a,b,.876*r]);treeCount++
-  cover(x,z,r*1.254,r*1.319,0,.85)
+  cover(x,z,r*1.254,r*1.319,0,.26)
   B(x,z,.005,trunk,trunk,h*.338,bark)
   B(x,z,h*.318,trunk*.736,trunk*.747,h*.27,bark)
   B(x,z,h*.545,trunk*.55,trunk*.521,h*.246,tint(bark,.91))
@@ -177,7 +178,7 @@ function jiangwanShore(){
      overheadBar(x+dx*l*.875,z+dz*l*.875,y1+.191*d,x+dx*l*1.07,z+dz*l*1.07,y1+.161*d,.03,bark)
     }
     const c=one([0x3d7e49,0x418c50,0x599d4f,0x5c9f57,0x4f925c])
-    B(x+dx*.639,z+dz*.639,y+.13*d,w*.756,w*.782,d*.679,tint(c,.868+.195*t),38,2.682+.263*rnd())
+    B(x+dx*.639,z+dz*.639,y+.13*d,w*.756,w*.782,d*.679,tint(c,.868+.195*t),jwLeafTips,2.682+.263*rnd())
    }
   }
   B(x,z,h-.028*h,.176*r,.17*r,h*.048,0xf1f5eb,65,seedTone)

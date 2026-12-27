@@ -3,7 +3,7 @@ process.chdir(__dirname);
 const esbuild=require('esbuild');
 const read=file=>fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n').trimEnd();
 const final=process.argv.includes('final'), draft=process.argv.includes('draft');
-const parts=['materials','engine','paper','models','facade','forest','doors','climate','lights','walker','places','../land/ground','../land/shore','willows','southbank','ginkgo','waterlife','../core/monuments','../district/faculties','reliefs','colonnade','sidegates','gateways','gateapproach','courtplan','wheels','catscape','westcourt','parlor','residence','garden','people','perimeter','procession','forecourts','crossgreen','archstreet','indoors','space','routes','render','art','map','walk','plates','views','vistas','insideviews','ui','waymarks','reflection','start'];
+const parts=['seasons','materials','engine','paper','models','facade','forest','doors','climate','lights','walker','places','../land/ground','../land/shore','willows','southbank','ginkgo','waterlife','../core/monuments','../district/faculties','reliefs','colonnade','sidegates','gateways','gateapproach','courtplan','wheels','catscape','westcourt','parlor','residence','garden','people','perimeter','procession','forecourts','crossgreen','archstreet','indoors','space','routes','render','art','map','walk','plates','views','vistas','insideviews','ui','waymarks','reflection','start'];
 const src=parts.map(n=>'src/'+n+'.js');
 if(!final)src.push('qa/debug.js');
 const source=src.map(f=>{if(draft&&!fs.existsSync(f))return '';return '// '+f+'\n'+read(f)}).join('\n;\n');

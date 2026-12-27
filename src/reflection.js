@@ -195,10 +195,11 @@ function jwRoadBlocks(q,x,z){
   m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false
   m.layers.set(1);m.visible=false
   world.add(m)
- }else if((x-q.localX)**2+(z-q.localZ)**2<10.24)return
+ }else if(q.localSeason===season&&(x-q.localX)**2+(z-q.localZ)**2<10.24)return
  const {tone,code}=m.geometry.attributes,matrix=m.instanceMatrix
  let n=0
  for(let source of current.batches){
+  if(season===3&&source.userData.deciduous)continue
   const l=source.userData.level,s=source.boundingSphere,r=l===0?66:l===1?27:18
   if((s.center.x-x)**2+(s.center.z-z)**2>(s.radius+r)**2)continue
   const a=source.instanceMatrix.array,b=source.geometry.attributes.tone.array,c=source.geometry.attributes.code.array
@@ -220,7 +221,7 @@ function jwRoadBlocks(q,x,z){
  for(let attr of [tone,code,matrix]){
   attr.clearUpdateRanges();attr.addUpdateRange(0,n*attr.itemSize);attr.needsUpdate=true
  }
- m.count=n;q.localX=x;q.localZ=z
+ m.count=n;q.localX=x;q.localZ=z;q.localSeason=season
 }
 function jwMirrorInit(){
  const panel=new T.WebGLRenderTarget(2,2,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:true})

@@ -221,7 +221,8 @@ function jwPeonies(){
   if(!jwGrass(x,z,1.07)||!allows(x,z,.701,true))continue
   let r=h*.335
   busy.push([x,z,r]);treeCount++
-  soft(x,z,1.82*r,1.68*r,0,1.16)
+  jwFallSite(x,z,r,t*.57+.217)
+  soft(x,z,1.82*r,1.68*r,0,.29)
   B(x,z,0,.254,.233,h*.579,0x5c4535)
   for(let i=0;i<9;i++){
    let a=i*2.39996+t*2.59,k=r*(1.014-.094*i),y=h*(.526+.047*i)+vary(-.12,.13)

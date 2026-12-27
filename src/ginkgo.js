@@ -21,6 +21,7 @@ function jwGinkgo(){
   const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)
   const phase=TAU*rand(),diameter=.199+.018*(h-8)+.039*rand()
   const radius=inner?1.827+.335*rand():bank?1.967:2.331+.144*cos(v)
+  jwFallSite(...dot(0,0),radius,.659)
   const y=inner?.136:bank?.15:.043
   const bark=rand()>.53?0x685447:0x65574e
   const hue=.582+.145*rand()**1.66
@@ -49,7 +50,7 @@ function jwGinkgo(){
   }
   if(!inner&&!bank)B(0,0,.004,.771,.793,.041,0x534536,6,0,phase)
   B(0,0,y-.004,.678,.599,.019,0x4c392c,6,0,phase)
-  soft(0,0,radius*1.635,radius*1.588,phase,.754)
+  soft(0,0,radius*1.635,radius*1.588,phase,.293)
   soft(0,0,.593,.627,0,.875)
 
   // Low spreading limbs, a crown of narrower fans, then upright tips.

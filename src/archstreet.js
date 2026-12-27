@@ -78,7 +78,8 @@ function jwArchStreet(){
   B(x,z,.006,1.576,1.892,.121,0x89745f,6)
   B(x,z,.12,1.497,1.817,.067,0x594837)
   B(x,z,.178,.302,.309,4.746,bark)
-  soft(x-.528,z,4.081,4.192,0,1.263)
+  jwFallSite(...dot(x-.528,z),2,.339)
+  soft(x-.528,z,4.081,4.192,0,.29)
   for(let i=0;i<4;i++){
    const a=(i+.5)*H,dx=sin(a),dz=cos(a)
    overheadBar(x+.781*dx,z+.944*dz,.172,x+.148*dx,z+.148*dz,1.755,.059,0x87664b)

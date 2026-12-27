@@ -4,11 +4,12 @@ function jwCrossGreen(){
  const old=seed;seed=414582
  function plane(x,z,h,sapling=false){
   const r=h*(sapling?.178:.342), trunk=h*(sapling?.021:.034), oak=pick([0x684a3b,0x674c37,0x634739,0x634939]), v=pick([.72,.658,.613,.46,.638,.677,.279])
+  jwFallSite(x,z,r,v)
   busy.push([x,z,r*.82]);treeCount++
   at(x,z,ran()*TAU,()=>{
    const close=h>11
    disc(0,0,.035,min(.655,trunk*1.92),.057,0x6b5136,0,7)
-   soft(0,0,r*2.13,r*2.25,0,1.257);soft(0,0,trunk*3,trunk*3.32,0,1.36)
+   soft(0,0,r*2.13,r*2.25,0,.321);soft(0,0,trunk*3,trunk*3.32,0,1.36)
    B(0,0,.034,trunk,trunk,h*.363,oak)
    B(0,0,.099,trunk*.88,trunk*.87,h*.35,tint(oak,1.154),0,0,.731)
    for(let j=0;j<(close?11:5);j++){

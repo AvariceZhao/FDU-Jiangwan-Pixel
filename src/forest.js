@@ -8,8 +8,10 @@ function tree(x,z,h=12,t=-1,o={}){
  if(o.strict&&!allows(x,z,r*.56,true))return
  let [u,v]=dot(x,z);if(!o.planted&&!part&&inLane(u,v,.41))return
  busy.push([u,v,r*.79]);treeCount++
- B(x,z,0,s,s,h*.61,a)
- soft(x,z,r*1.89,r*1.79,0,1.31);soft(x,z,s*2,s*2,0,1.09)
+ const lift=o.clearance||0
+ if(!n)s=min(s,h*.057)
+ B(x,z,0,s,s,n?h*.61:h*.412+lift,a,87)
+ soft(x,z,r*1.89,r*1.79,0,n||c<.24?1.19:.24);soft(x,z,s*2,s*2,0,1.09)
  if(n){
   let c=pick([0x287951,0x3c8651,0x2b7860,0x4e9147,0x397d57])
   for(let i=0;i<4;i++){
@@ -18,24 +20,11 @@ function tree(x,z,h=12,t=-1,o={}){
   }
   B(x,z,h*.957,r*.57,r*.57,h*.097,tint(c,1.33),2)
  }else{
-  let k=ran(),w=r*1.84,d=r*vary(1.58,1.98),j=h*.37+(o.clearance||0)
-  if(o.clearance){
-   const f=atan2(v,u)*132
-   for(let i=0;i<4;i++){
-    let a=f+i*1.65,t=r*(.432+i*.049)
-    overheadBar(x,z,j-1.057+i*.18,x+t*cos(a),z+t*sin(a),j+.282+i*.217,s*(.531-i*.043),a>0?0x6b4535:0x603b2b)
-   }
-  }
-  B(x,z,j,w*.78,d*.79,h*.57,0xdcd9d5,1,c)
-  B(x,z,j+h*.11,w,d,h*.32,0xfffef5,1,c)
-  B(x-r*.044,z+r*.039,j+h*.41,w*.85,d*.83,h*.135,0xfafaf8,1,c)
-  B(x+r*.051,z,j+h*.521,w*.57,d*.62,h*vary(.09,.17),0xffffff,1,c)
-  for(let sign of duo){
-   let dz=pick(duo),t=k>.51?.76:.87
-   B(x+sign*t*r,z+dz*r*.24,j+h*vary(.049,.21),w*.43,d*.64,h*vary(.21,.34),sign===1?0xdadcd5:0xf5f6f3,1,c)
-   if(h>11)B(x+sign*dz*r*.34,z+sign*t*r,j+h*vary(.03,.16),w*.53,d*.39,h*vary(.29,.39),sign===-1?0xe8e1dc:0xffffff,1,c)
-  }
-  if(h>10)B(x-r*.52,z+r*.54,h*.805,r*.78,r*.74,h*.135,0xfffceb,1,c)
+  // Keep the layout RNG in step with the original nine/thirteen crown draws.
+  for(let i=0;i<(h>11?13:9);i++)ran()
+  ;(current.groveTrees??=[]).push([u,v,Y+lift,h,r,s,a,c,Y])
+  if(c>=.24)jwFallSite(u,v,r,c)
+  if(part&&spots[part-1])spots[part-1].peak=max(spots[part-1].peak,Y+lift+h)
  }
 }
 function hedge(x,z,u,v,w=2,h=1.75,c=0x6a9e46){

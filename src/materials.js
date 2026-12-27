@@ -47,7 +47,9 @@ vec3 canopyInk(vec3 c,vec3 n,float k,float v,float top){
  float chunk=hash(floor(coarse)+floor(v*17.)+.1);
  vec2 side=abs(st-.5)*2.;
  float rim=.78*max(side.x,side.y)+.385*min(side.x,side.y);
- float cut=step(1.5,k)<.5?.995:1.043;
+ float flush=k<1.5&&v>=.24?(quarter<.5?1.:quarter>1.5?.79:0.):0.;
+ float cut=step(1.5,k)<.5?.995-.057*flush:1.043;
+ if(flush*fade>.11&&rim>.52&&chunk+leaf*.67<flush*.219)discard;
  if(fade>.09&&rim>cut+(leaf-.46)*.18+(chunk-.5)*.183+.155*(1.-fade))discard;
  float chips=step(.61,leaf)*.075-step(.763,chunk)*.107;
  float contour=1.-smoothstep(.086,.82,length(fwidth(coarse)));

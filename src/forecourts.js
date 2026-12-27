@@ -19,6 +19,7 @@ function jwBoxwood(x,z,y,r,h,colour){
 // supported by forked branches which are silhouetted against the front windows.
 function jwPlazaTree(x,z,y,h,r,cv){
  const [X,Z]=dot(x,z)
+ if(cv>=.24)jwFallSite(X,Z,r,cv)
  at(x,z,0,()=>{
   const bark=0x694330,d=h*.041
   B(0,0,0,d,d,h*.672,bark)
@@ -39,7 +40,7 @@ function jwPlazaTree(x,z,y,h,r,cv){
   }
   B(0,0,h*.593,r*1.246,r*1.243,h*.303,0xc0c1bc,1,cv)
   B(.145,-.175,h*.829,r*.827,r*.81,h*.198,0xece6e0,1,cv)
-  soft(0,0,r*2.34,r*2.28,0,1.34);soft(0,0,d*3,d*3)
+  soft(0,0,r*2.34,r*2.28,0,cv>=.24?.31:1.34);soft(0,0,d*3,d*3)
  },y)
  busy.push([X,Z,.757*r]);treeCount++
 }

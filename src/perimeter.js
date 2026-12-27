@@ -183,11 +183,18 @@ function jwPerimeter(){
   if(z>1190&&homes.some(([u,o,a,w,d])=>abs(u-x)<w*.5+2&&abs(z-o)<d*.5+2))continue
   oval(x,z,r*.69,r*.54,0,'#34493659')
   piece(x,z,0,stem,stem,h*.48,0x845c43)
+  // Low-detail forks also survive on the far bank beyond the campus.
+  if(v>.47)for(let i=0;i<3;i++){
+   const a=v*TAU+2.0944*i,run=w*(.313+.047*i),rise=h*(.349+.068*i)
+   const thick=stem*(.46-.048*i)
+   piece(x+.5*run*cos(a),z+.5*run*sin(a),h*.366+.5*(rise-thick),
+    hypot(run,rise),thick,thick,0x755137,overheadSteel,atan2(rise,run),a/deg)
+  }
   piece(x,z,h*.37,w,w*.93,h*(j<1060?.397:.537),colour,83,v)
   if(j<1060)piece(x,z,h*.765,w*.73,w*.704,h*.214,v>.44?0x83b264:0x589958,83,v)
  }
  const atlas=new T.CanvasTexture(layer)
- const mat=new T.ShaderMaterial({uniforms:{...uni,tTown:{value:atlas}},vertexShader:vs,fragmentShader:jwTownFragment()})
+ const mat=new T.ShaderMaterial({defines:{TOWN:1},uniforms:{...uni,tTown:{value:atlas}},vertexShader:vs,fragmentShader:jwTownFragment()})
  for(const batch of batches.values()){
   const mesh=blocksMesh(batch,mat)
   mesh.name='校外街坊';mesh.layers.set(1);mesh.frustumCulled=true;mesh.computeBoundingSphere()
