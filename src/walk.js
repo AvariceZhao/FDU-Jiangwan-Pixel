@@ -73,7 +73,7 @@ function spawnWalker(id,pos=null,idx=-1,third=walkState?.third??thirdLast){
  const p=by[id];if(!p)return
  if(walkState?.skyLook)closeSkyLook()
  if(walkState?.shot)releaseShot()
- resetMotion();fly=null;closePopups();setHover('')
+ resetMotion();fly=null;closePopups(false);setHover('')
  const wasOnFoot=!!walkState
  if(!wasOnFoot)walkReturn={v:{...view},id:focusId,zone,info:infoOpen}
  $('placeCard').hidden=true;$('routeBadge').hidden=true;infoOpen=false;focusId=''
@@ -94,7 +94,7 @@ function leaveWalk(restore=true){
  if(current.student)current.student.model.visible=current.student.shadow.visible=false
  walkState=null
  document.body.classList.remove('walk')
- closePopups();resizeGPU()
+ closePopups(false);resizeGPU()
  if(restore&&walkReturn){
   view=walkReturn.v;zone=walkReturn.zone;focusId=walkReturn.id;infoOpen=walkReturn.info
   if(infoOpen&&focusId){uni.activeID.value=by[focusId].num;showPlace()}
@@ -274,15 +274,26 @@ function miniMap(t,force=false){
  g.drawImage(miniTexture,current.cx-current.texSize/2,current.cz-current.texSize/2,current.texSize,current.texSize)
  if(inside){
   g.fillStyle='#fffaeab8';g.fillRect(o.x-18,o.z-18,36,36)
-  let seen=new Set()
-  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
-   const list=current.walkCells.get(walkKey(o.x+10*i,o.z+10*j))
-   if(list)for(let b of list)if(!seen.has(b)&&b.base<o.y+1.58&&b.top>o.y+.42&&b.w+b.d>.34){
-    seen.add(b)
-    g.save();g.translate(b.x,b.z);g.rotate(-atan2(b.s,b.c))
-    g.fillStyle=b.top>o.y+1.76?'#94765b':'#c7b092';g.fillRect(-b.w,-b.d,2*b.w,2*b.d)
-    g.restore()
+  // Static obstacles and their painter order only depend on the ten-metre
+  // cell and walking height. Only cull boxes outside the entire mini canvas.
+  const key=walkKey(o.x,o.z)
+  let cache=current.miniPlan
+  if(!cache||cache.key!==key||cache.y!==o.y){
+   cache=current.miniPlan={key,y:o.y,items:[]}
+   const seen=new Set()
+   for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
+    const list=current.walkCells.get(walkKey(o.x+10*i,o.z+10*j))
+    if(list)for(let b of list)if(!seen.has(b)&&b.base<o.y+1.58&&b.top>o.y+.42&&b.w+b.d>.34){
+     seen.add(b)
+     cache.items.push({b,angle:-atan2(b.s,b.c),dx:152/k+.25+abs(b.c)*b.w+abs(b.s)*b.d,dz:152/k+.25+abs(b.c)*b.d+abs(b.s)*b.w})
+    }
    }
+  }
+  for(let {b,angle,dx,dz} of cache.items){
+   if(abs(b.x-o.x)>dx||abs(b.z-o.z)>dz)continue
+   g.save();g.translate(b.x,b.z);g.rotate(angle)
+   g.fillStyle=b.top>o.y+1.76?'#94765b':'#c7b092';g.fillRect(-b.w,-b.d,2*b.w,2*b.d)
+   g.restore()
   }
  }
  if(journey){

@@ -6,7 +6,7 @@ const seasonIds=['spring','summer','autumn','winter'],weatherIds=['clear','overc
 const groupItems=(attr,items,icons,cls='')=>items.map((label,i)=>'<button class="'+cls+'" data-'+attr+'="'+i+'">'+(icons?ico(icons[i],16):'')+label+'</button>').join('')
 const toggleItem=(key,value,root=document)=>root.querySelectorAll('button[data-'+key+']').forEach(el=>{
  let active=String(value)===el.getAttribute('data-'+key)
- el.classList.toggle('active',active);el.setAttribute('aria-pressed',String(active))
+ jwPressed(el,active)
 })
 const toolBtn=(name,label,icon='',cls='')=>'<button data-act="'+name+'" class="'+cls+'">'+(icon?ico(icon):'')+label+'</button>'
 const xBtn=(name='close')=>'<button class="close" data-act="'+name+'" aria-label="关闭">'+ico('x',17)+'</button>'
@@ -49,6 +49,19 @@ function initUI(){
  })
  mapGestures();walkControls()
 }
+// The popup graphics are static until their state actually changes.
+const jwControlMarks=new WeakMap()
+function jwControlIcon(el,html){
+ if(jwControlMarks.get(el)===html)return
+ el.innerHTML=html;jwControlMarks.set(el,html)
+}
+function jwControlText(el,label){
+ if(el.textContent!==label)el.textContent=label
+}
+function jwPressed(el,on){
+ el.classList.toggle('active',on)
+ if(el.getAttribute('aria-pressed')!==String(on))el.setAttribute('aria-pressed',String(on))
+}
 function syncControls(){
  if(!$('timeSlider'))return
  toggleItem('zone',zone)
@@ -56,30 +69,31 @@ function syncControls(){
  toggleItem('day',secondsPerDay)
  const night=skyData?.night>.46
  document.body.classList.toggle('night',night)
- $('timeText').textContent=hhmm(minutes)
- $('airToggle').innerHTML=ico(seasonIcons[season],17)+SS[season]+'　'+hhmm(minutes)+ico(skyType?weatherIcons[skyType]:momentIcons[tod],17)+ico('down',14)
+ jwControlText($('timeText'),hhmm(minutes))
+ jwControlIcon($('airToggle'),ico(seasonIcons[season],17)+SS[season]+'　'+hhmm(minutes)+ico(skyType?weatherIcons[skyType]:momentIcons[tod],17)+ico('down',14))
  $('timeSlider').value=round(minutes)
- $('dateText').textContent=monthDay()+'　'+SS[season]+'季 · '+weather()
- $('wxValue').textContent=round(wxPower*100)+'%';$('weatherPower').value=round(wxPower*100)
+ jwControlText($('dateText'),monthDay()+'　'+SS[season]+'季 · '+weather())
+ jwControlText($('wxValue'),round(wxPower*100)+'%');$('weatherPower').value=round(wxPower*100)
  const time=$('clockPopup')
- time.querySelector('.timeValue').textContent=hhmm(minutes)
- time.querySelector('[data-act=cycle]').innerHTML=ico(autoTime?'pause':'play',14)+(autoTime?'暂停循环':'昼夜循环')
- time.querySelector('[data-act=celestial]').innerHTML=walkState?.skyLook?ico('back',15)+'返回原视角':ico(night?'moon':'sun',15)+(night?'看月亮':'看太阳')
+ jwControlText(time.querySelector('.timeValue'),hhmm(minutes))
+ jwControlIcon(time.querySelector('[data-act=cycle]'),ico(autoTime?'pause':'play',14)+(autoTime?'暂停循环':'昼夜循环'))
+ jwControlIcon(time.querySelector('[data-act=celestial]'),walkState?.skyLook?ico('back',15)+'返回原视角':ico(night?'moon':'sun',15)+(night?'看月亮':'看太阳'))
  for(let [act,on] of Object.entries({cycle:autoTime,cycleWx:autoWx,sync:synced,find:panelMode==='find',route:panelMode==='route'||!!journey,pan:panMode,first:!!walkState&&!walkState.third,third:walkState?.third||false,air:!time.hidden,time:!time.hidden})){
-  for(let b of document.querySelectorAll('button[data-act="'+act+'"]')){b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))}
+  for(let b of document.querySelectorAll('button[data-act="'+act+'"]'))jwPressed(b,on)
  }
  for(let b of $('dock').querySelectorAll('[data-poi]'))b.classList.toggle('active',b.dataset.poi===focusId)
  const tag=document.querySelector('[data-act=tags]')
  tag.classList.toggle('blue',!labelsOn)
- tag.title=labelsOn?'隐藏地名':'显示地名';tag.setAttribute('aria-label',tag.title)
- $('pan').querySelector('span').textContent=panMode?'旋转':'平移'
+ const title=labelsOn?'隐藏地名':'显示地名'
+ if(tag.title!==title){tag.title=title;tag.setAttribute('aria-label',title)}
+ jwControlText($('pan').querySelector('span'),panMode?'旋转':'平移')
  stage.classList.toggle('pan',panMode&&!walkState)
  dirty=true
 }
 function closeClock(){$('clockPopup').hidden=true;syncControls()}
-function closePopups(){
+function closePopups(sync=true){
  panelMode='';$('panel').hidden=true;$('dialogBox').hidden=true;$('clockPopup').hidden=true
- $('panel').innerHTML='';syncControls()
+ $('panel').innerHTML='';if(sync)syncControls()
 }
 function closePlace(){
  infoOpen=false;focusId='';$('placeCard').hidden=true
@@ -98,7 +112,7 @@ function showPlace(){
  '<div class="row actions">'+toolBtn('walk','到这里步行','step','btn blue')+toolBtn('toHere','去这里','route','btn tint')+'</div>'+
  (roomChips?'<h3>'+ico('walkIn',16)+' 室内漫游</h3><div class="chips">'+roomChips+'</div>':'')+
  (viewChips?'<h3>'+ico('camera',16)+' 取景点</h3><div class="chips">'+viewChips+'</div>':'')
- box.hidden=false;box.scrollTop=0;artAll(box)
+ box.hidden=false;artAll(box);box.scrollTop=0
 }
 function choosePOI(id){
  if(!by[id])return

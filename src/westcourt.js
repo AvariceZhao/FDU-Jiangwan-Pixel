@@ -62,6 +62,8 @@ function jwWestCourt(){
    let x=vary(1,42),z=vary(-10.5,10.5)
    if(yardLevels(...loc(x,z))===.066)rect(...loc(x,z),vary(.22,1.7),vary(.12,.69),pick(['#626f7a48','#929a9a55','#80848543']),A,vary(.04,.19))
   }
+  // Isolate the original building and vehicle detail stream from the lawn contour.
+  seed=4108007004
   const line=(t,v,u,z,w=.066,c=0xc2c1b8)=>stroke(-t,v,-u,z,.066,w,.013,c)
   for(let s of duo){
    for(let [t,u] of (s>0?[[21.074,33.05]]:[[5.87,17.53],[21.074,33.05]])){
@@ -164,21 +166,32 @@ function jwUtility(){
   })
  }
  for(let r of [[15.269,-4.544,1.1,.862],[15.346,-3.326,-.56,.882],[15.288,-2.13,1.56,.831],[15.446,1.945,-.45,.864],[15.284,3.097,.23,.876],[15.318,4.314,-1.72,.8]])cooler(...r)
- B(-9.638,-3.755,.152,6.775,1.123,.247,0x8a857d)
+ // Fit all eight inspection covers behind the rounded kerb. The toe of
+ // the old plinth crossed the kerb and its far end met the meter tree.
+ const hatchStart=6.705,step=.79,run=step*8,v=-3.60,centre=-hatchStart-run/2
+ soft(centre,v,run,1.13,0,.67)
+ B(centre,v,.144,run+.009,1.133,.055,0x656258)
+ B(centre,v,.195,run,1.123,.174,0x817c74)
+ B(centre,v,.36,run+.018,1.13,.038,0xa39d91)
+ B(centre,v,.393,run,.977,.023,0x474443)
  for(let j=0;j<8;j++){
-  const x=-6.675-j*.8465
-  B(x,-3.755,.396,.837,.943,.041,tint(0xbabbb8,vary(.95,1.04)))
-  for(let k of duo)B(x+.312,-3.755+k*.383,.436,.042,.042,.011,0x5a5d5a)
+  const x=-hatchStart-(j+.5)*step
+  B(x,v,.407,step-.023,.943,.03,tint(0xacada9,vary(.95,1.04)))
+  for(let k of duo)B(x+.294,v+k*.383,.436,.042,.042,.011,0x5a5d5a)
  }
- B(-12.298,-4.58,.16,1.248,.466,.139,0x8b8b86)
- B(-12.297,-4.58,.29,1.13,.383,1.812,0x626b71,0)
- B(-12.297,-4.58,2.085,1.167,.452,.048,0x777f84)
- for(let j of duo){
-  const t=-12.297+j*.281
-  B(t,-4.379,.337,.527,.038,1.684,0x747c80)
-  B(t,-4.348,1.453,.233,.026,.123,0xe2bf59)
-  for(let n=0;n<5;n++)B(t,-4.354,.563+n*.04,.306,.022,.02,0x38464b)
- }
+ // Keep the footing clear of the root flare on the lane side.
+ at(-12.571,-4.651,0,()=>{
+  B(0,0,.145,1.248,.466,.154,0x8b8b86)
+  B(0,0,.29,1.13,.383,1.812,0x626b71)
+  B(0,0,2.085,1.167,.452,.048,0x777f84)
+  for(let j of duo){
+   const t=j*.281
+   B(t,.201,.337,.527,.038,1.684,0x747c80)
+   B(t,.232,1.453,.233,.026,.123,0xe2bf59)
+   for(let n=0;n<5;n++)B(t,.226,.563+n*.04,.306,.022,.02,0x38464b)
+   for(let n=0;n<7;n++)B(.568,j*.077,.587+n*.031,.012,.122,.012,0x37424b)
+  }
+ })
  // Small pink helmet left on the ledge.
  B(-11.1,-3.866,.439,.314,.232,.09,0x3b3b42)
  B(-11.091,-3.862,.517,.277,.241,.105,0xe7a39e)
@@ -322,7 +335,7 @@ function jwCatCorner(){
  }
  seed=undo
  jwCornerUnderstory()
- if(typeof feedingStation==='function')at(-5.768,9.757,0,feedingStation,.155)
+ if(typeof feedingStation==='function')at(-5.768,9.757,0,feedingStation,.147)
  if(typeof catHouseJW==='function')own('cats',()=>at(-9.62,10.16,127*rad,catHouseJW,.157))
 }
 
@@ -457,11 +470,14 @@ function feedingStation(){
   littleBowl(s*.17,0,.106,.083,0xeee5d4,26)
  }
  jwFeedingHood()
- littleBowl(.631,-.081,.004,.094,0xce352b)
- littleBowl(1.013,.384,.006,.071,0x4fc8cf)
- B(1.013,.384,.021,.062,.061,.224,0x2b9a8b)
- B(1.013,.384,.177,.065,.065,.053,0xe6ede0)
- B(1.013,.384,.243,.042,.043,.021,0xb4edf1)
+ littleBowl(.631,-.081,0,.094,0xce352b)
+ // The drinking tray shares the turf under the bowls, inside the raised kerb.
+ at(.634,.266,0,()=>{
+  littleBowl(0,0,0,.071,0x4fc8cf)
+  B(0,.018,.026,.062,.061,.22,0x257a74)
+  B(0,.018,.176,.065,.065,.053,0xe6ede0)
+  B(0,.018,.243,.042,.043,.021,0xb4edf1)
+ })
 }
 
 
@@ -471,7 +487,9 @@ function jwSideRoom(){
  at(1142.45,358.41,7*rad,()=>at(-17.875,-8.23,-H,()=>{
   const q=(u,y,v,w,h,d,c,k=0)=>B(u-4.111,11.533-v,y-h/2,w,d,h,c,k)
   const bone=0xece9dc,bronze=0x413b3c
-  for(let [l,r,sill] of [[2.781,3.231,.012],[4.992,5.545,.012],[3.231,4.992,2.704]]){
+  // The adjoining wing ends at u=2.3815 in this frame. Seat the stone
+  // return just inside it, leaving the full 1.761 m opening and the alcove.
+  for(let [l,r,sill] of [[2.37,3.231,.012],[4.992,5.545,.012],[3.231,4.992,2.704]]){
    q((l+r)/2,(sill+4.959)/2,11.902,r-l,4.959-sill,.713,0x484243)
    for(let i=0;i<7;i++){
     let a=max(sill,.002+i*.71),b=(i+1)*.71

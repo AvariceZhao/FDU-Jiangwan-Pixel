@@ -24,22 +24,30 @@ function jwPlazaTree(x,z,y,h,r,cv){
   const bark=0x694330,d=h*.041
   B(0,0,0,d,d,h*.672,bark)
   B(0,0,.023,d+.08,d+.075,min(.879,h*.189),0xdbd3bf)
+  // Spring scales every leaf cluster towards its own centre. Put those
+  // centres on the forks so both the buds and the bare wood stay attached.
+  overheadBar(0,0,h*.65,.145,-.175,h*.914,d*.431,bark)
   for(let i=0;i<6;i++){
-   let a=i*TAU/6+.26,R=r*(.476+.237*ran())
-   let tx=sin(a)*R,tz=cos(a)*R,ty=h*(.639+.129*ran())
-   overheadBar(0,0,h*(.266+ran()*.222),tx*.696,tz*.696,ty*.873,d*.557,bark)
-   overheadBar(tx*.696,tz*.696,ty*.873,tx,tz,ty,d*.348,bark)
-   overheadBar(tx*.47,tz*.47,ty*.706,tx*1.25,tz*1.25,ty-.217,d*.263,0x5a4031)
-   B(tx,tz,ty-.152,r*.816,r*.8,h*.208,tint(0xe7e3df,vary(.775,.924)),1,cv)
-   B(tx*1.323,tz*1.323,ty-.299,r*.525,r*.44,h*.144,tint(0xe2e2df,.81),1,cv)
-   B(tx*.79,tz*.79,ty+h*.114,r*.653,r*.608,h*.133,tint(0xe1dce3,.95),1,cv)
-   for(let j=0;j<3;j++){
-    let t=a+i+j*2
-    B(tx+sin(t)*r*.423,tz+cos(t)*r*.439,ty+h*vary(-.059,.17),r*.283,r*.248,h*.089,0xe9e5dd,1,cv)
-   }
+   const a=i*TAU/6+.26,R=r*(.467+.217*ran())
+   const tx=sin(a)*R,tz=cos(a)*R,ty=h*(.65+.121*ran())
+   const start=h*(.27+ran()*.165),shade=vary(.775,.924)
+   const turn=vary(-.151,.151)*r,spread=vary(.117,.174)*r,lift=vary(.11,.142)*h
+   const dx=cos(a),dz=-sin(a)
+   const fx=1.218*tx-dx*spread*.531,fz=1.218*tz-dz*spread*.531,fy=ty-h*.021
+   const ux=.86*tx-dx*turn,uz=.86*tz-dz*turn,uy=ty+lift
+   const sx=tx*1.095+dx*spread,sz=tz*1.095+dz*spread,sy=ty+lift*.356
+   overheadBar(0,0,start,tx,tz,ty,d*.476,bark)
+   overheadBar(tx*.687,tz*.687,start+(ty-start)*.687,fx,fz,fy,d*.251,0x5a4031)
+   overheadBar(tx,tz,ty,ux,uz,uy,d*.191,bark)
+   overheadBar(tx,tz,ty,sx,sz,sy,d*.147,0x5a4031)
+   B(tx,tz,ty-h*.095,r*.816,r*.8,h*.222,tint(0xe7e3df,shade),1,cv)
+   B(fx,fz,fy-h*.066,r*.556,r*.485,h*.158,tint(0xe2e2df,.81),1,cv)
+   B(ux,uz,uy-h*.087,r*.653,r*.608,h*.187,tint(0xe1dce3,.95),1,cv)
+   if(i)B(sx,sz,sy-h*.06,r*.473,r*.432,h*.123,0xe9e5dd,1,cv)
+   B((tx+ux)*.5,(tz+uz)*.5,ty+lift*.5-h*.08,r*.512,r*.482,h*.184,0xebdfde,1,cv)
   }
-  B(0,0,h*.593,r*1.246,r*1.243,h*.303,0xc0c1bc,1,cv)
-  B(.145,-.175,h*.829,r*.827,r*.81,h*.198,0xece6e0,1,cv)
+  B(0,0,h*.502,r*1.557,r*1.554,h*.408,0xc0c1bc,1,cv)
+  B(.145,-.175,h*.725,r*1.031,r*1.019,h*.302,0xece6e0,1,cv)
   soft(0,0,r*2.34,r*2.28,0,cv>=.24?.31:1.34);soft(0,0,d*3,d*3)
  },y)
  busy.push([X,Z,.757*r]);treeCount++
@@ -110,12 +118,16 @@ function jwForecourts(){
   for(let [x,z,r] of [[10.04,45.22,1.529],[9.061,47.667,1.778],[8.694,49.172,1.19],[8.673,51.721,1.649],[-8.188,48.884,.994]])jwBoxwood(x,z,.17,r,1.591)
   jwPlazaTree(-6.144,32.688,0,8.781,2.753,.355)
   jwBoxwood(-6.18,32.688,.328,1.615,3.741,0x2d562d)
-  let branch=[[-6.069,5.318,32.688],[-4.806,6.619,33.338],[-4.269,6.541,33.646],[-3.657,6.239,33.72],[-3.291,6.319,33.948],[-2.789,6.071,34.117],[-2.484,6.04,34.046]]
+  let branch=[[-6.144,5.318,32.688],[-4.806,6.619,33.338],[-4.269,6.541,33.646],[-3.657,6.239,33.72],[-3.291,6.319,33.948],[-2.789,6.071,34.117],[-2.484,6.04,34.046]]
   for(let i=1;i<branch.length;i++){
    const [x,y,z]=branch[i],[u,h,v]=branch[i-1]
    overheadBar(u,v,h,x,z,y,.075-i*.009,0x543e30)
    if(i<3)continue
-   for(let f=0;f<5;f++)B(x+.216*cos(f*2),z-.182+.175*sin(f*2),y-vary(.11,.31),.276,.217,.138,0x436528,2)
+   // The lateral shoot belongs to the same deciduous tree.
+   for(let f=0;f<5;f++){
+    const t=f*.25,j=vary(-.025,.025)
+    B(lerp(x,u,t)+.038*cos(f*2),lerp(z,v,t)+.033*sin(f*2),lerp(y,h,t)+j-.07,.286,.25,.14,0xe2e2df,1,.355)
+   }
   }
   for(let [x,z] of [[-8.101,43.181],[-10.768,35.138],[-13.13,29.188],[8.646,34.038]])lampPost(x,z)
   at(-6.685,48.238,-44*rad,()=>{

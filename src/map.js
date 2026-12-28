@@ -68,8 +68,8 @@ function glide(t){
  dirty=true
 }
 function beginMapMove(){
- fly=null;zone='';dirty=true;changedAt=performance.now()
- for(let el of $$('#zones button'))el.classList.remove('active')
+ fly=null;dirty=true;changedAt=performance.now()
+ if(zone){zone='';toggleItem('zone',zone)}
 }
 function zoomAt(f,x=W/2,y=D/2,animate=false){
  let o={...view},v=limitPose({...view,span:(animate&&fly?fly.to.span:view.span)*f})
@@ -80,14 +80,14 @@ function zoomAt(f,x=W/2,y=D/2,animate=false){
 }
 function selectZone(id='all',animate=true){
  if(walkState)leaveWalk(false)
- closePopups();clearRoute();focusId='';zone=id;infoOpen=false;$('placeCard').hidden=true
+ closePopups(false);clearRoute();focusId='';zone=id;infoOpen=false;$('placeCard').hidden=true
  uni.activeID.value=-1;setHover('');syncControls()
  jump(zonePose(id),animate?705:0);saveHash()
 }
 function focusAt(id,animate=true){
  if(!by[id])return
  if(walkState){spawnWalker(id);closePopups();return}
- closePopups();clearRoute();focusId=id;zone='';infoOpen=true
+ closePopups(false);clearRoute();focusId=id;zone='';infoOpen=true
  uni.activeID.value=by[id].num
  setHover('');showPlace();syncControls()
  jump(focusPose(id),animate?835:0);saveHash()
@@ -133,17 +133,22 @@ function layoutLabels(){
    active.add(p)
    const el=p.el
    el.style.transform='translate('+round(b[0])+'px,'+round(b[1])+'px)'
-   el.style.setProperty('--l',l+'px')
+   if(p.stem!==l){el.style.setProperty('--l',l+'px');p.stem=l}
    el.classList.toggle('hot',strong)
    buf.push(b,[x-4,b[3],x+4,y+4]);break
   }
  }
- for(let p of spots)p.el.hidden=!active.has(p)
+ for(let p of spots){
+  const hide=!active.has(p)
+  if(p.el.hidden!==hide)p.el.hidden=hide
+ }
 }
 function scaleBar(){
  $('needle').style.transform='rotate('+view.angle*180/PI+'deg)'
  const n=56*view.span/D,b=Math.pow(10,floor(Math.log10(n))),unit=b*([1,2,5,10].find(k=>k*b>=n)||10)
- $('scale').style.width=(unit*D/view.span)+'px';$('scale').firstElementChild.textContent=unit>=1000?unit/1000+' 千米':+unit.toFixed(1)+' 米'
+ const bar=$('scale'),label=bar.firstElementChild,text=unit>=1000?unit/1000+' 千米':+unit.toFixed(1)+' 米'
+ bar.style.width=(unit*D/view.span)+'px'
+ if(label.textContent!==text)label.textContent=text
 }
 
 function pickAt(sx,sy){
