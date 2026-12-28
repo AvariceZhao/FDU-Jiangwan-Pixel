@@ -92,7 +92,7 @@ function jwIndex(x,z){
 function jwWet(x,z){
  const m=jwAtlas
  if(m)return m.wet[jwIndex(x,z)]===1
- return jwSurvey.rings.some(p=>jwInside(p,x,z))&&!jwInside(jwSurvey.isle,x,z)
+ return current.jwBanks.some(p=>jwInside(p,x,z))&&!jwInside(jwSurvey.isle,x,z)
 }
 function jwWater(x,z,pad=0){
  if(jwBridge(x,z,pad))return false
@@ -148,7 +148,7 @@ function jwClassify(extraPools){
  g.fillStyle='#000';g.beginPath();g.arc(918,642,30.17,0,TAU);g.fill()
  g.save();g.translate(1081.9656,744.8873);g.rotate(-57.892*jwDegree)
  g.fillRect(-12.18,-165.2,24.36,158.1);g.restore()
- for(let p of [...jwSurvey.rings,...extraPools])poly(p,'#ff0000')
+ for(let p of [...current.jwBanks,...extraPools])poly(p,'#ff0000')
  poly(jwSurvey.isle,'#00ff00')
  const data=g.getImageData(0,0,n,n).data
  for(let i=0,p=0;i<wet.length;i++,p+=4){
@@ -170,7 +170,7 @@ function jwArea(p){
 // texture coordinates. The levels give the moon pier and bridges clearance.
 function jwLandform(){
  const basin=Array.from({length:64},(_,i)=>[918+8.696*Math.cos(i*PI/32),642+8.696*Math.sin(i*PI/32)])
- const rings=[...jwSurvey.rings,basin]
+ const rings=[...current.jwBanks,basin]
  const {p,i,uv,n,c,code}=facets
  const rim=jwArea(jwRim)>0?jwRim:[...jwRim].reverse()
  const start=i.length,base=p.length/3
@@ -596,7 +596,7 @@ function jwSurfacing(){
  return pools
 }
 function jwWaterPaint(){
- const {rings,isle}=jwSurvey
+ const rings=current.jwBanks,isle=jwSurvey.isle
  for(let j=0;j<rings.length;j++){
   const p=rings[j],e=jwClosed(p)
   track(e,3.8,'#7b9d5c94');track(e,1.84,'#d3bc96');track(e,.73,'#887c6a')
@@ -2339,10 +2339,47 @@ function jwSportTrim(){
   }
  })
 }
+// The coarse canal outline ran across the northern carriageway at Gate 4
+// and over the western pavement. Keep both banks behind the kerb, leaving
+// a planted strip. The bridge mouth bends back under its existing deck.
+// Only the corrected contours feed terrain, water tests and navigation.
+function jwRoadBanks(){
+ const [canal,...others]=jwSurvey.rings
+ const [west,north]=jwSurvey.old.filter(row=>row[0]===2)
+ const bank=[]
+ function verge(x,z,[,w,line],side){
+  const offset=w/2+7.5
+  let best=offset,near=[x,z]
+  for(let i=1;i<line.length;i++){
+   const [u,v]=line[i-1],[a,b]=line[i],dx=a-u,dz=b-v,len=hypot(dx,dz)
+   if(!len)continue
+   const k=clamp(((x-u)*dx+(z-v)*dz)/(len*len),0,1)
+   const px=u+dx*k,pz=v+dz*k,d=hypot(x-px,z-pz)
+   if(d>=best||side*((z-pz)*dx-(x-px)*dz)<0)continue
+   near=[px-side*dz/len*offset,pz+side*dx/len*offset]
+   best=d
+  }
+  bank.push(near)
+ }
+ for(const p of canal){
+  const [x,z]=p
+  if(x>1000&&x<1325&&z<310)verge(x,z,north,-1)
+  else if(x>712&&x<894&&z>186&&z<464)verge(x,z,west,1)
+  else{
+   if(x===980.54&&z===162.46){
+    const [u,v,a]=jwRingCrossings[0]
+    for(const [s,t] of [[38,-16.4],[31,-16.5],[27.5,-15.9],[24.4,-14.2],[22.3,-11.3],[21.2,-6.9]])
+     bank.push(jwWorld(u,v,a,s,t))
+   }
+   bank.push(p)
+  }
+ }
+ return [bank,...others]
+}
 function jiangwanGround(){
  jwAtlas=null
  current.jwPlanters=[]
- current.jwBanks=jwSurvey.rings
+ current.jwBanks=jwRoadBanks()
  current.jwBridges=jwSpans=[...jwSurvey.bridges,...jwRingCrossings]
  jwLandform()
  const extra=jwSurfacing()

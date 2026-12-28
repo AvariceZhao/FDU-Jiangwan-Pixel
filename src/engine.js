@@ -22,6 +22,15 @@ let uni={
  tTown:{value:null},tTownRange:{value:null},townFrame:{value:new T.Vector3()},
  tShadow:{value:null},tLetters:{value:null},tInlay:{value:null},tMainStone:{value:null},tLand:{value:null},tCourt:{value:null},depthMatrix:{value:new T.Matrix4()},texel:{value:1/3072},skyDir:{value:V()},sunDir:{value:V()},ambient:{value:V()},sunColor:{value:V()},night:{value:0},wet:{value:0},ice:{value:0},haze:{value:0},hazeCol:{value:V()},time:{value:0},quarter:{value:2},pickID:{value:-1},activeID:{value:-1},roaming:{value:0},preview:{value:0}
 }
+// Link while the CPU lays out the campus. Only the object types and the
+// render target matter here. The empty geometry is never drawn or uploaded.
+function jwPrepareMap(){
+ const layout=new T.BufferGeometry(),scene=new T.Scene()
+ scene.add(new T.InstancedMesh(layout,mainMat,1),new T.Mesh(layout,terrainMat))
+ renderer.setRenderTarget(rt)
+ try{return renderer.compileAsync(scene,camera)}
+ finally{renderer.setRenderTarget(null)}
+}
 function initGPU(){
  try{
  if(DEBUG&&location.search.includes('flat'))throw Error('flat mode')
@@ -37,7 +46,8 @@ function initGPU(){
  lightCam=new T.OrthographicCamera(-800,800,800,-800,5,3500)
  depthMat=new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide})
  let mat=d=>new T.ShaderMaterial({defines:d,uniforms:uni,vertexShader:vs,fragmentShader:fs})
- mainMat=mat({});terrainMat=mat({LANDING:1})
+ mainMat=mat({JW_FACE_PAIRS:1});terrainMat=mat({LANDING:1})
+ mainMat.defaultAttributeValues.pairedFace=[0]
  quadCam=new T.OrthographicCamera(-1,1,1,-1,0,2)
  post=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:{buf:{value:null},depth:{value:null},invSize:{value:new T.Vector2()},unit:{value:1},bloom:{value:0},ao:{value:1},perspective:{value:0}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:postFS,depthTest:false,depthWrite:false}))
  post.frustumCulled=false
@@ -112,8 +122,8 @@ function paint(){
  frames++
 }
 const vs=`
-#ifdef TOWN
-uniform float quarter;
+#ifdef JW_FACE_PAIRS
+attribute float pairedFace;
 #endif
 attribute vec4 tone;
 attribute vec3 code;
@@ -131,6 +141,21 @@ void main(){
   vec3 n=normal;
   panelSize=vec2(1.);
   #ifdef USE_INSTANCING
+  #ifdef JW_FACE_PAIRS
+  // A rigid box can show at most one face on each axis. Mirroring two
+  // coordinates maps the positive face to BoxGeometry's opposite face,
+  // retaining its winding, vertex order and original UVs. When the eye
+  // lies inside a pair of planes, the selected face is back-face culled.
+  if(pairedFace>.5){
+    vec3 axis=mat3(instanceMatrix)*n;
+    vec3 toEye=isOrthographic?vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z):cameraPosition-instanceMatrix[3].xyz;
+    if(dot(axis,toEye)<0.){
+      if(n.y>.5)p.yz=-p.yz;
+      else p.xz=-p.xz;
+      n=-n;
+    }
+  }
+  #endif
   if(tone.w==0.||tone.w==31.||tone.w==45.||tone.w==49.){
    panelSize=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[2].xyz));
   }else if(tone.w==1.||tone.w==2.||tone.w==3.){
@@ -140,14 +165,7 @@ void main(){
   }else panelSize=vec2(1.);
   // 牌匾字贴只在局部正反面取字，不能把同一字挤进字贴的窄边。
   if((tone.w==16.||tone.w==17.)&&abs(normal.z)<.5)panelSize.x=-1.;
-  if((tone.w==72.||tone.w==73.)&&normal.z<.5)panelSize.x=-1.;
-  #ifdef TOWN
-  if(tone.w==83.&&code.y>.47){
-   float growth=quarter<.5?.639:quarter<1.5?1.:quarter<2.5?.778:0.;
-   p.xz*=growth;
-   p.y*=min(1.,growth*1.44);
-  }
-  #endif
+  if((tone.w==72.||tone.w==73.)&&n.z<.5)panelSize.x=-1.;
   p=instanceMatrix*p;
   n=normalize(mat3(instanceMatrix)*n);
   #endif
@@ -402,9 +420,7 @@ bool courtSurface(inout vec3 base){
 #endif
 
 ${jwMaterialGL()}
-#ifdef LANDING
 ${jwTownAirGL()}
-#endif
 ${jwLitterGL()}
 ${typeof jwWaterGL==='function'?jwWaterGL():''}
 void main(){
@@ -422,7 +438,7 @@ void main(){
  // Both sides of the surveyed outline receive the same season, wetness,
  // lighting, grass detail and water glints, right up to the shared edge.
  if(k==20.||k==80.){
-   vec4 val=k==80.?texture2D(tTown,st):texture2D(tLand,st);
+   vec4 val=k==80.?jwTownSurface(st):texture2D(tLand,st);
    c=val.rgb;
 
    bool court=false;
@@ -543,8 +559,12 @@ void main(){
     // the broken silhouette resolves to the colour of the whole clump.
     vec2 p=vec2(abs(n.x)>.7?wp.z:wp.x,abs(n.y)>.7?wp.z:wp.y)*vec2(7.5,9.25);
     float f=1.-smoothstep(.25,1.24,max(fwidth(p.x),fwidth(p.y)));
-    float g=hash(floor(p)+v*11.);
-    if(f*max(abs(st.x-.5),abs(st.y-.5))>.386+.152*g)discard;
+    // Hanging willow strips (3.x) can fray along the sides. Clipping
+    // across their end would sever the tip from the stem above it.
+    bool willow=v>=3.;
+    float g=hash(floor(p)+(willow?v-1.:v)*11.);
+    float edge=willow?(abs(n.y)>.5?0.:abs(st.x-.5)):max(abs(st.x-.5),abs(st.y-.5));
+    if(f*edge>.386+.152*g)discard;
     c*=1.+f*.457*(g-.5);
     if(quarter>1.5)c=mix(c,vec3(.63,.258,.106),.297+.44*fract(v));
    }else if(quarter>1.5)c=mix(c,vec3(.62,.47,.25),.57);
@@ -560,7 +580,10 @@ void main(){
    c*=.88+.25*f;
    lumin=.04+.23*f;
  }else if(k==8.){lumin=.18;}
- else if(k==10.){if(quarter>2.5)c=mix(vec3(.71,.602,.393),vec3(.82,.91,.955),ice);}
+ else if(k==10.){
+   if(quarter>2.5)c=mix(vec3(.71,.602,.393),vec3(.82,.91,.955),ice);
+   else if(quarter>1.5&&n.y>.95&&hall<.01)jwLitter(c);
+ }
  else if(k==11.||k==12.||k==46.||k==68.){
    // Horizontal brick courses, or larger ashlar panels.
    bool brick=k!=12.;
@@ -851,9 +874,8 @@ void main(){
    if(abs(pickID-id.x)<.4)base=mix(base,vec3(1.,.88,.429),.18);
    else if(abs(activeID-id.x)<.4)base+=vec3(.027,.017,.004);
  }
- #ifdef LANDING
- if(k==80.)base=jwTownAir(base);
- #endif
+ // Negative object IDs mark the non-interactive trees beyond the campus.
+ if(k==80.||id.x<-.5)base=jwTownAir(base);
  if(roaming>.5){
    float dist=distance(cameraPosition,wp)*(roaming>2.5?.018:roaming>1.5?.103:1.);
    float ambientMist=.00161+.029*haze;

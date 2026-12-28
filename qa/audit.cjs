@@ -5,6 +5,13 @@ async function examine(page){
  await page.evaluate(()=>window.__jw.freeze())
  let result=await page.evaluate(async full=>{
   const j=window.__jw,drift=[],bad=[],rooms=[],stats=j.stats,examined={pairs:0,points:0,samples:0,dist:0,time:0},exits=[],badInteriors=[],spots=[],saves=[]
+  // Sample the entire painted crossing, including both ends of each stripe.
+  const crossings=[[1131.15,775.76,-45.14],[1343.32,493.48,-68.01],[1013.53,180.74,28.32],
+   [585.18,694.14,-62.83],[461.53,920.41,-60.55],[355.68,946.89,27.58]]
+  for(const [x,z,a] of crossings)for(let i=-2;i<=2;i+=.25)for(let k=-8;k<=8;k+=.25){
+   const [u,v]=j.jwWorld(x,z,a,i,k)
+   if(j.jwWater(u,v))throw Error('Zebra crossing in water at '+[u,v])
+  }
   const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
   const checkRun=(path,y,label)=>{
    let samples=0

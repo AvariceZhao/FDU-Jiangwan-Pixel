@@ -3,6 +3,15 @@
 let walkState=null,walkCam=new T.PerspectiveCamera(62,1,.074,720)
 walkCam.layers.enableAll();camera.layers.enableAll()
 const walkKey=(x,z)=>floor(x/10)+floor(z/10)*4096
+// The campus batches use rigid unit cubes with world-space instance
+// matrices. Group positive faces first and keep every face for shadows.
+// Moving models and custom geometries retain their original indices.
+const jwPairFlag=new T.Float32BufferAttribute(new Float32Array(24).fill(1),1)
+const jwPairIndex=(()=>{
+ const all=new T.BoxGeometry().index.array,order=new Uint16Array(36)
+ for(const [i,face] of [0,2,4,1,3,5].entries())order.set(all.subarray(face*6,face*6+6),i*6)
+ return new T.Uint16BufferAttribute(order,1)
+})()
 function buildWalkWorld(arr){
  const tiles=new Map(),cells=current.walkCells=new Map(),batches=current.batches=[]
  function obstacle(o){
@@ -50,6 +59,8 @@ function buildWalkWorld(arr){
    return
   }
   const m=blocksMesh(arr)
+  m.geometry.setIndex(jwPairIndex)
+  m.geometry.setAttribute('pairedFace',jwPairFlag)
   m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false
   // Compute the exact bounds of the tilted unit cubes while the static
   // matrices are hot, instead of transforming eight corners per instance.
@@ -85,6 +96,7 @@ function lodView(cam,shadowPass=false){
  const visibleTrim=walkState||view.span/D<.53,visibleMid=walkState||view.span/D<1.45
  for(let mesh of current.batches){
   const l=mesh.userData.level
+  mesh.geometry.drawRange.count=shadowPass?36:18
   if(season===3&&mesh.userData.deciduous){mesh.visible=false;continue}
   if(mesh.userData.grove){jwGroveDetail(mesh,cam,shadowPass);continue}
   if(shadowPass){mesh.visible=l<2;continue}

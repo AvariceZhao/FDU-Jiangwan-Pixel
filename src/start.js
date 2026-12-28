@@ -99,10 +99,12 @@ async function startJW(){
   initGPU()
   if(flat)throw Error('WebGL2')
   layerFit();initTime()
+  const programs=jwPrepareMap()
   status(24,'正在铺设河岸与校园道路');await idle()
   buildJiangwan()
   if(DEBUG)console.log(JSON.stringify(jwStats))
   status(72,'正在绘制楼宇与树影');await idle()
+  await programs
   initUI();view=homePose();readHash();syncControls()
   window.addEventListener('resize',resizePage)
   document.addEventListener('visibilitychange',()=>{

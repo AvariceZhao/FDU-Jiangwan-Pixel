@@ -125,7 +125,9 @@ function jwGarden(){
    })
   }
  }
- for(let ring of current.jwBanks){
+ // Sample the original pegs so a bank repair does not shift every tree
+ // downstream. planted() tests grass and water on the corrected terrain.
+ for(let ring of jwSurvey.rings){
   jwPathSample(jwClosed(ring),7.58,(x,z,dx,dz,k)=>{
    const a=ran()*3,b=pick([.31,.19,.32,.421,.21,.16,.085])
    const height=vary(6.55,11.69)

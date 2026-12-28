@@ -21,7 +21,7 @@ function jwGinkgo(){
   const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)
   const phase=TAU*rand(),diameter=.199+.018*(h-8)+.039*rand()
   const radius=inner?1.827+.335*rand():bank?1.967:2.331+.144*cos(v)
-  jwFallSite(...dot(0,0),radius,.659)
+  jwFallSite(...dot(0,0),radius,.659,'ginkgo')
   const y=inner?.136:bank?.15:.043
   const bark=rand()>.53?0x685447:0x65574e
   const hue=.582+.145*rand()**1.66

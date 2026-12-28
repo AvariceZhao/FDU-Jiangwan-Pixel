@@ -108,6 +108,14 @@ const clouds=[
 ]
 function paintSky(t,ctx=sky.getContext('2d')){
  if(walkState){walkSky(ctx,t);return}
+ // The ground atlas is opaque. Skip painting a second full-size canvas
+ // only when even the deepest bank fits between both clip planes and
+ // the visible footprint stays safely inside the 4.3 km backdrop.
+ if(!flat&&ctx.canvas===sky&&current.jwPerimeter){
+  const half=view.span*.5,reach=(half+abs(view.y)+12)/max(.001,sin(view.elev))
+  if(reach<min(2240-camera.near,camera.far-2240)&&
+     max(abs(view.x-current.cx),abs(view.z-current.cz))+hypot(half*W/D,reach)<4299)return
+ }
  let h=D,w=W,g=ctx,m=skyData||climate(),a=min(1.38,max(.64,min(w/1320,h/815))),nt=m.night
  let bg=g.createLinearGradient(w*.09,0,w*.77,h)
  bg.addColorStop(0,hx(m.c[0]));bg.addColorStop(.655,hx(m.c[1]));bg.addColorStop(1,hx(m.c[2]))

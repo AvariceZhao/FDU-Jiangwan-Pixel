@@ -3,6 +3,13 @@
 // plane has a vertical lip, so the old overhang left trunks over water).
 function jwWillows(){
  const hold=seed
+ // Register the attachment height before the stems and fine tips are
+ // sorted into separate detail levels. No extra draw calls or geometry.
+ const joints=current.willowJoints=new Map()
+ function hang(root,x,z,...args){
+  joints.set(jwWillowKey(...dot(x,z)),Y+root)
+  B(x,z,...args)
+ }
  // Optional fourth value is the direction of a path or viewing gap. Only
  // shoots hanging over that approach are pruned; the lake side stays long.
  const sun=[
@@ -31,7 +38,7 @@ function jwWillows(){
   seed=(Math.imul(round(x*100),140117843)^Math.imul(round(z*100),18754291))>>>0
   const phi=ran()*TAU,w=h*.048,bark=pick([0x635039,0x5e4933,0x6a5239])
   const tx=x+.045*h*cos(phi),tz=z+.045*h*sin(phi),trunk=h*.386
-  jwFallSite(x,z,h*.312,.425)
+  jwFallSite(x,z,h*.312,.425,'willow')
   busy.push([x,z,h*.36]);treeCount++
   soft(tx,tz,h*.541,h*.509,phi,.317);soft(x,z,w*1.83,w*1.64,phi,.87)
   B(x,z,-.037,w,w,h*.184,bark,0,0,phi)
@@ -59,24 +66,24 @@ function jwWillows(){
    overheadBar(u,v,k,u+c*reach*.328-s*h*.096,v+s*reach*.328+c*h*.096,y+h*.083,w*.142,wood)
    if(i%2)overheadBar(p,q,y,p+.157*c,q+.157*s,y-h*vary(.153,.302),.033,wood)
    const main=tint(0xd8e1c3,vary(.821,1.029)),tone=vary(.392,.461)
-   B(p-.079*h*c,q-.079*h*s,y-.113*h,h*.234,h*.253,h*.221,main,65,tone,-a)
-   B(p-.032*h*c,q-.032*h*s,y-.218*h,h*.141,h*.186,h*.258,tint(main,.894),65,tone-.012,-a+.124)
+   hang(y,p-.079*h*c,q-.079*h*s,y-.113*h,h*.234,h*.253,h*.221,main,65,tone,-a)
+   hang(y,p-.032*h*c,q-.032*h*s,y-.218*h,h*.141,h*.186,h*.258,tint(main,.894),65,tone-.012,-a+.124)
    for(let j=-1;j<=1;j++){
     const off=(j*.074+vary(-.014,.014))*h,out=h*vary(-.04,.015)
     const px=p+c*out-s*off,pz=q+s*out+c*off
     const tip=max(lane?2.48+.138*(1+sin(a*9+j*4)):.423,h*vary(.068,.315)),root=y-h*vary(.025,.092)
     const bottom=lerp(tip,root,vary(.227,.466)),g=h*vary(.042,.068)
-    B(px,pz,bottom,g,g*1.088,root-bottom,tint(main,vary(.8,1.037)),65,tone,-a-.155*j)
-    B(px+.316*g*c,pz+.316*g*s,tip,.567*g,.436*g,bottom-tip+.044,
-      pick([0x527936,0x5e852e,0x70903b,0x799f44]),jwLeafTips,2.034+.177*ran(),-a+j*.239)
-    if(j===0||ran()<.28)B(px+.467*g*c+.319*g*s,pz+.467*g*s-.319*g*c,bottom-.075,
+    hang(root,px,pz,bottom,g,g*1.088,root-bottom,tint(main,vary(.8,1.037)),65,tone,-a-.155*j)
+    hang(root,px+.316*g*c,pz+.316*g*s,tip,.567*g,.436*g,bottom-tip+.044,
+      pick([0x527936,0x5e852e,0x70903b,0x799f44]),jwLeafTips,3.034+.177*ran(),-a+j*.239)
+    if(j===0||ran()<.28)hang(root,px+.467*g*c+.319*g*s,pz+.467*g*s-.319*g*c,bottom-.075,
       .238*g,.294*g,(root-bottom)*.723+.052,pick([0x89a642,0x749537,0x93ac4d]),jwLeafTips,.391,-a+.394)
     // The lotus pond has a lens among these boughs. Staggered edge shoots
     // give the curtain little gaps, light flecks and a less regular hem.
     if(n===8&&j!==0){
      const length=(root-tip)*(.49+.204*sin(8*a+j*2))
-     B(px+(.409*c-.594*j*s)*g,pz+(.409*s+.594*j*c)*g,
-       root-length,g*.371,g*.494,length+.031,j>0?0x7e9d36:0x628937,jwLeafTips,2.127+.06*j,-a+j*.454)
+     hang(root,px+(.409*c-.594*j*s)*g,pz+(.409*s+.594*j*c)*g,
+       root-length,g*.371,g*.494,length+.031,j>0?0x7e9d36:0x628937,jwLeafTips,3.127+.06*j,-a+j*.454)
     }
    }
   }
