@@ -8,11 +8,21 @@ function jwGrovePhase(x,z,y){
  return (a>>>0)/4294967296
 }
 const jwSpringScale=p=>.398+.307*p,jwAutumnScale=p=>.834-.33*p
-function jwKeepSummerShape(mesh){
+function jwKeepSummerShape(mesh,offsets){
+ const frame=current.avenueFrame
  const src=mesh.instanceMatrix.array,phase=new Float32Array(mesh.count)
  const joints=current.willowJoints,tone=mesh.geometry.attributes.tone.array
  for(let i=0;i<mesh.count;i++){
   const j=i*16,kind=tone[i*4+3]
+  if(kind===65&&frame&&offsets&&offsets[i]>=frame.start&&offsets[i]<frame.end){
+   const tip=frame.tips[(offsets[i]-frame.start)/11]
+   if(tip){
+    const roots=mesh.userData.fans??=new Float32Array(mesh.count*3)
+    roots.set(tip,i*3)
+    phase[i]=jwGrovePhase(...tip)
+    continue
+   }
+  }
   if(joints&&(kind===65||kind===38)){
    const root=joints.get(jwWillowKey(src[j+12],src[j+14]))
    if(root!==undefined){
@@ -28,16 +38,19 @@ function jwKeepSummerShape(mesh){
  mesh.userData.flush=phase
 }
 function jwResizeCrowns(){
- // Keep the maximum (summer) bounds for culling. Only the leaves change
+ // Keep the original culling bounds through all seasons. Only the leaves change
  // buffers, never the wood, paths, obstacles or trajectories.
  if(season!==3)for(const mesh of current.batches){
-  const {summer,flush,twigY}=mesh.userData
+  const {summer,flush,twigY,fans}=mesh.userData
   if(!summer)continue
   const mat=mesh.instanceMatrix,m=mat.array
   const {tone,code}=mesh.geometry.attributes
   m.set(summer)
   if(season!==1)for(let i=0;i<flush.length;i++){
-   const j=i*16,q=season===0?jwSpringScale(flush[i]):jwAutumnScale(flush[i])
+   const j=i*16,fan=fans&&fans[i*3+2]
+   const scale=season===0?jwSpringScale(flush[i]):jwAutumnScale(flush[i])
+   // Paired fans overlap as they fold in. Preserve the original spread.
+   const q=fan?lerp(scale,1,.1):scale
    const h=summer[j+5],kind=tone.array[i*4+3],v=code.array[i*3+1]
    // The stem, tip and fringe retract towards the same point at the same
    // rate. Thinning the whole strip independently would leave floating tips.
@@ -59,6 +72,14 @@ function jwResizeCrowns(){
    const radius=spire||kind===38&&v>=2&&v<3?max(.594,q):q
    m[j]*=radius;m[j+2]*=radius;m[j+8]*=radius;m[j+10]*=radius
    m[j+5]=h*vertical
+   // Both sprays on a ginkgo fork contract towards the same attachment
+   // point, including their horizontal offset from the branch.
+   if(fan){
+    m[j+12]=lerp(fans[i*3],summer[j+12],q)
+    m[j+14]=lerp(fans[i*3+1],summer[j+14],q)
+    m[j+13]=lerp(fans[i*3+2],summer[j+13],q)
+    continue
+   }
    const anchor=kind===65&&v>.57&&v<.77?-.32:0
    m[j+13]+=anchor*h*(1-vertical)
   }

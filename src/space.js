@@ -23,6 +23,7 @@ function buildWalkWorld(arr){
     cells.get(id).push(o)
    }
  }
+ const frame=current.avenueFrame
  let rideEnd=0
  const kinds=new Set()
  for(let i=0;i<arr.length;i+=11){
@@ -30,6 +31,7 @@ function buildWalkWorld(arr){
   let alpha=kind===35||kind===45||kind===52||kind===53||kind===57||kind===61||kind===62||kind===67||kind>=37&&kind<=39||kind===16||kind===17
   let longest=max(w,d,h),mid=w+d+h-longest-min(w,d,h),area=mid*longest
   let level=kind===87?0:alpha?3:area<.37&&mid<.45?2:area<2.5&&mid<1.27?1:0
+  if(frame&&i>=frame.start&&i<frame.end)level=frame.levels[(i-frame.start)/11]??level
   // Winter trees lose their canopy in the shadow and reflection passes too.
   const drops=kind===65||kind===59||(kind===1||kind===56)&&arr[i+8]>=.24||kind===jwLeafTips
   let key=(floor(x/124)+128*floor(z/124))*8+(drops?4:0)+level,bucket=tiles.get(key)
@@ -73,16 +75,24 @@ function buildWalkWorld(arr){
    const dx=ma[i+12],dy=ma[i+13],dz=ma[i+14]
    x=min(x,dx-a);y=min(y,dy-b);z=min(z,dz-c);u=max(u,dx+a);v=max(v,dy+b);w=max(w,dz+c)
   }
+  if(key&4)jwKeepSummerShape(m,offsets)
+  // A folded fan stays between its summer box and the branch end.
+  // The supporting twig can belong to a different batch.
+  const tips=m.userData.fans
+  if(tips)for(let i=0;i<tips.length;i+=3)if(tips[i+2]){
+   x=min(x,tips[i]);y=min(y,tips[i+2]);z=min(z,tips[i+1])
+   u=max(u,tips[i]);v=max(v,tips[i+2]);w=max(w,tips[i+1])
+  }
   m.boundingBox=new T.Box3(V(x-.002,y-.002,z-.002),V(u+.002,v+.002,w+.002))
   m.boundingSphere=m.boundingBox.getBoundingSphere(new T.Sphere())
   m.frustumCulled=true
   if(level>=2)m.layers.set(1)
   m.userData.level=level;m.userData.deciduous=!!(key&4)
-  if(key&4)jwKeepSummerShape(m)
   world.add(m);batches.push(m)
   return m
  }
  for(let [key,bucket] of tiles)put(key,arr,124,bucket)
+ current.avenueFrame=null
  jwGroveMeshes(put)
  // Only one phase of the pond goes through the view and its mirror.
  if(current.pondForms){

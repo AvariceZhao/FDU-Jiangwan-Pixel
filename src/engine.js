@@ -485,6 +485,8 @@ void main(){
  float lumin=0.;
  float sn=0.;
  float water=0.;
+ // Keep the original grass classification through winter tint and rain.
+ bool lawn=false;
  float win=0.;
  #ifdef LANDING
  // Both sides of the surveyed outline receive the same season, wetness,
@@ -502,6 +504,7 @@ void main(){
    if(court){
      if(ice>0.)c=mix(c,vec3(.885,.944,.979)*(.976+.024*val.g),.916*ice);
    }else if(c.g>c.r*1.075&&c.g>c.b*1.1){
+     lawn=true;
      if(quarter<.5)c*=vec3(.962,1.09,1.16);
      else if(quarter<1.5)c*=vec3(.801,.99,1.12);
      if(quarter>2.5)c=mix(c,vec3(1.052,.891,.625)*(.77*c.g+.184),.785);
@@ -533,10 +536,12 @@ void main(){
    if(wet>0.){
      float rem=hash(floor(wp.xz*vec2(.46,1.14)));
      c=mix(c,mix(c,c.bgr,.227)*(.80+rem*.135),wet);
-     vec2 a=wp.xz*.276;
-     float phase=fract(hash(floor(a))*162.+time*1.34);
-     float r=length((fract(a)-.5)*vec2(.77,1.06));
-     if(rem>.52&&abs(r-.37*phase)<.032)c+=vec3(.26,.34,.39)*(1.-phase)*wet;
+     if(!lawn){
+       vec2 a=wp.xz*.276;
+       float phase=fract(hash(floor(a))*162.+time*1.34);
+       float r=length((fract(a)-.5)*vec2(.77,1.06));
+       if(rem>.52&&abs(r-.37*phase)<.032)c+=vec3(.26,.34,.39)*(1.-phase)*wet;
+     }
    }
 
  }else if(k==10.&&quarter>2.5)c=mix(vec3(.71,.602,.393),vec3(.82,.91,.955),ice);
@@ -925,7 +930,9 @@ void main(){
  // Backlit fascia panels use their own pigment at night.
  if(k==71.)base=mix(base,c*(.957+grad*.49),.35+.63*night);
  ${typeof jwWaterGL==='function'?'if(jwSurface.y>0.&&(water>.5||k==7.)&&top>.956&&k!=24.&&abs(wp.y-jwSurface.x)<.003)base=jwSurfaceTint(base);':''}
- ${typeof jwPavingGL==='function'?jwPavingGL():''}
+ if(!lawn){
+  ${typeof jwPavingGL==='function'?jwPavingGL():''}
+ }
  ${typeof jwDeckGL==='function'?jwDeckGL():''}
  if(id.x>.5&&preview<.5){
    if(abs(pickID-id.x)<.4)base=mix(base,vec3(1.,.88,.429),.18);

@@ -14,6 +14,14 @@ function jwGinkgo(){
  }
  const east=[-18.051,-36.136,-54.157,-72.178,-89.631,-119.921,-139.166]
  const lights=poles.concat(east.map(z=>[12.521,z]))
+ // Keep the leader, forks and leaf pairs together as detail changes.
+ // The temporary indices follow the original block offsets until batching.
+ const frame=current.avenueFrame={start:boxes.length,levels:[],tips:[]}
+ function mark(level,root){
+  const i=(boxes.length-frame.start)/11
+  frame.levels[i]=level
+  if(root)frame.tips[i]=[...dot(root[0],root[1]),Y+root[2]]
+ }
  function plant(u,v,h){
   const inner=abs(u)<9,bank=u>11
   // Local seed protects the other plantings when an individual tree changes.
@@ -27,23 +35,28 @@ function jwGinkgo(){
   const hue=.582+.145*rand()**1.66
   const near=lights.filter(([x,z])=>hypot(x-u,z-v)<4.15).map(([x,z])=>[x-u,z-v])
   const close=(x,z,dx,dz)=>near.some(([a,b])=>abs(x-a)<dx+.365&&abs(z-b)<dz+.366)
-  const limb=(a,b,w,c=bark)=>overheadBar(...a,...b,w,c)
-  function spray(x,z,base,w,d,height,facing,shade,tone){
+  const limb=(a,b,w,c=bark,level=2)=>{
+   mark(level)
+   overheadBar(...a,...b,w,c)
+  }
+  function spray(x,z,base,w,d,height,facing,shade,tone,root,level){
    const dx=.5*(w*abs(cos(facing))+d*abs(sin(facing)))
    const dz=.5*(d*abs(cos(facing))+w*abs(sin(facing)))
    if(base<4.474&&close(x,z,dx,dz))base=4.474
    // Keep an unobstructed channel along the centre, even at full leaf.
    if(inner&&abs(u+x)<4.339+dx)x=Math.sign(u)*(4.339+dx)-u
+   mark(level,root)
    B(x,z,base,w,d,height,tint(0xfbfdf8,shade),65,clamp(tone,.579,.751),facing)
   }
   const trunk=(t)=>[.296*max(0,t-.25)*cos(phase),.275*max(0,t-.25)*sin(phase),y+h*t]
   // The first piece also supplies a narrow collision volume. The sloped
   // timber above the pedestrian's head tapers to a single leader.
+  mark(0)
   B(0,0,.017,diameter,diameter,y+h*.324-.017,bark,0,0,.187*sin(phase))
   B(0,0,y-.005,diameter*1.275,diameter*1.244,.213,tint(bark,.761),0,0,.177)
-  limb(trunk(.303),trunk(.569),diameter*.69,tint(bark,.925))
-  limb(trunk(.569),trunk(.778),diameter*.466,bark)
-  limb(trunk(.778),trunk(.934),diameter*.226,tint(bark,.903))
+  limb(trunk(.303),trunk(.569),diameter*.69,tint(bark,.925),0)
+  limb(trunk(.569),trunk(.778),diameter*.466,bark,0)
+  limb(trunk(.778),trunk(.934),diameter*.226,tint(bark,.903),0)
   for(let i=0;i<5;i++){
    let a=phase+i*TAU/5,r=.251+.096*rand()
    limb([r*cos(a),r*sin(a),y+.026],[.049*cos(a),.049*sin(a),y+.253+rand()*.17],.066+.026*rand(),tint(bark,.65+.203*rand()))
@@ -69,9 +82,12 @@ function jwGinkgo(){
    const tip=branch(a+.096,.919,head)
    const side=branch(a+(j%2?-.513:.543),.867,head+h*(.086*rand()-.029))
    const mid=[cos(a)*r*.48,sin(a)*r*.48,lerp(start[2],tip[2],.528)]
-   limb(start,mid,.067-.035*t)
-   limb(mid,tip,.045-.024*t,tint(bark,.936))
-   limb(mid,side,.031-.014*t,tint(bark,.835))
+   // Three low forks keep the aerial silhouette broad.
+   // Keep their companion shoots at medium distance.
+   const tier=j<3?0:1,sideTier=j<4?1:2
+   limb(start,mid,.067-.035*t,bark,tier)
+   limb(mid,tip,.045-.024*t,tint(bark,.936),tier)
+   limb(mid,side,.031-.014*t,tint(bark,.835),sideTier)
    const f=(.953+.157*rand())*clamp(h/8.532,.903,1.166)*(1-.26*t)
    const tinting=hue+.035*(.561-t)+.034*(rand()-.5)
    const bright=.867+.129*t+.086*rand()
@@ -79,14 +95,15 @@ function jwGinkgo(){
    const tipX=tip[0]+.316*cos(a+.327),tipZ=tip[1]+.316*sin(a+.327)
    // Step apart the main spray and the upward-facing twig. The lower
    // forks stay visible from underneath, especially on the bare winter trees.
+   // The lower spray can be raised above a lantern. Keep its support.
    if(j<5||j%2===0)limb(mid.map((m,i)=>lerp(m,tip[i],.671)),
-    [tipX,tipZ,tip[2]+f*(.558+.243*sin(phase+1.566*j))],.024-.009*t,tint(bark,.843))
-   spray(tip[0],tip[1],tip[2]-.136,1.128*f,1.618*f,(.793+.126*sin(a))*f,spin,bright,tinting)
-   spray(side[0],side[1],side[2]-.081,.903*f,1.059*f,.637*f,spin+.689,bright-.059,tinting+.027)
-   spray(tipX,tipZ,tip[2]+.393*f,.797*f,.993*f,.652*f,spin-.374,bright+.102,tinting-.032)
+    [tipX,tipZ,tip[2]+f*(.558+.243*sin(phase+1.566*j))],.024-.009*t,tint(bark,.843),near.length&&tip[2]-.136<4.474?tier:2)
+   spray(tip[0],tip[1],tip[2]-.136,1.128*f,1.618*f,(.793+.126*sin(a))*f,spin,bright,tinting,tip,tier)
+   spray(side[0],side[1],side[2]-.081,.903*f,1.059*f,.637*f,spin+.689,bright-.059,tinting+.027,side,sideTier)
+   spray(tipX,tipZ,tip[2]+.393*f,.797*f,.993*f,.652*f,spin-.374,bright+.102,tinting-.032,tip,tier)
    if(inner&&j%2===0){
     const az=a+.709
-    spray(side[0]+.427*cos(az),side[1]+.427*sin(az),side[2]+.36*f,.688*f,.596*f,.437*f,spin,bright+.084,tinting-.021)
+    spray(side[0]+.427*cos(az),side[1]+.427*sin(az),side[2]+.36*f,.688*f,.596*f,.437*f,spin,bright+.084,tinting-.021,side,2)
    }
   }
   // Interior and summit sprays join the tall forks. Their larger central
@@ -94,10 +111,10 @@ function jwGinkgo(){
   const hscale=h*.119
   for(let j=0;j<3;j++){
    let p=trunk(.549+j*.136),r=1.857-.16*j
-   spray(p[0],p[1],p[2],r,r*.938,1.601*hscale,phase+j*.78,.783+j*.074,hue+.01)
+   spray(p[0],p[1],p[2],r,r*.938,1.601*hscale,phase+j*.78,.783+j*.074,hue+.01,p,0)
   }
   const top=trunk(.927)
-  spray(top[0],top[1],top[2],.739,.869,h*.091,.74+phase,1,hue-.043)
+  spray(top[0],top[1],top[2],.739,.869,h*.091,.74+phase,1,hue-.043,top,0)
   for(let j of duo){
    let a=phase+j*1.57
    limb(trunk(.817),[top[0]+.457*cos(a),top[1]+.457*sin(a),y+.943*h],.027)
@@ -109,6 +126,7 @@ function jwGinkgo(){
   treeCount++
   at(x,z,turn,()=>plant(u,v,h))
  }
+ frame.end=boxes.length
  at(x0,z0,turn,()=>{
   // Bolt plates and split collars around the existing lantern and flag
   // shafts. Dress the cross arms without covering the two cloth banners.

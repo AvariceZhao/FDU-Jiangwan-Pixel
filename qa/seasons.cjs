@@ -66,7 +66,7 @@ run(async p=>{
     floors.push({site,name,x,z,y,indoor:site!=='cross1'&&!(site==='zhihua'&&index===5)})
    }
   }
-  const spires=new Map(),leaders=new Map()
+  const spires=new Map(),leaders=new Map(),trunks=new Set()
   for(const m of batches){
    if(!m.instanceMatrix||!m.geometry.attributes.tone)continue
    const a=m.instanceMatrix.array,{tone,code}=m.geometry.attributes
@@ -81,6 +81,8 @@ run(async p=>{
       if(on(t)&&on(t+8)&&(!f.hit||y>f.hit.y))f.hit={y,lit:code.getZ(i)>0,slice:Math.floor(code.getZ(i))}
      }
     }
+    if(k===0&&m.userData.level===0&&a[16*i+5]>1.8)
+     trunks.add(a[16*i+12]+','+a[16*i+14])
     const table=k===65&&code.getY(i)>.775&&code.getY(i)<.84?spires:
      k===87&&m.userData.level===0&&!m.userData.deciduous?leaders:null
     if(!table)continue
@@ -101,6 +103,9 @@ run(async p=>{
   if(data.length!==width*height||!data.some(x=>x>120))throw Error('Invalid floor shade texture')
   const trees=[...spires].filter(([,n])=>n===7)
   if(trees.length<53||trees.some(([axis])=>leaders.get(axis)!==4))throw Error('Disconnected redwood canopy')
+  for(const [x,z] of j.current.jwAvenueTrees)if(!trunks.has(Math.fround(x)+','+Math.fround(z)))
+   throw Error('Avenue trunk culled at full map scale')
+  if(!leaves.some(m=>m.userData.fans&&m.userData.level===0))throw Error('Missing ginkgo leaders')
   const report=[]
   for(const season of [1,0,2,3,0,3,1]){
    j.sky(season,761,0)
@@ -110,7 +115,17 @@ run(async p=>{
     if(m.visible)seen+=m.count
     const a=m.instanceMatrix.array,base=m.userData.summer
     for(let k=0;k<a.length;k+=16){
-     if(a[k+12]!==base[k+12]||a[k+14]!==base[k+14])throw Error('Tree moved')
+     // Avenue fans shrink about the end of a sloping twig. Their centres
+     // move in three axes, while ordinary trees keep their horizontal centre.
+     const tips=m.userData.fans,i=3*k/16
+     if(tips?.[i+2]){
+      const r=a[k+5]/base[k+5]
+      for(const [axis,b] of [[12,0],[13,2],[14,1]]){
+       const tip=tips[i+b]
+       if(Math.abs(a[k+axis]-tip-r*(base[k+axis]-tip))>.00014)
+        throw Error('Ginkgo fan lost its branch')
+      }
+     }else if(a[k+12]!==base[k+12]||a[k+14]!==base[k+14])throw Error('Tree moved')
      const root=m.userData.twigY?.[k/16]
      if(root&&Math.abs(a[k+13]-root-(base[k+13]-root)*a[k+5]/base[k+5])>.00002)
       throw Error('Willow tip moved away from its attachment')
