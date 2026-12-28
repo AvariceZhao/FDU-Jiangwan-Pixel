@@ -28,8 +28,21 @@ function jwPrepareMap(){
  const layout=new T.BufferGeometry(),scene=new T.Scene()
  scene.add(new T.InstancedMesh(layout,mainMat,1),new T.Mesh(layout,terrainMat))
  renderer.setRenderTarget(rt)
- try{return renderer.compileAsync(scene,camera)}
+ try{renderer.compile(scene,camera)}
  finally{renderer.setRenderTarget(null)}
+ // A revoked context can never complete its old shader links. Stop checking
+ // those programs as soon as the context is lost or replaced.
+ const gl=renderer.getContext(),khr=gl.getExtension('KHR_parallel_shader_compile')
+ if(!khr)return
+ const programs=renderer.info.programs,links=programs.map(p=>p.program)
+ return new Promise(resolve=>{
+  function check(){
+   if(gl.isContextLost()||renderer.info.programs!==programs||
+      links.every(p=>gl.getProgramParameter(p,khr.COMPLETION_STATUS_KHR)))resolve()
+   else setTimeout(check,10)
+  }
+  check()
+ })
 }
 // Cover the remaining first-frame uploads with the main shader's link time.
 // On synchronous drivers the regular first render already does this work.

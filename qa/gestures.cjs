@@ -115,4 +115,30 @@ run(async p=>{
  })
  assert(updates.every(count=>count===1),JSON.stringify(updates))
  console.log('One scene update per active frame after visibility changes')
+ // If available, exercise the browser's real context restore path while
+ // walking. Idle and camera motion stay suspended until the scene is back.
+ const snapshot=async()=>p.evaluate(()=>{
+  const j=window.__jw,o=j.walk
+  return [location.hash,j.clock,o.x,o.z,o.y,o.yaw,o.pitch]
+ })
+ const canLose=await p.evaluate(()=>{
+  const j=window.__jw
+  j.freeze();j.refresh()
+  window.gpuTest=j.renderer.getContext().getExtension('WEBGL_lose_context')
+  return !!window.gpuTest
+ })
+ if(canLose){
+  const before=await snapshot()
+  await p.evaluate(()=>window.gpuTest.loseContext())
+  await p.waitForSelector('#retry:visible')
+  await p.evaluate(()=>window.gpuTest.restoreContext())
+  await p.waitForSelector('#cover',{state:'hidden'})
+  assert.deepEqual(await snapshot(),before)
+  assert.equal(await p.evaluate(()=>{
+   const j=window.__jw
+   j.refresh()
+   return j.renderer.getContext().getError()
+  }),0)
+  console.log('Walking pose and weather survived GPU context loss')
+ }
 },{width:1390,height:856}).catch(e=>{console.error(e);process.exitCode=1})

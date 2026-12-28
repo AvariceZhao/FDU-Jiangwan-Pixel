@@ -108,6 +108,7 @@ input[type=range]{height:12px;cursor:pointer;accent-color:var(--blue)}
 #cover .bar{display:block;position:relative;height:7px;border-radius:8px;background:#ffffff96;margin:19px auto;max-width:215px;overflow:hidden}
 #progress{background:#1c5783;display:block;height:100%;width:10%;transition:width .22s;border-radius:inherit}
 #loadHint{font-size:12px;max-width:280px;display:block;color:#476473}
+#cover #retry{margin-top:19px}
 #cover.done{opacity:0;pointer-events:none}
 .floatCard{border-radius:22px;box-shadow:0 14px 42px #283c512e,0 3px 8px #263e5417}
 

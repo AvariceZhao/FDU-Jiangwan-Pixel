@@ -107,21 +107,84 @@ function resizePage(){
   placeEyes(0,true)
  }
 }
+// GPU loss can also happen during the first upload, before the scene is ready.
+// Keep the same map pose, walking position and sky while the browser recovers.
+let lostGPU=null,coverTimer=0
+function finishCover(){
+ $('cover').classList.add('done')
+ clearTimeout(coverTimer)
+ coverTimer=setTimeout(()=>$('cover').hidden=true,450)
+}
+function suspendGPU(e){
+ e?.preventDefault()
+ if(lostGPU||window.__failed)return
+ let resume
+ const wait=new Promise(r=>resume=r)
+ lostGPU={wait,resume,wasReady:appReady,hash:location.hash}
+ appReady=false;syncLoop();resetMotion();exitLock()
+ clearTimeout(coverTimer)
+ document.body.dataset.ready='0'
+ const cover=$('cover')
+ cover.hidden=false;cover.classList.remove('done')
+ $('loading').textContent='正在恢复三维画面…'
+ $('loadHint').textContent='若画面没有恢复，可关闭暂时不用的标签页，再重新载入地图。'
+ $('retry').hidden=false
+}
+function checkGPU(){
+ if(renderer.getContext().isContextLost())suspendGPU()
+ return lostGPU?.wait
+}
+function resumeGPU(){
+ if(!lostGPU||window.__failed)return
+ const {wasReady,hash,resume}=lostGPU
+ try{
+  if(current?.batches)relight(true)
+  if(wasReady){
+   appReady=true
+   if(W!==innerWidth||D!==innerHeight)resizePage()
+   if(hash!==location.hash)readHash()
+   resetMotion();lastBeat=0;dirty=true
+   drawFrame();layoutLabels();drawPath()
+  }
+  if(renderer.getContext().isContextLost()){
+   appReady=false;return
+  }
+  $('retry').hidden=true;$('loadHint').textContent=''
+  $('loading').textContent='正在点亮江湾'
+  lostGPU=null
+  if(wasReady){
+   document.body.dataset.ready='1'
+   finishCover();syncLoop()
+  }
+  resume()
+ }catch(err){
+  appReady=false
+  $('loading').textContent='画面恢复失败，请重新载入'
+  if(DEBUG)console.warn(err)
+ }
+}
 async function startJW(){
  const idle=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
  const status=(n,txt)=>{$('progress').style.width=n+'%';$('loading').textContent=txt}
  try{
+  $('retry').onclick=()=>location.reload()
   artAll();await idle()
   initGPU()
   if(flat)throw Error('WebGL2')
+  stage.addEventListener('webglcontextlost',suspendGPU)
+  stage.addEventListener('webglcontextrestored',resumeGPU)
+  await checkGPU()
   layerFit();initTime()
   const programs=jwPrepareMap()
   status(24,'正在铺设河岸与校园道路');await idle()
+  await checkGPU()
   buildJiangwan()
   if(DEBUG)console.log(JSON.stringify(jwStats))
   status(72,'正在绘制楼宇与树影');await idle()
+  await checkGPU()
   jwWarmFirstFrame()
   await programs
+  await checkGPU()
   initUI();view=homePose();readHash();syncControls()
   window.addEventListener('resize',resizePage)
   visible=!document.hidden
@@ -132,23 +195,22 @@ async function startJW(){
    if(active){lastBeat=0;dirty=true}
    syncLoop()
   })
-  window.addEventListener('hashchange',readHash)
-  stage.addEventListener('webglcontextlost',e=>{e.preventDefault();notice('正在恢复三维画面…')})
-  stage.addEventListener('webglcontextrestored',()=>{relight(true);dirty=true})
-  drawFrame();layoutLabels();scaleBar();drawPath()
-  status(96,'正在点亮江湾');await idle()
+  window.addEventListener('hashchange',()=>{if(!lostGPU)readHash()})
+  do{
+   await checkGPU()
+   drawFrame();layoutLabels();scaleBar();drawPath()
+   status(96,'正在点亮江湾');await idle()
+  }while(lostGPU||renderer.getContext().isContextLost())
   if(DEBUG)exposeJW()
   document.body.dataset.ready='1';appReady=true
-  $('cover').classList.add('done')
-  setTimeout(()=>$('cover').hidden=true,450)
+  finishCover()
   syncLoop()
  }catch(err){
   window.__failed=err.message||String(err)
   console.error(err.stack||err)
   status(0,flat?'当前浏览器无法启动三维画面':'打开地图时遇到问题')
-  $('loadHint').textContent=flat?'请开启浏览器硬件加速，使用支持 WebGL 2 的 Chrome 或 Edge 打开。':'请重新打开本地文件。'+err.message
-  $('cover').insertAdjacentHTML('beforeend','<button id="retry" class="btn blue">重新载入</button>')
-  $('retry').onclick=()=>location.reload()
+  $('loadHint').textContent=flat?'请开启浏览器硬件加速，使用支持 WebGL 2 的 Chrome 或 Edge 打开。':'请重新载入地图。'+err.message
+  $('retry').hidden=false
  }
 }
 startJW()
