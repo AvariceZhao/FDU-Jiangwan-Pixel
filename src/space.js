@@ -99,6 +99,10 @@ function buildWalkWorld(arr){
   current.pondBlocks=current.pondForms.map(group=>group.map(arr=>put(3,arr)))
   current.pondForms=null
  }
+ if(current.peonyForms){
+  current.peonyBlocks=current.peonyForms.map((arr,i)=>put(i?3:2,arr))
+  current.peonyForms=null
+ }
 }
 // Do this *after* the reflection. A dry bank behind us can still be seen in
 // a puddle. The next frame always sets visibility from the full list again.
@@ -147,6 +151,12 @@ function lodView(cam,shadowPass=false){
  if(current.pondBlocks)for(let q=0;q<4;q++)for(let m of current.pondBlocks[q]){
   m.count=q===season?m.instanceMatrix.count:0
   if(!m.count)m.visible=false
+ }
+ if(current.peonyBlocks)for(let i=0;i<3;i++){
+  const m=current.peonyBlocks[i]
+  const active=i===0?season===0:i===1?season!==3:season===3
+  m.count=active?m.instanceMatrix.count:0
+  if(!active)m.visible=false
  }
  if(current.mapLOD)for(const m of current.batches)if(m.visible)current.mapLOD.items.push(m)
 }

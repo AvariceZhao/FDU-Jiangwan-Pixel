@@ -135,11 +135,27 @@ function jwStreet(){
 }
 
 
-// Six peony beds form an arc in the alumni grove. Leaves stay after the spring flowers fall.
+// Six groups of peonies form an arc in the alumni grove. Leaves stay after the spring flowers fall.
 function jwPeonies(){
  const saved=seed
  seed=6175511
  const clusters=[[974.92,737.15,1.12,1.49],[975.8,740,1.3,1.66],[977.25,742.65,1.33,1.62],[979.71,745.15,1.68,1.4],[982.03,747.46,1.55,1.3],[984.2,749.63,1.36,1.39]]
+ // Winter shoots use the same root positions as the living bush. Branch
+ // heights and buds come from the planting angle, never the bloom seed.
+ function resting(x,z,h,a){
+  const k=.5+.5*sin(9.2*a+z),r=.06+.07*k,t=h*(.46+.28*k)
+  const b=a+1.31,u=x+r*cos(b),v=z+r*sin(b),y=t*.55
+  const stem=k>.45?0x765037:0x634433,tip=k>.71?0xb45b43:0x944831
+  overheadBar(x,z,.024,u,v,y,.026,stem)
+  function fork(angle,reach,height,bud){
+   let xx=u+reach*cos(angle),zz=v+reach*sin(angle)
+   overheadBar(u,v,y,xx,zz,height,.016,stem)
+   if(bud)B(xx,zz,height-.006,.026,.032,.04,tip,6,0,angle)
+  }
+  fork(a-.33,r*1.18,t,k>.18)
+  if(k>.11)fork(a+2.55,r*.924,t*(.94+.14*sin(7*a)),k>.66)
+  if(k>.62)fork(a+4.16,r*1.29,t*.76,false)
+ }
  // Outer silk, folds, heart. A single cultivar per shoot keeps the centres
  // of white flowers warm and the darker ones a deeper carmine.
  const silk=[
@@ -168,6 +184,7 @@ function jwPeonies(){
   if(detail===2)B(x+.046*r,z-.067*r,h+.639*r,r*.244,r*.247,r*.105,0xffdb58,70,0,-a)
  }
  function shoot(x,z,h,a,detail){
+  resting(x,z,h,a)
   B(x,z,.023,.018,.018,h-.003,0x47702e,38)
   // Alternate high and low sprays. The outer pair of blades spreads in
   // different directions from a shorter, shaded central leaflet.
@@ -183,19 +200,49 @@ function jwPeonies(){
    }
   }
  }
- function earth(x,z,w,d,h){
-  // One low fourteen-sided soil patch rather than a stack of visible strips.
-  let rim=oval(x,z,w,d,14).slice(0,-1)
-  face(rim.map(([u,v])=>[u,h,v]),[0,1,0],0x4d402c,10)
+ // One low bed follows the avenue. Join the two supporting points
+ // of each oval along the curve, with a half-ellipse at either end.
+ function earth(){
+  const outline=[],last=clusters.length-1
+  function point(i,side){
+   const [x,z,w,d]=clusters[i]
+   const [x0,z0]=clusters[max(i-1,0)],[x1,z1]=clusters[min(i+1,last)]
+   const a=atan2(z1-z0,x1-x0)+side
+   const b=w+.136,l=d+.131,dx=b*cos(a),dz=l*sin(a),r=hypot(dx,dz)
+   outline.push([x+b*dx/r,z+l*dz/r])
+  }
+  for(let i=0;i<=last;i++)point(i,-PI/2)
+  for(let i=1;i<9;i++)point(last,PI*(i/9-.5))
+  for(let i=last;i>=0;i--)point(i,PI/2)
+  for(let i=1;i<9;i++)point(0,PI*(i/9+.5))
+  const rim=[],h=.031
+  for(let i=0;i<outline.length;i++){
+   const [x,z]=outline[i],[u,v]=outline[(i+1)%outline.length]
+   const d=hypot(x-u,z-v),n=Math.ceil(d/.452)
+   for(let j=0;j<n;j++){
+    const a=j/n,b=(.053*sin(7.83*i+5.3*j)-.112*sin(a*PI))/d
+    rim.push([lerp(x,u,a)+b*(v-z),lerp(z,v,a)+b*(x-u)])
+   }
+  }
+  face(rim.map(([u,v])=>[u,h,v]),[0,1,0],0x71563e,88)
   for(let i=0;i<rim.length;i++){
-   let [a,b]=rim[i],[u,v]=rim[(i+1)%rim.length],r=hypot(a-u,b-v)
-   face([[u,h,v],[a,h,b],[a,0,b],[u,0,v]],[(b-v)/r,0,(u-a)/r],0x382b24,10)
+   const [x,z]=rim[i],[u,v]=rim[(i+1)%rim.length]
+   const r=hypot(x-u,z-v),dx=(v-z)/r,dz=(x-u)/r
+   face([[x,h,z],[u,h,v],[u,0,v],[x,0,z]],[dx,0,dz],0x594632,88)
+   if(i%3===1)continue
+   // A few two-tone fragments of turf soften the cut without closing
+   // the bare gaps between the clumps or altering the walk path.
+   const a=atan2(v-z,x-u),q=.048+.026*sin(1.82*i)
+   const xx=lerp(x,u,.38),zz=lerp(z,v,.38)
+   B(xx,zz,.005,r*.74,q+.064,.031,i%5?0x778a41:0x96a04e,77,1,a)
+   B(xx+q*dx,zz+q*dz,.017,.051,q,.046,i%2?0x809742:0x94a956,77,1,a+.29)
   }
  }
+ earth()
+ const first=boxes.length
  for(let [bed,[x,z,w,d]] of clusters.entries()){
   reserve(x,z,w*2.06,d*2.08)
   let detail=bed===0?2:bed<3?1:0
-  earth(x,z,w+.18,d+.17,.034+bed*.002)
   for(let j=0;j<26;j++){
    let a=j*2.39996,r=sqrt(j/26),u=x+cos(a)*w*r,v=z+sin(a)*d*r
    // Short stems around the apron, tall blooms in the bed's centre.
@@ -213,14 +260,22 @@ function jwPeonies(){
    }
   }
  }
- // The first two beds share a low border facing the meadow.
- earth(974.92,738.57,.594,.782,.03)
+ // Low shoots fill the gap between the first two clusters.
  for(let [u,v,h,c] of [[974.53,738.28,.419,4],[974.67,738.6,.538,2],[974.61,738.85,.41,6],
                          [974.88,739.13,.524,3],[974.84,739.66,.457,0],[974.77,738.13,.368,1]]){
   let a=sin(u*67+v)*PI
   shoot(u,v,h,a,1)
   bloom(u,v,h,a,.103,silk[c],1)
  }
+ // Upload each group only once. Keep dormant wood, active foliage and
+ // spring petals separate so the other seasons cost no vertex work.
+ const flowers=[],leavesOnly=[],wood=[]
+ for(let i=first;i<boxes.length;i+=11){
+  const kind=boxes[i+7],group=kind===70?flowers:kind===38?leavesOnly:wood
+  for(let j=0;j<11;j++)group.push(boxes[i+j])
+ }
+ boxes.length=first
+ current.peonyForms=[flowers,leavesOnly,wood]
  // Three flowering trees frame the long sight line. Their branch tips turn
  // into leaves after spring. Both the trunk and its shadow stay off the path.
  for(let [x,z,h,t] of [[984.26,740.42,5.32,.832],[993.03,762.24,5.92,.931],[980.22,756.33,6.51,.106]]){

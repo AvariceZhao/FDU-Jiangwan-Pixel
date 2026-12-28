@@ -22,7 +22,7 @@ run(async p=>{
   const surface=(x,z)=>{
    const i=4*(u(x)-left+stride*(v(z)-top)),r=pixels[i],g=pixels[i+1],b=pixels[i+2]
    if(b>r*1.28&&b>g*.93&&g>r*1.28&&Math.abs(b-g)<32)return 'water'
-   return g>r*1.075&&g>b*1.1?'grass':'paving'
+   return (g>r*1.075&&g>b*1.1)||(g>r*1.019&&g>b*1.25)?'grass':'paving'
   }
   const park={trunks:0,walk:0}
   for(const m of townWood){
@@ -154,6 +154,34 @@ run(async p=>{
     if(!group.length||group.some(m=>m.count!==(q===s?m.instanceMatrix.count:0)))
      throw Error('Pond geometry out of season: '+s)
     if(group.some(m=>m.visible)!==(q===s))throw Error('Pond visibility: '+s)
+   }
+  }
+  // The bare branches must grow from the same points as the green stems.
+  // Matrix column zero includes the quarter-gauge overlap at each joint.
+  j.shot('10-peony')
+  const peonies=j.current.peonyBlocks
+  if(peonies?.length!==3)throw Error('Missing peony groups')
+  const green=peonies[1].instanceMatrix.array,wood=peonies[2].instanceMatrix.array
+  const roots=[]
+  for(let i=0;i<green.length;i+=16){
+   if(Math.abs(green[i]-.018)<.0001&&green[i+5]>.2)roots.push([green[i+12],green[i+14]])
+  }
+  if(roots.length<150)throw Error('Missing green stems')
+  for(let i=0;i<wood.length;i+=16){
+   if(Math.abs(Math.hypot(wood[i+8],wood[i+9],wood[i+10])-.026)>.0001)continue
+   const shift=.5-.0065/Math.hypot(wood[i],wood[i+1],wood[i+2])
+   const x=wood[i+12]-wood[i]*shift,z=wood[i+14]-wood[i+2]*shift
+   const root=roots.findIndex(([a,b])=>Math.hypot(a-x,b-z)<.001)
+   if(root<0||Math.abs(wood[i+13]-wood[i+1]*shift-.024)>.0001)throw Error('Detached winter peony')
+   roots.splice(root,1)
+  }
+  if(roots.length)throw Error('Missing winter shoots')
+  for(const s of [0,3,1,2,0]){
+   j.sky(s,774,s===3?3:2)
+   const draw=[s===0,s!==3,s===3]
+   for(const [k,mesh] of peonies.entries()){
+    if(mesh.visible!==draw[k]||mesh.count!==(draw[k]?mesh.instanceMatrix.count:0))
+     throw Error('Peony visibility: '+[s,k,mesh.count,mesh.visible])
    }
   }
   j.shot('13-yard1')

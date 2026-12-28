@@ -474,6 +474,14 @@ float jwGrassSnow(inout vec3 c){
  c=mix(c,vec3(.87,.94,.978)*(.89+.11*c.g),cover);
  return cover;
 }
+// Base turf, raised lawns and dry tree beds follow one seasonal palette.
+float jwTurf(inout vec3 c){
+ if(quarter<.5)c*=vec3(.962,1.09,1.16);
+ else if(quarter<1.5)c*=vec3(.801,.99,1.12);
+ else if(quarter>2.5)c=mix(c,vec3(1.052,.891,.625)*(.77*c.g+.184),.785);
+ if(ice>0.)return jwGrassSnow(c);
+ return 0.;
+}
 ${typeof jwWaterGL==='function'?jwWaterGL():''}
 void main(){
  ${typeof jwWaterGL==='function'?'if(jwSurface.y<0.&&wp.y<=jwSurface.x+.002)discard;':''}
@@ -503,12 +511,9 @@ void main(){
    }
    if(court){
      if(ice>0.)c=mix(c,vec3(.885,.944,.979)*(.976+.024*val.g),.916*ice);
-   }else if(c.g>c.r*1.075&&c.g>c.b*1.1){
+   }else if((c.g>c.r*1.075&&c.g>c.b*1.1)||(c.g>c.r*1.019&&c.g>c.b*1.25)){
      lawn=true;
-     if(quarter<.5)c*=vec3(.962,1.09,1.16);
-     else if(quarter<1.5)c*=vec3(.801,.99,1.12);
-     if(quarter>2.5)c=mix(c,vec3(1.052,.891,.625)*(.77*c.g+.184),.785);
-     if(ice>0.)snowCover=jwGrassSnow(c);
+     snowCover=jwTurf(c);
    }else if(c.b>c.r*1.28&&c.b>c.g*.93&&c.g>c.r*1.28&&abs(c.b-c.g)<.121){
      water=1.;vec2 w=floor(wp.xz*(roaming>.5?vec2(8.2,2.5):vec2(.4,.68)));
      float q=hash(vec2(floor((w.x+floor(w.y*.8))/4.),w.y));
@@ -544,6 +549,22 @@ void main(){
      }
    }
 
+ }else if(k==88.){
+   // Exposed soil stays dark. Break up the crust at two scales, fading
+   // the finer crumbs before they become sub-pixel in the wide view.
+   vec2 q=wp.xz*12.;
+   float fw=length(fwidth(q));
+   float crumb=hash(floor(q*2.7));
+   float clod=hash(floor(q*.73));
+   float fleck=smoothstep(.89,.982,crumb)*(1.-smoothstep(.16,.8,fw));
+   c*=1.+(clod-.5)*.49*(1.-smoothstep(.48,2.,fw))+(crumb-.5)*.31*(1.-smoothstep(.16,.8,fw));
+   c+=vec3(.183,.129,.067)*fleck;
+   c*=1.-.24*wet;
+   if(top>.95){
+    float snowCover=0.;
+    if(ice>0.)snowCover=jwGrassSnow(c);
+    if(quarter>1.5&&quarter<2.5)jwLitter(c,snowCover);
+   }
  }else if(k==10.&&quarter>2.5)c=mix(vec3(.71,.602,.393),vec3(.82,.91,.955),ice);
  #else
  if(k==70.){
@@ -633,12 +654,17 @@ void main(){
    lumin=.04+.23*f;
  }else if(k==8.){lumin=.18;}
  else if(k==10.){
-   if(quarter>2.5)c=vec3(.71,.602,.393);
    if(n.y>.95&&hall<.01){
-    float snowCover=0.;
-    if(ice>0.)snowCover=jwGrassSnow(c);
+    lawn=true;
+    float snowCover=jwTurf(c);
+    if(roaming>.5){
+     float blade=hash(floor(wp.xz*3.6))-.5;
+     float cut=hash(floor(wp.xz*1.55))-.5;
+     c+=(blade*.097+cut*.037)*(1.-smoothstep(12.,68.,distance(wp,cameraPosition)));
+    }
     if(quarter>1.5&&quarter<2.5)jwLitter(c,snowCover);
-   }
+    if(wet>0.)c=mix(c,mix(c,c.bgr,.227)*(.80+.135*hash(floor(wp.xz*vec2(.46,1.14)))),wet);
+   }else if(quarter>2.5)c=mix(c,vec3(1.052,.891,.625)*(.77*c.g+.184),.785);
  }
  else if(k==11.||k==12.||k==46.||k==68.){
    // Horizontal brick courses, or larger ashlar panels.
