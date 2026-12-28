@@ -12,6 +12,19 @@ async function examine(page){
    const [u,v]=j.jwWorld(x,z,a,i,k)
    if(j.jwWater(u,v))throw Error('Zebra crossing in water at '+[u,v])
   }
+  // Check bridge interiors across bucket boundaries, including the river mouths.
+  for(const [x,z,a,w,d] of j.current.jwBridges){
+   for(let k=0;k<=Math.ceil(w*2);k++)for(let v of [0,d/2-1,1-d/2]){
+    const [px,pz]=j.jwWorld(x,z,a,w*(k/Math.ceil(w*2)-.5),v)
+    if(!j.jwBridge(px,pz,.298)||j.jwWater(px,pz,.298))throw Error('Broken deck at '+[px,pz])
+   }
+  }
+  // Repeated A* calls share scratch memory. Neither a reverse search nor
+  // a one-cell walk may affect the next search, even for the same endpoints.
+  const a0=j.by.gate1.start,b0=j.by.library.start
+  const expected=JSON.stringify(j.gridRoute(a0,b0))
+  if(!j.gridRoute(b0,a0).length||!j.gridRoute(a0,a0).length||
+     expected!==JSON.stringify(j.gridRoute(a0,b0)))throw Error('Route changed on reuse')
   const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
   const checkRun=(path,y,label)=>{
    let samples=0

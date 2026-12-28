@@ -64,6 +64,7 @@ function* routeBatches(){
  }
  // Exclude isolated courtyards from endpoint snapping. Use the continuous main walk network.
  const connected=new Uint8Array(N),queue=new Int32Array(N)
+ const offsets=[-1,1,-dim,dim]
  let fill=0,tail=0
  const seedPt=by.gate1.start
  let first=round(seedPt[1])*dim+round(seedPt[0])
@@ -73,19 +74,21 @@ function* routeBatches(){
  while(fill<tail){
   if(!(fill&16383))yield
   let i=queue[fill++]
-  for(let j of [i-1,i+1,i-dim,i+dim])if(cost[j]&&!connected[j]){
-   connected[j]=1;queue[tail++]=j
+  for(let m=0;m<4;m++){
+   let j=i+offsets[m]
+   if(cost[j]&&!connected[j]){connected[j]=1;queue[tail++]=j}
   }
  }
  for(let i=0;i<N;i++){
   if(!(i&131071))yield
   if(!connected[i])cost[i]=0
  }
- routeGrid={dim,N,cost,navigation:new Int32Array(N),score:new Float32Array(N),visited:new Uint8Array(N)}
+ // The flood fill is complete. Reuse its two arrays as A* scratch space.
+ routeGrid={dim,cost,score:new Float32Array(queue.buffer),trace:connected}
  return routeGrid
 }
 function gridRoute(A,B){
- const {dim,N,cost,navigation:back,score,visited}=routeGrid||routeCanvas()
+ const {dim,cost,score,trace}=routeGrid||routeCanvas()
  function snap(point){
   let [x,z]=point,sel=-1,d=Infinity
   for(let j=-14;j<=14;j++)for(let i=-14;i<=14;i++){
@@ -127,28 +130,34 @@ function gridRoute(A,B){
   }
   nodes[i]=v;prio[i]=key;return r
  }
- let delta=[-1,1,-dim,dim,1-dim,1+dim,-1-dim,-1+dim]
- score.fill(Infinity);score[start]=0;visited.fill(0);back[start]=-1;push(start,0)
+ // Zero means unseen (ignore stale score). The low nibble stores the
+ // inbound step plus one. Bit 4 marks a node already removed from the heap.
+ const delta=[-1,1,-dim,dim,1-dim,1+dim,-1-dim,-1+dim],CLOSED=16
+ trace.fill(0);score[start]=0;push(start,0)
  let found=false
  while(nodes.length){
   let i=pop()
-  if(visited[i])continue
-  visited[i]=1
+  if(trace[i]&CLOSED)continue
+  trace[i]|=CLOSED
   if(i===goal){found=true;break}
   for(let m=0;m<8;m++){
-   let j=i+delta[m],price=cost[j]
-   if(!price||visited[j])continue
+   let j=i+delta[m],price=cost[j],mark=trace[j]
+   if(!price||(mark&CLOSED))continue
    if(m>3&&(!cost[i+(m<6?1:-1)]||!cost[i+((m&1)?dim:-dim)]))continue
    let val=score[i]+price*(m>3?1.4142136:1)
-   if(val+.0005>=score[j])continue
-   score[j]=val;back[j]=i
+   if(mark&&val+.0005>=score[j])continue
+   score[j]=val;trace[j]=m+1
    let dx=abs(j%dim-tx),dz=abs(floor(j/dim)-tz)
    push(j,val+10.61*(max(dx,dz)+.41421*min(dx,dz)))
   }
  }
  if(!found)return []
  let raw=[]
- for(let i=goal;i>=0;i=back[i])raw.push([i%dim,floor(i/dim)])
+ for(let i=goal;;){
+  raw.push([i%dim,floor(i/dim)])
+  if(i===start)break
+  i-=delta[(trace[i]&15)-1]
+ }
  raw.reverse()
  // Keep both approaches to every bridge, and tangent changes on sweeping paths.
  const segmentFree=([x,z],[u,v],limit)=>{

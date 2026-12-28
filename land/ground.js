@@ -20,19 +20,36 @@ function jwWorld(cx,cz,a,u,v){
  return [cx+u*c-v*s,cz+u*s+v*c]
 }
 function jwInside(poly,x,z){
- let on=false
- for(let i=0,j=poly.length-1;i<poly.length;j=i++){
-  const [u,v]=poly[i],[a,b]=poly[j]
-  if((v>z)!==(b>z)&&x<(a-u)*(z-v)/(b-v)+u)on=!on
+ let on=false,prev=poly[poly.length-1]
+ for(let i=0;i<poly.length;i++){
+  const p=poly[i]
+  if((p[1]>z)!==(prev[1]>z)&&x<(prev[0]-p[0])*(z-p[1])/(prev[1]-p[1])+p[0])on=!on
+  prev=p
  }
  return on
 }
+// Avoid testing every span at every footstep. Buckets cover the same
+// 56 m search radius as the narrow-phase test and retain survey order.
+const jwSpanCells=new Map(),jwSpanKey=(x,z)=>x+z*65536
+function jwIndexSpans(){
+ jwSpanCells.clear()
+ jwSpans.forEach(([x,z,t,w,d],i)=>{
+  const span={x,z,i,c:Math.cos(t*jwDegree),s:Math.sin(t*jwDegree),hw:w/2+jwApproach(i),hd:d/2-.37}
+  for(let u=Math.floor((x-56)/64);u<=Math.floor((x+56)/64);u++)
+   for(let v=Math.floor((z-56)/64);v<=Math.floor((z+56)/64);v++){
+    const key=jwSpanKey(u,v)
+    if(!jwSpanCells.has(key))jwSpanCells.set(key,[])
+    jwSpanCells.get(key).push(span)
+   }
+ })
+}
 function jwDeck(x,z,pad=0){
- for(let i=0;i<jwSpans.length;i++){
-  const [a,b,t,w,d]=jwSpans[i]
-  if(Math.abs(x-a)+Math.abs(z-b)>56)continue
-  const [u,v]=jwLocal(x,z,a,b,t)
-  if(Math.abs(u)<=w/2+jwApproach(i)&&Math.abs(v)<d/2-.37-pad)return i
+ const list=jwSpanCells.get(jwSpanKey(Math.floor(x/64),Math.floor(z/64)))
+ if(!list)return -1
+ for(let j=0;j<list.length;j++){
+  const p=list[j],dx=x-p.x,dz=z-p.z
+  if(Math.abs(dx)+Math.abs(dz)>56)continue
+  if(Math.abs(dx*p.c+dz*p.s)<=p.hw&&Math.abs(dz*p.c-dx*p.s)<p.hd-pad)return p.i
  }
  return -1
 }
@@ -94,11 +111,13 @@ function jwWet(x,z){
  if(m)return m.wet[jwIndex(x,z)]===1
  return current.jwBanks.some(p=>jwInside(p,x,z))&&!jwInside(jwSurvey.isle,x,z)
 }
+const jwProbeX=Array.from({length:8},(_,j)=>Math.sin(j*Math.PI/4))
+const jwProbeZ=Array.from({length:8},(_,j)=>Math.cos(j*Math.PI/4))
 function jwWater(x,z,pad=0){
  if(jwBridge(x,z,pad))return false
  if(Math.hypot(x-918,z-642)<2.82+pad||jwWet(x,z))return true
  if(pad>0){
-  for(let j=0;j<8;j++)if(jwWet(x+pad*Math.sin(j*Math.PI/4),z+pad*Math.cos(j*Math.PI/4)))return true
+  for(let j=0;j<8;j++)if(jwWet(x+pad*jwProbeX[j],z+pad*jwProbeZ[j]))return true
  }
  return false
 }
@@ -106,7 +125,7 @@ function jwGrass(x,z,pad=0){
  const m=jwAtlas
  if(!m||m.grass[jwIndex(x,z)]!==1||jwBridge(x,z))return false
  if(pad>0){
-  for(let j=0;j<8;j++)if(m.grass[jwIndex(x+pad*Math.sin(j*Math.PI/4),z+pad*Math.cos(j*Math.PI/4))]!==1)return false
+  for(let j=0;j<8;j++)if(m.grass[jwIndex(x+pad*jwProbeX[j],z+pad*jwProbeZ[j])]!==1)return false
  }
  return true
 }
@@ -2381,6 +2400,7 @@ function jiangwanGround(){
  current.jwPlanters=[]
  current.jwBanks=jwRoadBanks()
  current.jwBridges=jwSpans=[...jwSurvey.bridges,...jwRingCrossings]
+ jwIndexSpans()
  jwLandform()
  const extra=jwSurfacing()
  jwWaterPaint()
