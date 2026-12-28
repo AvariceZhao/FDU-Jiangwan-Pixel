@@ -72,12 +72,18 @@ function jwRegister(){
  add('volley','排球场',576.18,894.766,2,p,'沿田径场西侧小路向南，靠近河湾的几块球场。',83,3,[591,907,576,895],'排球')
 }
 const jwLegacy=['','library','law','sunLake','gate1','gym','teachA','math','moonLake','track','lotusPond','chem','','cross2','cross1','physics','bio','env','material','fusion','zhihua','dine','northDine','animal','greenhouse','dorm1','dorm2','dorm3','dorm4','service','guest','village','plaza','avenue','gate2','gate3','gate4','gate5','gate6','gate7','gate8','shops','shops','family','carbon','teachArch','crossLawn']
+// Oblique map views in metres and degrees. Keep the subject visible
+// between the neighbouring facades and at full summer canopy size.
+const jwOverlooks={
+ cats:[3.6,168.68,28.42],shops:[21.8,78,40],family:[19.8,229,31],
+ kfc:[16.31,205,29],carbon:[11.4,45,24],karst:[11.6,167,27],
+ gate2:[34,88,35],gate3:[38,19,29],gate6:[32,254,33],gate8:[30,-24,29],
+ northDine:[86,25,33],animal:[103,-12,34],teachArch:[74,-12,30]
+}
 function jwSight(id){
  const p=by[id],v=p.view||[p.x+28,p.z+31,p.x,p.z]
- if(id==='cats')return {...p,size:3.6,elev:.496,angle:2.944}
- if(id==='kfc')return {...p,size:16.31,elev:.53,angle:-2.89}
- if(id==='family')return {...p,size:21.574,elev:.384,angle:-1.893}
- if(id==='shops')return {...p,size:22.9,elev:.421,angle:.658}
+ const shot=jwOverlooks[id]
+ if(shot)return {...p,size:shot[0],angle:shot[1]*rad,elev:shot[2]*rad}
  return {...p,angle:p.cat==='校门'?p.angle:atan2(v[0]-v[2],v[1]-v[3])+.26,elev:p.cat==='校门'?p.elev:p.cat==='风景'&&p.size>90?.73:p.size>=100?.535:.443}
 }
 

@@ -62,7 +62,9 @@ function project(){
  // A close inspection in the west court should see the sheltered corner, not the
  // opposite wing. Move the near plane back outside the campus as we pull away.
  const gap=hypot(x-1116.23544,z-354.46839)
- const lens=gap<9&&span<21?max(4.28,.82*span)+pow(max(0,gap-2.97),4)*1.91+pow(max(0,span-8),3)*1.05:2240
+ // Portrait screens need a taller view of the same narrow opening.
+ const extent=span*min(1,W/D)
+ const lens=gap<9&&extent<21?max(4.28,.82*extent)+pow(max(0,gap-2.97),4)*1.91+pow(max(0,extent-8),3)*1.05:2240
  camera.near=max(1,t-lens)
  camera.position.set(x+sin(a)*d,y+sin(e)*t,z+cos(a)*d)
  camera.lookAt(x,y,z)

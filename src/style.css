@@ -464,6 +464,9 @@ body #ui #toast{z-index:24}
  #dock button[data-poi=track],#dock button[data-poi=sunLake]{display:none}
  #dock{width:auto}
 }
+@media(max-width:770px),(max-height:530px) and (max-width:1000px){
+ #ui:has(#placeCard:not([hidden]),#panel:not([hidden])) #dock{display:none}
+}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 
 

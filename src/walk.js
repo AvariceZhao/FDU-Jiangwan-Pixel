@@ -75,7 +75,7 @@ function spawnWalker(id,pos=null,idx=-1,third=walkState?.third??thirdLast){
  if(walkState?.shot)releaseShot()
  resetMotion();fly=null;closePopups(false);setHover('')
  const wasOnFoot=!!walkState
- if(!wasOnFoot)walkReturn={v:{...view},id:focusId,zone,info:infoOpen}
+ if(!wasOnFoot)walkReturn={v:{...view},id:focusId,zone,info:infoOpen,w:W,h:D}
  $('placeCard').hidden=true;$('routeBadge').hidden=true;infoOpen=false;focusId=''
  uni.activeID.value=-1;uni.pickID.value=-1
  const [x,z,y,yaw,pitch]=pos||[...p.start,p.heading,p.pitch]
@@ -102,7 +102,12 @@ function leaveWalk(restore=true){
   view={x,z,y:0,span:179*max(1,D/W),elev:.883,angle:.206}
   zone='';focusId='';infoOpen=false
  }
- walkReturn=null;measureLabels();syncControls();dirty=true;saveHash()
+ measureLabels()
+ if(restore&&walkReturn&&(W!==walkReturn.w||D!==walkReturn.h)){
+  if(infoOpen&&focusId)view=focusPose(focusId)
+  else if(zone)view=zonePose(zone)
+ }
+ walkReturn=null;syncControls();dirty=true;saveHash()
 }
 function changePerson(v){
  if(!walkState)return

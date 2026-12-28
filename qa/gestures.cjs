@@ -62,4 +62,32 @@ run(async p=>{
   assert(end.fov<start.fov*.85,JSON.stringify({start,end}))
   console.log(way,start,end)
  }
+ // Check the small courtyard aperture as well as the marker position.
+ // Rotate while walking so the restored map cannot reuse the old aspect ratio.
+ await p.evaluate(()=>{const j=window.__jw;j.leaveWalk(false);j.reset();j.focusAt('cats',false)})
+ for(const [width,height] of [[393,852],[844,390],[320,568],[1366,768]]){
+  await p.evaluate(()=>window.__jw.enterWalk('cats',false))
+  await p.setViewportSize({width,height})
+  await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
+  const report=await p.evaluate(()=>{
+   const j=window.__jw
+   j.leaveWalk();j.refresh()
+   const {camera,by}=j,pt=camera.position.clone().set(by.cats.x,.526,by.cats.z).project(camera)
+   const x=(pt.x+1)*innerWidth/2,y=(1-pt.y)*innerHeight/2
+   const card=document.querySelector('#placeCard').getBoundingClientRect()
+   const clear=x>card.right+20||y<card.top-20
+   const depth=camera.position.distanceTo(camera.position.clone().set(j.view.x,j.view.y,j.view.z))-camera.near
+   const missing=[]
+   for(const id of ['cats','shops','kfc','gate2']){
+    if(id!=='cats'){j.focusAt(id,false);j.refresh()}
+    if(!by[id].el.offsetWidth)missing.push(id)
+   }
+   j.focusAt('cats',false)
+   return {depth,clear,x,y,missing,card:card.width,dock:!!document.querySelector('#dock').offsetWidth}
+  })
+  assert(report.depth>=4&&report.depth<10&&report.clear&&report.card>0,JSON.stringify(report))
+  assert.deepEqual(report.missing,[])
+  if(width<900)assert.equal(report.dock,false)
+  console.log('Landmark placement verified at',width,height)
+ }
 },{width:1390,height:856}).catch(e=>{console.error(e);process.exitCode=1})

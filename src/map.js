@@ -43,12 +43,36 @@ function zonePose(id){
  return v
 }
 function focusPose(id,detail=false){
- let p=jwSight(id)
- const slim=W<820,space=W/(W-(slim?0:342)),contain=max(.77,1.41*D/W)
- let span=p.size*(detail?.66:1)*max(1,contain*(slim?1:space)*.98)
+ const p=jwSight(id)
+ // Read the card once on entry or resize. It moves to the bottom on
+ // narrow portraits and back to the left when the phone rotates.
+ const card=infoOpen?$('placeCard').getBoundingClientRect():null
+ let x=W*.5,y=D*.5,w=W,h=D
+ if(card?.width){
+  const side=card.right<W-184&&(card.top<212||card.top<D*.365)
+  if(side){
+   w=W-card.right
+   x=card.right+(w-min(52,w*.19))*.5
+   y+=D<535?8:4
+  }else{
+   const top=$('zones').getBoundingClientRect().bottom
+   h=max(96,card.top-top)
+   x-=min(10,W*.025)
+   y=top+h*.555
+  }
+ }
+ const span=p.size*(detail?.66:1)*max(1,1.382*D/w,.864*D/h)
  const v={x:p.x,z:p.z,y:id==='cats'?.526:p.h*.381,span,angle:p.angle,elev:p.elev}
- if(infoOpen||panelMode)panPose(v,slim?0:153,slim?-min(D*.137,92):4)
- return limitPose(v)
+ if(card?.width){
+  // Leave room for the selected pin between the roof and the top controls.
+  const roof=(max(p.h,p.peak*.96)+.5-v.y)*cos(v.elev)
+  const top=$('zones').getBoundingClientRect()
+  const head=(x-p.lw*.5<top.right?top.bottom:8)+p.lh+(W<760?24:30)
+  const room=min(52,h*.105)
+  v.span=max(span,roof*D/max(48,y+room-head))
+  y+=clamp(head+roof*D/v.span-y,0,room)
+ }
+ return limitPose(panPose(v,x-W*.5,y-D*.5))
 }
 function jump(goal,duration=610){
  if(walkState)return
@@ -127,7 +151,9 @@ function layoutLabels(){
   if(!isFinite(x)||x<18||x>W-18||y<19||y>D-13)continue
   const w=p.lw,h=p.lh
   if(w/2>x-6||x+w/2>W-5)continue
-  for(let l of [phone?13:17,phone?29:36,phone?46:58,phone?62:80]){
+  // Keep the food-court sign clear below its marker.
+  const stems=focusId==='shops'&&p.id===focusId?[phone?62:80,46,29,13]:[phone?13:17,phone?29:36,phone?46:58,phone?62:80]
+  for(let l of stems){
    let b=[x-w/2,y-h-l,x+w/2,y-l]
    if(b[1]<8||buf.some(k=>overlap(b,k,phone?3:5)||x+3>k[0]&&x-3<k[2]&&b[3]<k[3]&&y>k[1]))continue
    active.add(p)
