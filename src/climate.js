@@ -184,6 +184,7 @@ function paintSky(t,ctx=sky.getContext('2d')){
 }
 let motes=[]
 function particles(g,t){
+ if(skyType<2&&(season===3||season===1&&skyData.night<=.19))return false
  // 漫游相机上方有实体顶板时，避开室内的雨雪、树叶和雾。跳过树冠和零散细杆。
  let opening
  if(walkState&&current.walkCells){
@@ -193,7 +194,7 @@ function particles(g,t){
    if(o.kind!==0&&o.kind!==5&&o.kind!==6&&o.kind!==10&&o.kind!==12&&o.kind!==13&&o.kind!==49&&o.kind!==63)continue
    if(!inTile(o,x,z,.028))continue
    opening=current.outdoorView?.(walkCam)
-   if(!opening||skyType===4)return
+   if(!opening||skyType===4)return false
    break
   }
  }
@@ -231,7 +232,7 @@ function particles(g,t){
   }else if(season===0||season===2){
    g.fillStyle=cssAlpha(season===0?u>.44?0xffabc1:0xfff8ee:u>.45?0xf8b32d:0xeb7934,fadeIn*(.49+.39*l)*(.97-.71*night))
    g.fillRect(x,y,size+1,2);g.fillRect(x+ceil(sin(t*3+v*4)*2),y+2,size,size*.71)
-  }else if(night>.19&&season===1){
+  }else if(season===1){
    let light=.55+.39*cos(3*t+l*39)
    y=round((.41+.56*b)*D+cos(t+l*7)*17)
    g.fillStyle=cssAlpha(0xfff8a0,light*night);g.fillRect(x,y,size,size)
@@ -239,4 +240,5 @@ function particles(g,t){
   }
  }
  g.restore()
+ return true
 }

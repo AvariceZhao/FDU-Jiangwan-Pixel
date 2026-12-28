@@ -90,4 +90,29 @@ run(async p=>{
   if(width<900)assert.equal(report.dock,false)
   console.log('Landmark placement verified at',width,height)
  }
+ // A hidden browser may suspend its outstanding animation callback. Three
+ // rapid visibility changes must still leave one render per moving frame.
+ const updates=await p.evaluate(async()=>{
+  const j=window.__jw,tick=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+  j.enterWalk('gate1',false)
+  for(let i=0;i<3;i++)for(const hidden of [true,false]){
+   Object.defineProperty(document,'hidden',{value:hidden,configurable:true})
+   document.dispatchEvent(new Event('visibilitychange'))
+  }
+  delete document.hidden
+  const key={key:'ArrowRight',code:'ArrowRight',bubbles:true}
+  document.dispatchEvent(new KeyboardEvent('keydown',key))
+  const deltas=[]
+  try{
+   await tick()
+   for(let i=0;i<8;i++){
+    const n=j.frames
+    await tick()
+    deltas.push(j.frames-n)
+   }
+  }finally{document.dispatchEvent(new KeyboardEvent('keyup',key))}
+  return deltas
+ })
+ assert(updates.every(count=>count===1),JSON.stringify(updates))
+ console.log('One scene update per active frame after visibility changes')
 },{width:1390,height:856}).catch(e=>{console.error(e);process.exitCode=1})

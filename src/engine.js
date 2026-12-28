@@ -55,7 +55,9 @@ function initGPU(){
  renderer.setPixelRatio(1)
  renderer.autoClear=true
  const N=min(renderer.capabilities.maxTextureSize,mobile?2048:4096)
- shadow=new T.WebGLRenderTarget(N,N,{depthTexture:new T.DepthTexture(N,N,T.UnsignedIntType),minFilter:T.NearestFilter,magFilter:T.NearestFilter})
+ // Only the depth texture is sampled. R8 leaves the dummy colour attachment
+ // one byte per texel and keeps the full-resolution depth map intact.
+ shadow=new T.WebGLRenderTarget(N,N,{format:T.RedFormat,depthTexture:new T.DepthTexture(N,N,T.UnsignedIntType),minFilter:T.NearestFilter,magFilter:T.NearestFilter})
  uni.texel.value=1/N
  lightCam=new T.OrthographicCamera(-800,800,800,-800,5,3500)
  depthMat=new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide})

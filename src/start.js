@@ -47,9 +47,19 @@ function readHash(){
   else selectZone('all',false)
  }finally{bootHash=false}
 }
+// A hidden tab can suspend its pending callback until the next visible frame.
+let loopRequest=null
+function syncLoop(){
+ if(visible&&appReady&&!pauseLoop){
+  if(loopRequest===null)loopRequest=requestAnimationFrame(loop)
+ }else if(loopRequest!==null){
+  cancelAnimationFrame(loopRequest);loopRequest=null
+ }
+}
 function loop(t){
- if(!visible||!appReady||pauseLoop)return
- requestAnimationFrame(loop)
+ loopRequest=null
+ syncLoop()
+ if(loopRequest===null)return
  const dt=lastBeat?clamp((t-lastBeat)*.001,0,.112):0
  lastBeat=t;appClock+=dt;stepTime=appClock;now=t
  if(lightDirty&&t>lightDirty){relight(true);lightDirty=0}
@@ -59,7 +69,10 @@ function loop(t){
  const update=dirty||!!fly||climateDirty,interval=reduce?800:walkState?105:view.span>530?280:163
  if(!update&&t-lastFrame<interval){
   if(!routeGrid)warmRoutes()
-  if(!reduce&&t-slowPaint>(skyType===2?32:43)){drawWeather();slowPaint=t}
+  if(!reduce&&t-slowPaint>(skyType===2?32:43)){
+   if(weatherOnCanvas)drawWeather()
+   slowPaint=t
+  }
   return
  }
  lastFrame=t;dirty=false
@@ -68,9 +81,12 @@ function loop(t){
  if(walkState){miniMap(t)}
  else if(update){layoutLabels();scaleBar();drawPath()}
 }
+// Each full frame rechecks the camera and climate. Between frames only
+// an active overlay needs animation. Clear it once when the effect ends.
+let weatherOnCanvas=false
 function drawWeather(){
- front.clearRect(0,0,W,D)
- if(!walkState||!isUnderRoof())particles(front,stepTime)
+ if(weatherOnCanvas)front.clearRect(0,0,W,D)
+ weatherOnCanvas=(!walkState||!isUnderRoof())&&particles(front,stepTime)
 }
 function isUnderRoof(){
  const {x,z,y}=walkCam.position
@@ -108,11 +124,13 @@ async function startJW(){
   await programs
   initUI();view=homePose();readHash();syncControls()
   window.addEventListener('resize',resizePage)
+  visible=!document.hidden
   document.addEventListener('visibilitychange',()=>{
    const active=!document.hidden
    if(visible===active)return
    visible=active;resetMotion()
-   if(active){lastBeat=0;dirty=true;requestAnimationFrame(loop)}
+   if(active){lastBeat=0;dirty=true}
+   syncLoop()
   })
   window.addEventListener('hashchange',readHash)
   stage.addEventListener('webglcontextlost',e=>{e.preventDefault();notice('正在恢复三维画面…')})
@@ -123,7 +141,7 @@ async function startJW(){
   document.body.dataset.ready='1';appReady=true
   $('cover').classList.add('done')
   setTimeout(()=>$('cover').hidden=true,450)
-  requestAnimationFrame(loop)
+  syncLoop()
  }catch(err){
   window.__failed=err.message||String(err)
   console.error(err.stack||err)

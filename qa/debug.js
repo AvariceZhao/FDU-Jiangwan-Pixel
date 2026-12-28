@@ -10,7 +10,7 @@ function exposeJW(){
   get moving(){return !!fly||!!drag},get frames(){return frames},get ratio(){return ratio},
   normAngle,drawFrame,placeEyes,showTrail,viewKeys,estimate:()=>stepTime,boxesFor:(x,z)=>current.walkCells.get(walkKey(x,z)),refresh:flush,rooms,roomLocate,stepWalk,walkDistance,changePerson,viewStation,viewsJW,viewShot,releaseShot,usePlate,jwPlates,jumpRoom,enterWalk,leaveWalk,focusAt,selectZone,showPanel,readHash,layoutLabels,startJourney,beginRoute,clearRoute,
   action(k){action(k);flush()},
-  freeze(v=true){if(pauseLoop===v)return;pauseLoop=v;if(!v){lastBeat=0;requestAnimationFrame(loop)}},
+  freeze(v=true){if(pauseLoop===v)return;pauseLoop=v;if(!v)lastBeat=0;syncLoop()},
   reset(){selectZone('all',false);this.ui(true);flush()},
   ui(v=true){if(hiddenUI===v)toggleUI();$('cover').hidden=true;$('unhide').style.display=v?'':'none';dirty=true},
   pose(o){this.ui(false);if(walkState)leaveWalk(false);view={...view,...o};fly=null;walkState=null;flush()},
