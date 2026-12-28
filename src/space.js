@@ -260,5 +260,7 @@ function jwBounce(x,z,y,w,d,h,k,v,c,s){
   return -((jwInterior(x+c*u,z-s*u,y)?1:0)|(jwInterior(x-c*u,z+s*u,y)?2:0)|
            (jwInterior(x+s*t,z+c*t,y)?4:0)|(jwInterior(x-s*t,z-c*t,y)?8:0))
  }
- return h>6||w*d>95?.58:.93
+ // The integer part selects a contact mask. Leave other materials alone.
+ const slice=k===12&&v<-.1&&v>-10?jwFloorSlice(x,z,y,w,d,c,s):0
+ return slice+(h>6||w*d>95?.58:.93)
 }

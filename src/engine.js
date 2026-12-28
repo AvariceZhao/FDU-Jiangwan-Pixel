@@ -18,7 +18,8 @@ const moods=[
 ]
 const SS=['春','夏','秋','冬'],DATES=['04.05','07.15','11.12','01.12'],weather=()=>wNames[skyType]
 let uni={
- shadowSlope:{value:0},tLampField:{value:null},tLeafFall:{value:null},
+ shadowSlope:{value:0},tLampField:{value:null},tFloor:{value:null},
+ floorXY:{value:jwFloorSlices.map(({x,z,span:s,u,v,n})=>V(x-s*(.5+u/n),z-s*(.5+v/n),n/(12*s)))},tLeafFall:{value:null},
  tTown:{value:null},tTownRange:{value:null},townFrame:{value:new T.Vector3()},
  tShadow:{value:null},tLetters:{value:null},tInlay:{value:null},tMainStone:{value:null},tLand:{value:null},tCourt:{value:null},depthMatrix:{value:new T.Matrix4()},texel:{value:1/3072},skyDir:{value:V()},sunDir:{value:V()},ambient:{value:V()},sunColor:{value:V()},night:{value:0},wet:{value:0},ice:{value:0},haze:{value:0},hazeCol:{value:V()},time:{value:0},quarter:{value:2},pickID:{value:-1},activeID:{value:-1},roaming:{value:0},preview:{value:0}
 }
@@ -168,7 +169,7 @@ flat out vec2 panelSize;
 void main(){
   vec4 p=vec4(position,1.);
   vec3 n=normal;
-  panelSize=vec2(1.);hall=code.z;
+  panelSize=vec2(1.);hall=fract(code.z);
   #ifdef USE_INSTANCING
   #ifdef JW_FACE_PAIRS
   // A rigid box can show at most one face on each axis. Mirroring two
@@ -210,6 +211,8 @@ void main(){
   if(tone.w==12.&&code.z>.01&&code.y<-.1&&code.y>-10.&&n.y>.8){
    vec2 axis=normalize(instanceMatrix[0].xz);
    st=mat2(axis.x,-axis.y,axis.y,axis.x)*wp.xz;
+   // Stone top faces have no other use for the flat panel dimensions.
+   panelSize.x=floor(code.z);
   }
   #endif
   gl_Position=projectionMatrix*viewMatrix*q;
@@ -674,6 +677,10 @@ void main(){
      float fw=max(fwidth(grid.x),fwidth(grid.y)),seam=room?.011:.018;
      float mortar=max(joint(grid.x,seam),joint(grid.y,seam));
      float tone=hash(floor(grid))-.5;
+     if(room&&panelSize.x>0.){
+       vec3 off=floorXY[int(panelSize.x)-1];
+       c*=1.-.31*texture2D(tFloor,(wp.xz-off.xy)*off.z).r;
+     }
      c*=1.+(1.-smoothstep(.16,.92,fw))*(room?.054*tone-.123*mortar:.089*tone-.195*mortar);
    }
    if(k==46.&&top<.5){

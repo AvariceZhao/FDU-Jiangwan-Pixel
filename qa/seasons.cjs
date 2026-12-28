@@ -56,7 +56,11 @@ run(async p=>{
   // The upper face is what a walker sees. Check the actual slabs beneath
   // room entrances, including raised lobbies and two open-air courtyards.
   const floors=[]
-  for(const [site,indices] of Object.entries({library:[0,1,2,3],teachA:[0,1,2,3],zhihua:[0,3,5],village:[1,2],cross2:[0,3],cross1:[0]})){
+  for(const [site,indices] of Object.entries({
+   library:[0,1,2,3],teachA:[0,1,2,3],zhihua:[0,1,2,3,5],teachArch:[0],village:[1,2],
+   cross2:[0,1,2,3,4],cross1:[0],gym:[0,3,4,5],northDine:[0,1,2,3],law:[0,1],
+   dorm1:[0,1,2],kfc:[0],family:[0]
+  })){
    for(const index of indices){
     const [name,x,z,y]=j.rooms[site][index]
     floors.push({site,name,x,z,y,indoor:site!=='cross1'&&!(site==='zhihua'&&index===5)})
@@ -74,7 +78,7 @@ run(async p=>{
       if(Math.abs(f.y-y)>.02)continue
       const dx=f.x-a[t+12],dz=f.z-a[t+14]
       const on=axis=>2*Math.abs(dx*a[axis]+dz*a[axis+2])<=a[axis]**2+a[axis+2]**2
-      if(on(t)&&on(t+8)&&(!f.hit||y>f.hit.y))f.hit={y,lit:code.getZ(i)>0}
+      if(on(t)&&on(t+8)&&(!f.hit||y>f.hit.y))f.hit={y,lit:code.getZ(i)>0,slice:Math.floor(code.getZ(i))}
      }
     }
     const table=k===65&&code.getY(i)>.775&&code.getY(i)<.84?spires:
@@ -84,7 +88,17 @@ run(async p=>{
     table.set(axis,(table.get(axis)||0)+1)
    }
   }
-  for(const f of floors)if(f.hit?.lit!==f.indoor)throw Error('Floor weather mismatch at '+f.site+' '+f.name)
+  const {width,height,data}=j.uni.tFloor.value.image
+  for(const f of floors){
+   const label=f.site+' '+f.name
+   if(f.hit?.lit!==f.indoor)throw Error('Floor weather mismatch at '+label)
+   if(!f.indoor)continue
+   const offset=j.uni.floorXY.value[f.hit.slice-1]
+   if(!offset)throw Error('Missing floor shade at '+label)
+   const u=(f.x-offset.x)*offset.z,v=(f.z-offset.y)*offset.z
+   if(!(u>0&&u<1&&v>0&&v<1))throw Error('Outside shade texture at '+label)
+  }
+  if(data.length!==width*height||!data.some(x=>x>120))throw Error('Invalid floor shade texture')
   const trees=[...spires].filter(([,n])=>n===7)
   if(trees.length<53||trees.some(([axis])=>leaders.get(axis)!==4))throw Error('Disconnected redwood canopy')
   const report=[]

@@ -32,9 +32,91 @@ function makeLightField(){
  const t=new T.DataTexture(values,size,size,T.RedFormat,T.UnsignedByteType)
  t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true
  uni.tLampField.value=t
+ makeFloorField()
+}
+// One channel shared by all covered floors. Each square carries its own
+// origin, height and extent. No second camera or per-piece shadow meshes.
+const jwFloorSlices=[
+ // x,z,deck,extent in metres. The first 16 use four rows of 2×2 cells.
+ // The wider landings share a square with the ends of the atrium.
+ [820,673,1.742,44],[814,671,6.246,36],[813,671,10.75,36],
+ [774,655,1.742,32],[777,656,6.246,34],[779,656,10.75,39],
+ [1139,344,.138,40],[1137,341,5.019,29],[1137,341,8.987,29],[1137,341,12.957,29],
+ [981,625.5,.534,54],[991,636,.844,29],[993,635,4.903,26],
+ [889,351,.476,59],[887,352,4.706,52],[887,352,8.936,52],
+ // Last three values place each remaining square in the 12×12 atlas.
+ // Sports centre, Law School, lecture hall and reading gallery.
+ [715,898,.164,92,8,0,4],[715,898,7.913,92,8,4,4],[712,892,4.033,72,8,8,4],
+ [873,614,3.746,29,0,8,2],[873,614,7.676,26,2,8,2],[873,614,11.61,26,4,8,2],
+ [751,641,1.742,42,6,8,2],[988,637,.689,28,0,10,2],
+ // Street-level dining, shops, community and residence entrances.
+ [907,303,.121,30,2,10,2],[706,745,.693,16,4,10,1],[1227,487,.217,14,5,10,1],
+ [362,881,.38,11,4,11,1],[411,951,.328,16,5,11,1]
+].map(([x,z,y,span,u,v,n],i)=>({x,z,y,span,u:u??2*(i%4),v:v??2*Math.floor(i/4),n:n??2}))
+function jwFloorSlice(x,z,y,w,d,c,s){
+ const dx=(abs(c)*w+abs(s)*d)*.5,dz=(abs(s)*w+abs(c)*d)*.5
+ for(let i=0;i<jwFloorSlices.length;i++){
+  const p=jwFloorSlices[i]
+  if(abs(p.y-y)<.024&&abs(p.x-x)+dx<p.span*.5-.26&&abs(p.z-z)+dz<p.span*.5-.26)return i+1
+ }
+ return 0
+}
+// Use the oriented footprint of the posts, cases and furniture already
+// in the walk grid. Shadows stay put even when their caster leaves the view.
+function jwFloorStamp(pixels,size,dst,side,x,z,y,scale,o){
+ const lift=max(0,o.base-y),rise=min(1,o.top-y)
+ const r=.17+.186*rise+.18*lift,rr=1/(r*r)
+ const strength=225*(.38+.62*min(1,rise*1.7))*(1.-lift*.98)*min(1,.45+(o.w+o.d)*2.36)
+ const wx=abs(o.c)*o.w+abs(o.s)*o.d+r,wz=abs(o.s)*o.w+abs(o.c)*o.d+r
+ const cx=o.x-x,cz=o.z-z,step=1/scale
+ const a=max(0,floor((cx-wx)*scale)),b=min(side,ceil((cx+wx)*scale))
+ const i=max(0,floor((cz-wz)*scale)),j=min(side,ceil((cz+wz)*scale))
+ // Tight spans for rotated walls avoid sweeping their whole bounding box.
+ const clip=b-a>12&&abs(o.c)>.001&&abs(o.s)>.001
+ const u=clip?o.s/o.c:0,v=clip?-o.c/o.s:0
+ const ex=clip?(o.w+r)/abs(o.c):0,ez=clip?(o.d+r)/abs(o.s):0
+ for(let row=i;row<j;row++){
+  const dz=(row+.5)*step-cz,off=dst+row*size
+  let first=a,last=b
+  if(clip){
+   first=max(a,floor((cx+max(u*dz-ex,v*dz-ez))*scale))
+   last=min(b,ceil((cx+min(u*dz+ex,v*dz+ez))*scale))
+  }
+  for(let col=first;col<last;col++){
+   const dx=(col+.5)*step-cx
+   const along=max(0,abs(dx*o.c-dz*o.s)-o.w),across=max(0,abs(dx*o.s+dz*o.c)-o.d)
+   const fall=1-(along*along+across*across)*rr
+   if(fall>0)pixels[off+col]=max(pixels[off+col],fall*fall*strength)
+  }
+ }
+}
+function makeFloorField(){
+ const cell=mobile?84:132,size=cell*12,pixels=new Uint8Array(size*size)
+ const tex=new T.DataTexture(pixels,size,size,T.RedFormat,T.UnsignedByteType)
+ tex.minFilter=tex.magFilter=T.LinearFilter;tex.needsUpdate=true
+ uni.tFloor.value=tex
+ const seen=new Set()
+ for(let id=0;id<jwFloorSlices.length;id++){
+  const {x,z,y,span,u:col,v:row,n}=jwFloorSlices[id],left=x-span*.5,back=z-span*.5
+  const side=cell*n,dst=(col+row*size)*cell,scale=side/span
+  seen.clear()
+  for(let u=floor(left/10);u<=floor((left+span)/10);u++){
+   for(let v=floor(back/10);v<=floor((back+span)/10);v++){
+    const list=current.walkCells.get(u+v*4096)
+    if(!list)continue
+    for(const o of list){
+     if(o.top<y+.049||o.base>y+.82||o.w+o.d<.093||seen.has(o))continue
+     seen.add(o)
+     jwFloorStamp(pixels,size,dst,side,left,back,y,scale,o)
+    }
+   }
+  }
+ }
 }
 function jwMaterialGL(){return `
 uniform sampler2D tLampField;
+uniform sampler2D tFloor;
+uniform vec3 floorXY[${jwFloorSlices.length}];
 #ifndef LANDING
 // Hard little clusters of 10-25 cm pixels break up the outline of a crown.
 // Indexing by the face makes the pattern stay put when the viewer moves.
