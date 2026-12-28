@@ -281,9 +281,11 @@ function jwLeafField(){
  for(let [x,z,r,dye] of current.leafSites||[]){
   x=(x-96+.37*r)*scale-.5;z=(z+96+.103*r)*scale-.5
   const rx=(2.13*r+1.26)*scale,rz=rx*.83
-  for(let j=max(0,floor(z-rz));j<min(size,ceil(z+rz));j++){
+  // A transparent rim keeps clamp-to-edge samples from repeating an entire
+  // leaf bed across the distant city when the camera passes the map edge.
+  for(let j=max(1,floor(z-rz));j<min(size-1,ceil(z+rz));j++){
    const dz=(j-z)/rz
-   for(let i=max(0,floor(x-rx));i<min(size,ceil(x+rx));i++){
+   for(let i=max(1,floor(x-rx));i<min(size-1,ceil(x+rx));i++){
     const dx=(i-x)/rx,a=1-dz*dz-dx*dx
     if(a<=0)continue
     const k=2*(i+j*size),w=round(225*a*a)
@@ -301,20 +303,22 @@ function jwLeafField(){
 }
 function jwLitterGL(){return `
 uniform sampler2D tLeafFall;
-void jwLitter(inout vec3 c){
+void jwLitter(inout vec3 c,float snowCover){
  // One species per leaf, even where two canopies overlap. Sample the
  // centre of the cell so the shape can't change across its own blade.
  vec2 p=wp.xz*3.22,cell=floor(p);
  vec2 drift=texture2D(tLeafFall,((cell+.5)/3.22+vec2(-96.,96.))/1536.).rg;
  float pix=max(fwidth(wp.x),fwidth(wp.z));
- if(drift.r<.008)return;
+ if(drift.r<.008||snowCover>.95)return;
  bool fan=drift.g>.861,willow=drift.g<.14;
  float warm=fan?.057:willow?.293:drift.g;
  float m=hash(floor(cell*vec2(.211,.484)));
  float cover=drift.r*(.35+.98*m);
  vec3 amber=mix(vec3(.847,.523,.127),vec3(.731,.278,.094),warm);
- c=mix(c,amber,.103*drift.r);
- float fade=1.-smoothstep(.048,.209,pix);
+ // Let both the amber tint and the blades show through thin patches.
+ float exposed=1.-smoothstep(0.,.95,snowCover);
+ c=mix(c,amber,.103*drift.r*exposed);
+ float fade=exposed*(1.-smoothstep(.048,.209,pix));
  float take=hash(cell+.335);
  if(fade<.004||take>.66*cover)return;
  float u=hash(cell+51.1),v=hash(cell+111.9);

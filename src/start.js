@@ -104,6 +104,7 @@ async function startJW(){
   buildJiangwan()
   if(DEBUG)console.log(JSON.stringify(jwStats))
   status(72,'正在绘制楼宇与树影');await idle()
+  jwWarmFirstFrame()
   await programs
   initUI();view=homePose();readHash();syncControls()
   window.addEventListener('resize',resizePage)

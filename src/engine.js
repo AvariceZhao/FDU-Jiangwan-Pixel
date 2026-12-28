@@ -31,6 +31,20 @@ function jwPrepareMap(){
  try{return renderer.compileAsync(scene,camera)}
  finally{renderer.setRenderTarget(null)}
 }
+// Cover the remaining first-frame uploads with the main shader's link time.
+// On synchronous drivers the regular first render already does this work.
+function jwWarmFirstFrame(){
+ if(!renderer.extensions.has('KHR_parallel_shader_compile'))return
+ try{
+  renderer.initTexture(uni.tLand.value)
+  renderer.compile(post,quadCam)
+  renderer.setRenderTarget(rt)
+  renderer.compile(world,camera)
+ }catch(e){
+  // Leave any unfinished work for the regular render path.
+  if(DEBUG)console.warn(e)
+ }finally{renderer.setRenderTarget(null)}
+}
 function initGPU(){
  try{
  if(DEBUG&&location.search.includes('flat'))throw Error('flat mode')
@@ -422,6 +436,14 @@ bool courtSurface(inout vec3 base){
 ${jwMaterialGL()}
 ${jwTownAirGL()}
 ${jwLitterGL()}
+// Raised tree beds and the neighbouring meadow share the same snow pattern.
+float jwGrassSnow(inout vec3 c){
+ vec2 tile=floor(wp.xz*7.);
+ float clump=hash(floor(tile*.14))*.26+hash(floor(tile*.33))*.14+hash(tile)*.08;
+ float cover=(.49+.48*smoothstep(.061,.34,clump))*ice;
+ c=mix(c,vec3(.87,.94,.978)*(.89+.11*c.g),cover);
+ return cover;
+}
 ${typeof jwWaterGL==='function'?jwWaterGL():''}
 void main(){
  ${typeof jwWaterGL==='function'?'if(jwSurface.y<0.&&wp.y<=jwSurface.x+.002)discard;':''}
@@ -441,6 +463,7 @@ void main(){
    vec4 val=k==80.?jwTownSurface(st):texture2D(tLand,st);
    c=val.rgb;
 
+   float snowCover=.36*ice;
    bool court=false;
    if(k==20.){
     court=courtSurface(c);
@@ -452,11 +475,7 @@ void main(){
      if(quarter<.5)c*=vec3(.962,1.09,1.16);
      else if(quarter<1.5)c*=vec3(.801,.99,1.12);
      if(quarter>2.5)c=mix(c,vec3(1.052,.891,.625)*(.77*c.g+.184),.785);
-     if(ice>0.){
-       vec2 tile=floor(wp.xz*7.);
-       float clump=hash(floor(tile*.14))*.26+hash(floor(tile*.33))*.14+hash(tile)*.08;
-       c=mix(c,vec3(.87,.94,.978)*(.89+.11*c.g),(.49+.48*smoothstep(.061,.34,clump))*ice);
-     }
+     if(ice>0.)snowCover=jwGrassSnow(c);
    }else if(c.b>c.r*1.28&&c.b>c.g*.93&&c.g>c.r*1.28&&abs(c.b-c.g)<.121){
      water=1.;vec2 w=floor(wp.xz*(roaming>.5?vec2(8.2,2.5):vec2(.4,.68)));
      float q=hash(vec2(floor((w.x+floor(w.y*.8))/4.),w.y));
@@ -466,7 +485,7 @@ void main(){
       c+=vec3(.33,.23,.16)*glint*(.5+.5*sin(time*1.57+q*381.+w.y));
      }
      if(ice>0.)c=mix(c,vec3(.56,.792,.883),.44*ice);
-   }else if(ice>0.)c=mix(c,vec3(.932,.948,.954)*c.g*1.16,.36*ice);
+   }else if(ice>0.)c=mix(c,vec3(.932,.948,.954)*c.g*1.16,snowCover);
    if(roaming>.5&&water<.5){
      float blade=court?0.:step(c.r*1.13,c.g)*step(c.b*1.13,c.g);
      vec2 cell=floor(wp.xz*3.6);
@@ -480,7 +499,7 @@ void main(){
        c*=1.+fall*age-.063*dark;
      }
    }
-   if(quarter>1.5&&quarter<2.5&&!court&&water<.5)jwLitter(c);
+   if(quarter>1.5&&quarter<2.5&&!court&&water<.5)jwLitter(c,snowCover);
    if(wet>0.){
      float rem=hash(floor(wp.xz*vec2(.46,1.14)));
      c=mix(c,mix(c,c.bgr,.227)*(.80+rem*.135),wet);
@@ -515,20 +534,18 @@ void main(){
    float chip=hash(floor(p)+floor(v*91.));
    float vein=hash(floor(.49*p+.15));
    float rim=abs(n.y)>.5?.99:mix(.865,1.026,st.y);
-   vec3 leafColour=k==64.?vec3(1.):foliage(v);
+   // Select the input once so the compiler only inlines one seasonal palette.
+   float dye=k==59. ? v*.57+.217 : k==65.&&quarter<.5 ? v*.55+.083 : v;
+   vec3 leafColour=k==64.?vec3(1.):foliage(dye);
    if(k==65.){
      if(quarter>2.5)discard;
-     if(quarter<.5)leafColour=foliage(v*.55+.083);
-     else if(quarter>1.5&&v>.555&&v<.768)
+     if(quarter>1.5&&v>.555&&v<.768)
        leafColour=mix(vec3(.994,.863,.246),vec3(1.,.616,.079),smoothstep(.549,.767,v));
      vec2 edge=abs(st-.5);
      float fan=smoothstep(.551,.579,v)*(1.-smoothstep(.752,.77,v));
      if((edge.x+edge.y+chip*(.211+.069*fan)+vein*(.08+.025*fan))*f>1.063-.043*fan)discard;
    }
-   if(k==59.){
-    if(quarter<.5)leafColour=mix(vec3(1.,.941,.899),vec3(.981,.67,.767),v*.648);
-    else leafColour=foliage(v*.57+.217);
-   }
+   if(k==59.&&quarter<.5)leafColour=mix(vec3(1.,.941,.899),vec3(.981,.67,.767),v*.648);
    c*=leafColour*rim*(1.+((chip-.5)*.215+(vein-.5)*.179)*f);
    if(quarter>=1.5&&quarter<2.5&&v>.475&&v<.775&&k!=65.)
      c=mix(c,c*vec3(.69,1.101,.743),f*step(.785,chip)*.713);
@@ -581,8 +598,12 @@ void main(){
    lumin=.04+.23*f;
  }else if(k==8.){lumin=.18;}
  else if(k==10.){
-   if(quarter>2.5)c=mix(vec3(.71,.602,.393),vec3(.82,.91,.955),ice);
-   else if(quarter>1.5&&n.y>.95&&hall<.01)jwLitter(c);
+   if(quarter>2.5)c=vec3(.71,.602,.393);
+   if(n.y>.95&&hall<.01){
+    float snowCover=0.;
+    if(ice>0.)snowCover=jwGrassSnow(c);
+    if(quarter>1.5&&quarter<2.5)jwLitter(c,snowCover);
+   }
  }
  else if(k==11.||k==12.||k==46.||k==68.){
    // Horizontal brick courses, or larger ashlar panels.
@@ -817,7 +838,7 @@ void main(){
    c*=1.-vents*(1.-joint(st.y*9.,.09)*.43);
    sn=top*.83*ice;
  }
- if(quarter>1.5&&quarter<2.5&&k==0.&&hall<.01&&n.y>.95&&wp.y>.001&&wp.y<=.176&&min(panelSize.x,panelSize.y)>.61)jwLitter(c);
+ if(quarter>1.5&&quarter<2.5&&k==0.&&hall<.01&&n.y>.95&&wp.y>.001&&wp.y<=.176&&min(panelSize.x,panelSize.y)>.61)jwLitter(c,.36*ice);
  #endif
  if(sn>0.&&hall<.01)c=mix(c,vec3(.964,.989,1.),sn);
  float ns=dot(n,vec3(-.25,1.,.53));
