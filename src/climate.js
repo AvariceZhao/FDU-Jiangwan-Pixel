@@ -182,6 +182,9 @@ function paintSky(t,ctx=sky.getContext('2d')){
   })
  }
 }
+// Rain has the largest particle count. Allow for a fractional last drop
+// at maximum intensity, including after a resize from a smaller viewport.
+const maxMoteDensity=1.62,maxMoteVolume=1.16,rainDrops=volume=>220+530*volume
 let motes=[]
 function particles(g,t){
  if(skyType<2&&(season===3||season===1&&skyData.night<=.19))return false
@@ -201,13 +204,14 @@ function particles(g,t){
  let save=seed
  if(!motes.length){
   seed=7123
-  for(let i=0;i<1340;i++)motes.push([ran(),ran(),ran(),ran(),ran(),ran()])
+  const capacity=ceil(rainDrops(maxMoteVolume)*maxMoteDensity)
+  for(let i=0;i<capacity;i++)motes.push([ran(),ran(),ran(),ran(),ran(),ran()])
   seed=save
  }
  const rain=skyType===2,snow=skyType===3,fog=skyType===4
- const night=skyData.night,volume=wxPower*1.16,small=tiny()
- let density=min(1.62,W*D/1200000)
- let count=rain?(220+530*volume)*density:snow?(136+290*volume)*density:fog?7:season===1?24*density:season===3?0:26*density
+ const night=skyData.night,volume=wxPower*maxMoteVolume,small=tiny()
+ const density=min(maxMoteDensity,W*D/1200000)
+ const count=rain?rainDrops(volume)*density:snow?(136+290*volume)*density:fog?7:season===1?24*density:season===3?0:26*density
  g.save()
  if(fog){
   for(let j=0;j<count;j++){

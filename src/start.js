@@ -122,6 +122,13 @@ function suspendGPU(e){
  const wait=new Promise(r=>resume=r)
  lostGPU={wait,resume,wasReady:appReady,hash:location.hash}
  appReady=false;syncLoop();resetMotion();exitLock()
+ // Three attaches dispose listeners to render targets, including cached
+ // ones. Detach them while their context is lost, before a later resize
+ // tries to delete the old buffers in the restored context.
+ for(const target of new Set([...framebuffers.values(),rt,shadow,jwMirror?.panel]))target?.dispose()
+ if(trailMesh){
+  trailMesh.geometry.dispose();trailMesh.material.dispose();trailMesh.dispose()
+ }
  clearTimeout(coverTimer)
  document.body.dataset.ready='0'
  const cover=$('cover')

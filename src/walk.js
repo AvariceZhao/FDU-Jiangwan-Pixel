@@ -19,7 +19,10 @@ function newLook(o,dx,dy){
   o.skyLook.el=clamp(o.pitch+dy,-1.4,1.51)-skyAltitude()
   dirty=true;return
  }
- o.yaw=normAngle(o.yaw+dx);o.pitch=clamp(o.pitch+dy,-1.43,1.518)
+ // Some overhead stations look farther down than a walking camera.
+ // Allow a turn in place and a return to the original framing.
+ const low=o.shot?min(-1.43,o.station?.pitch??0):-1.43
+ o.yaw=normAngle(o.yaw+dx);o.pitch=clamp(o.pitch+dy,low,1.518)
  dirty=true
 }
 function startLook(e){
@@ -73,9 +76,15 @@ function spawnWalker(id,pos=null,idx=-1,third=walkState?.third??thirdLast){
  const p=by[id];if(!p)return
  if(walkState?.skyLook)closeSkyLook()
  if(walkState?.shot)releaseShot()
- resetMotion();fly=null;closePopups(false);setHover('')
+ resetMotion();closePopups(false);setHover('')
  const wasOnFoot=!!walkState
- if(!wasOnFoot)walkReturn={v:{...view},id:focusId,zone,info:infoOpen,w:W,h:D}
+ if(!wasOnFoot){
+  // The place card or zone is already active while the camera flies there.
+  // Return to its destination even if the visitor starts walking immediately.
+  const v=fly&&(infoOpen||zone)?{...fly.to,angle:normAngle(fly.to.angle)}:{...view}
+  walkReturn={v,id:focusId,zone,info:infoOpen,w:W,h:D}
+ }
+ fly=null
  $('placeCard').hidden=true;$('routeBadge').hidden=true;infoOpen=false;focusId=''
  uni.activeID.value=-1;uni.pickID.value=-1
  const [x,z,y,yaw,pitch]=pos||[...p.start,p.heading,p.pitch]

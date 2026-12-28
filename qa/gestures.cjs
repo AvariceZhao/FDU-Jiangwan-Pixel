@@ -62,6 +62,28 @@ run(async p=>{
   assert(end.fov<start.fov*.85,JSON.stringify({start,end}))
   console.log(way,start,end)
  }
+ // Walking before a flight finishes must still return to the selected place.
+ const [early,settled]=await p.evaluate(()=>{
+  const j=window.__jw
+  return [true,false].map(early=>{
+   if(j.walk)j.leaveWalk(false)
+   j.focusAt('gate1',false);j.focusAt('library')
+   if(!early)j.refresh()
+   j.enterWalk();j.leaveWalk()
+   return {...j.view}
+  })
+ })
+ assert.deepEqual(early,settled)
+ console.log('Immediate and delayed walking return to the same place')
+ // A near-vertical aerial station looks beyond the usual walking limit.
+ // The first horizontal drag must not snap it to a shallower pitch.
+ await p.evaluate(()=>window.__jw.shot('5-2',true))
+ const above=await getState(p)
+ await drag(p,x,y,x+50,y)
+ const turned=await getState(p)
+ assert(above.pitch<-1.5&&Math.abs(turned.yaw-above.yaw)>.16)
+ assert.equal(turned.pitch,above.pitch)
+ console.log('Overhead framing retained during horizontal drag')
  // Check the small courtyard aperture as well as the marker position.
  // Rotate while walking so the restored map cannot reuse the old aspect ratio.
  await p.evaluate(()=>{const j=window.__jw;j.leaveWalk(false);j.reset();j.focusAt('cats',false)})
@@ -141,4 +163,20 @@ run(async p=>{
   }),0)
   console.log('Walking pose and weather survived GPU context loss')
  }
+ // Resize after the weather pool has been populated at a lower density.
+ await p.setViewportSize({width:1920,height:1080})
+ await p.waitForFunction(()=>document.getElementById('weather').width===1920)
+ const drops=await p.evaluate(()=>{
+  const j=window.__jw,ctx=document.getElementById('weather').getContext('2d')
+  j.freeze();j.leaveWalk(false);j.reset()
+  const fill=ctx.fillRect
+  let n=0
+  ctx.fillRect=function(...args){n++;fill.apply(this,args)}
+  try{return [.98,.99,1,.5].map(power=>{
+   n=0;j.sky(1,735,2,power);return n
+  })}finally{ctx.fillRect=fill}
+ })
+ assert(drops[2]>drops[1]&&drops[1]>drops[0]&&drops[0]>drops[3]&&drops[3]>0)
+ assert.equal(await p.evaluate(()=>window.__jw.renderer.getContext().getError()),0)
+ console.log('Full rain range after desktop resize',drops)
 },{width:1390,height:856}).catch(e=>{console.error(e);process.exitCode=1})
