@@ -78,6 +78,19 @@ run(async p=>{
    if(season===3&&leaves.some(m=>m.visible))throw Error('Winter canopy visible on map')
    j.look(916.69,805.44,859,845,1.69,.027,75)
   }
+  // Wet-road reflections read batch counts even if the ordinary view
+  // hides them. Changing seasons must remove old pond geometry from both.
+  j.pose({x:887,z:805.66,span:4.1,elev:.415,angle:-.189,y:-.5})
+  const pond=j.current.pondBlocks
+  if(pond?.length!==4)throw Error('Incomplete pond season set')
+  for(const s of [1,3,2,0,1]){
+   j.sky(s,735,s===0||s===2?2:0)
+   for(const [q,group] of pond.entries()){
+    if(!group.length||group.some(m=>m.count!==(q===s?m.instanceMatrix.count:0)))
+     throw Error('Pond geometry out of season: '+s)
+    if(group.some(m=>m.visible)!==(q===s))throw Error('Pond visibility: '+s)
+   }
+  }
   j.shot('13-yard1')
   for(const [s,w] of [[2,2],[3,2],[3,3],[1,0]]){
    j.sky(s,874,w)

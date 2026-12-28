@@ -10,24 +10,93 @@ function jiangwanShore(){
  // Each scrolled leaf is cut along one radius, lifted at the edge and
  // carried by its own stalk. Keep the near leaves off the lotus corollas.
  const greens=[0x618638,0x698c38,0x52793c,0x337353,0x417947,0x7b983e,0x85973b,0x556a36]
+ const stages=[[],[],[],[]]
+ // Use the same rhizomes in all four seasons. A local phase leaves the
+ // surveyed summer flower centres and the rest of the shoreline intact.
+ const randomPhase=(x,z)=>((Math.imul(round(173*x),214807) ^ Math.imul(round(157*z),13427047))>>>0)/4294967296
+ function piece(q,x,z,y,w,d,h,c,pitch=0,a=0){
+  const [u,v]=dot(x,z)
+  // The brace matrix handles both drooping and rising solid pieces.
+  stages[q].push(u,v,pond+y,w,d,h,c,pitch?overheadSteel:77,pitch,A+a,part)
+ }
+ function stalk(q,u,b,v,h,gauge,c){
+  piece(q,(u+v)*.5,0,(b+h)*.5,hypot(v-u,h-b)+.005,gauge,gauge,c,atan2(h-b,v-u))
+ }
+ function relic(x,z,w,h,a,phase){
+  // Summer corollas leave a cupped seed head. Some split and collapse
+  // into the water; the strongest ones overwinter at a lower angle.
+  at(x,z,a,()=>{
+   for(let q of [2,3]){
+    const dry=q===3
+    if(phase>(dry?.56:.953))continue
+    const tip=phase<(dry?.155:.748)
+    const b=h*(dry?.22+.44*phase:.52+.18*phase),t=h*(dry?.51+.215*phase:.89+.076*phase)
+    const dx=h*(dry?.22+.341*phase:.073+.16*phase),p=w*(dry?.348:.39)
+    const c=dry?0x755133:0x87612d
+    stalk(q,0,-.012,.025,b,.016,c)
+    stalk(q,.025,b,dx,t,.013,c)
+    if(!tip)continue
+    piece(q,dx,0,t+.008,p*1.14,p*1.11,.035,dry?0x59361e:0x715122)
+    piece(q,dx,0,t+.031,p*1.87,p*1.61,.029,dry?0x905737:0xa67a39)
+    piece(q,dx,0,t+.032,p*1.09,p*1.94,.026,dry?0x895335:0xa07232)
+    for(let j=0;j<5;j++){
+     let f=j*TAU/5
+     piece(q,dx+p*.55*cos(f),p*.51*sin(f),t+.047,.012,.011,.005,dry?0x482813:0x6a471f)
+    }
+   }
+  })
+ }
  function pad(x,z,r,rise,raised){
   at(x,z,rnd()*TAU,()=>{
-   const c=one(greens),y=pond+rise+.003,h=.014
-   if(raised)B(0,0,pond-.005,.011,.013,rise+.009,0x6c8136,38)
-   const curl=raised?.286:.113
-   // Plates meet at the middle of a veined disk. Narrow tucked corners
-   // show a little water between neighbouring leaves.
-   B(0,0,y,1.085*r,1.042*r,h,c,38)
-   let n=r>.238?9:7
-   for(let i=0;i<n;i++){
-    if(i===1&&r>.181)continue
-    const a=i*TAU/n,lift=curl*(.719+.656*sin(a*2+.648*x))
-    const span=r*(.762+.097*sin(x*3.442+i*6.876)),w=r*(n>8?.561:.653)
-    const fill=tint(c,.974-.109*cos(a)+.07*sin(i*8.82))
-    B(-r*.579*cos(a),r*.579*sin(a),y+.002+r*.193*lift,span,w,h,fill,38,-max(.008,lift),a)
+   const c=one(greens),phase=randomPhase(x,z),b=sin(x*18.27+z*.65)
+   // A folded pair of tips rises ahead of the first open spring pads.
+   if(raised&&phase<.41){
+    const h=.097+rise*.32
+    stalk(0,0,-.011,.019,h,.011,0x658332)
+    stalk(0,.019,h,.031,h+.107,.027,0x7da843)
+    stalk(0,.019,h+.011,-.005,h+.094,.021,0xa5c855)
    }
-   B(0,0,y+h,.135*r,.147*r,.009,tint(c,1.44),38)
-   if(r>.26)B(r*.083,-r*.293,y+h*.73+.004,.557*r,.039*r,.008,tint(c,1.238),38,-curl*.068,-1.742)
+   if(raised&&phase>.54){
+    const h=.095+.365*rise
+    stalk(3,0,-.012,-.023,h,.014,0x7d5b36)
+    stalk(3,-.023,h,-.097,h+.035*b,.012,0x8d6639)
+    // A few brittle disks hang from a broken petiole in narrow strips.
+    if(b>.26)at(-.097,0,.52*b,()=>{
+     for(let j=-1;j<=1;j++){
+      const t=h+.035*b,a=j*.971,d=.053+.01*j
+      piece(3,d*cos(a),-d*sin(a),t-.029,.132,.047,.012,j?0x86502c:0xa06534,-.553,a)
+      if(j!==1)piece(3,2*d*cos(a),-2*d*sin(a),t-.099,.101,.033,.012,0x79502e,-1.43,a)
+     }
+    })
+   }
+   for(let q of [0,1,2]){
+    const young=q===0,late=q===2
+    if(young&&(phase>.592||raised&&phase<.41)||late&&phase<.319&&!raised)continue
+    const size=r*(young?.51+.241*phase:late?.648+.283*phase:1)
+    const standing=raised&&!young
+    const base=standing?rise*(late?.413+.394*phase:1):0
+    const h=standing?.014:.013+.148*rise
+    const y=standing?base-.004:-.004
+    const tone=young?blendColor(c,0x89c84f,.442+.199*b):late?
+      blendColor(phase>.54?0xab7733:0x88722e,b<-.29?0x774127:0x6a872a,.473+.287*b):c
+    const put=(u,v,t,w,d,g,col,pitch=0,a=0)=>{
+     if(q===1)B(u,v,pond+t,w,d,g,col,38,pitch,a)
+     else piece(q,u,v,t+g*.5,w,d,g,col,pitch,a)
+    }
+    if(standing)put(0,0,-.012,.013,.014,base+.016,late?0x756331:0x6c8136)
+    const curl=standing?(late?-.368:.286):young?.186:.113
+    put(0,0,y,1.085*size,1.042*size,h,tone)
+    let n=size>.238?9:7
+    for(let i=0;i<n;i++){
+     if(i===1&&size>.162||late&&sin(i*5.74+z*2.11)>.81)continue
+     const a=i*TAU/n,lift=curl*(.719+.656*sin(a*2+.648*x))
+     const span=size*(.762+.097*sin(x*3.442+i*6.876)),w=size*(n>8?.561:.653)
+     const fill=tint(tone,.974-.109*cos(a)+(late?.205:.07)*sin(i*8.82))
+     put(-size*.579*cos(a),size*.579*sin(a),y+.002+size*.193*lift,span,w,h,fill,-lift,a)
+    }
+    put(0,0,y+h,.135*size,.147*size,.009,tint(tone,1.44))
+    if(size>.26)put(size*.083,-size*.293,y+h*.73+.004,.557*size,.039*size,.008,tint(tone,1.238),-curl*.068,-1.742)
+   }
   })
  }
  function blossom(x,z,r,rise,tone,rot,lean,bud){
@@ -46,9 +115,9 @@ function jiangwanShore(){
      let a=tier*1.287+TAU*i/n,di=.079*cos(i*14+tier*.83+x),lift=lean*cos(a)
      // A square-cut base, an open lip and a pale, raised tip. The small
      // pitch changes keep petals separate around the golden seed head.
-     let h=r*(.543+.317*tier+di+lift)*(bud?1.25:1)
+     let h=r*(.493+.221*tier+di+lift)*(bud?1.44:1)
      let reach=r*(1.018-.216*tier+di)*flower
-     let w=r*(.542-.087*tier)*flower
+     let w=r*(.584-.061*tier)*flower
      let shade=blendColor(white?0xe9d5b1:0xb63464,tone,.617+tier*.107+di)
      let fade=blendColor(white?0xfffcf1:0xfff7e8,tone,.434+.163*cos(a))
      const petal=(d,e,u,t,width,col)=>{
@@ -57,12 +126,12 @@ function jiangwanShore(){
      }
      petal(.069*r,.018*r,reach*.743,h*.513,w,shade)
      petal(reach*.701,h*.481,reach*.93,h*.84,w*.74,fade)
-     petal(reach*.921,h*.822,reach,h,w*.331,white?0xfffcf0:blendColor(tone,0xf47293,.286))
+     petal(reach*.921,h*.822,reach,h,w*.429,white?0xfff9e9:blendColor(tone,0xe95180,.393))
     }
    }
    for(let i=0;i<8;i++){
     let a=i*PI/4
-    B(r*.268*cos(a),r*.268*sin(a),y+r*.411,.073*r,.078*r,.19*r,i%2?0xffdb69:0xfcb520,39)
+    B(r*.224*cos(a),r*.224*sin(a),y+r*.411,.082*r,.082*r,.254*r,i%2?0xffdb69:0xfcb520,39)
    }
   })
  }
@@ -72,7 +141,15 @@ function jiangwanShore(){
   [887.591,803.989,.977,16],[909.126,793.101,1.132,27],[909.176,796.11,.747,13],[876.729,770.397,.793,21],[878.846,791.139,1.047,32]
  ]
  function lotus(){
-  const s=seed
+  const s=seed,first=boxes.length
+  // Five summer beds have separate bounds. The near flowers should not
+  // pull the far bank into the reflection when looking across open water.
+  const beds=stages[1]=[[],[],[],[],[]]
+  function keep(x,z){
+   const group=beds[z<760?0:z>798?1:x<882?2:x>904?3:4]
+   for(let j=first;j<boxes.length;j++)group.push(boxes[j])
+   boxes.length=first
+  }
   let n=7272
   const random=()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296)
   const flowers=[]
@@ -84,7 +161,9 @@ function jiangwanShore(){
     const rot=random()*6.28,lean=.211*(random()-.5)+.126*(random()-.5)
     if(jwWet(X,Z)&&!jwInside(jwSurvey.isle,X,Z)){
      blossom(X,Z,w,h,tone,rot,lean,j===1)
+     keep(X,Z)
      flowers.push([X,Z,h,w])
+     relic(X,Z,w,h,rot,randomPhase(X,Z))
     }
    }
   }
@@ -95,13 +174,15 @@ function jiangwanShore(){
    let y=raised?.141+rnd()*.247:.014+rnd()*.052
    for(const [b,d,h,r] of flowers)if((u-b)**2+(v-d)**2<(w+r)**2)y=min(y,h-.123)
    pad(u,v,w,y,raised)
+   keep(u,v)
   }
+  current.pondForms=stages.map((arr,q)=>q===1?arr:[arr])
   // Isolate the pads from all other seed-driven planting on the campus.
   seed=s
  }
  // The reeds grow in clumps and their outer leaves bend away in steps.
  // Material 38 turns ochre in autumn, while 39 only flowers in summer.
- function tuft(x,z,y,h,tip){
+ function tuft(x,z,y,h,tip,pondEdge=false){
   at(x,z,rnd()*6.28,()=>{
    const c=one([0x849543,0x9ba841,0x65983f,0x678a42,0x6c9e46])
    B(0,0,y,h*.138,h*.132,h*.876,c,38)
@@ -109,6 +190,13 @@ function jiangwanShore(){
     const b=h*(.35+rnd()*.359)
     B(s*h*.11,s*h*.024,y,h*.124,h*.098,b,s===1?0xa0ad4c:0x659543,38)
     B(s*h*.163,s*h*.024,y+b*.873,h*.082,h*.077,b*.385,s===1?0xb1c953:c,38)
+   }
+   if(tip&&pondEdge){
+    // A narrow straw stalk and its faded head remain along the bank.
+    const u=.128*h
+    stalk(3,0,y-pond,u,h*.867,.018,0x927043)
+    stalk(3,u,h*.867,u*1.58,h*1.04,.044,0x9e7645)
+    stalk(3,.018,.079,-.096,h*.592,.025,0x917345)
    }
    if(tip){
     B(0,0,y+h*.738,.027,.032,h*.51,0x8e8b38,38)
@@ -136,7 +224,7 @@ function jiangwanShore(){
     const count=rnd()<.42?2:1
     for(let i=0;i<count;i++){
      let q=off+i*.228,b=(rnd()-.5)*.65
-     tuft(x+u*q+dx*b,z+v*q+dz*b,pond-.016,.598+rnd()*(isle?.74:.539),rnd()>.752)
+     tuft(x+u*q+dx*b,z+v*q+dz*b,pond-.016,.598+rnd()*(isle?.74:.539),rnd()>.752,true)
     }
    }
   })

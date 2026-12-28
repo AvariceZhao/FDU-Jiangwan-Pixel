@@ -83,6 +83,11 @@ function buildWalkWorld(arr){
  }
  for(let [key,bucket] of tiles)put(key,arr,124,bucket)
  jwGroveMeshes(put)
+ // Only one phase of the pond goes through the view and its mirror.
+ if(current.pondForms){
+  current.pondBlocks=current.pondForms.map(group=>group.map(arr=>put(3,arr)))
+  current.pondForms=null
+ }
 }
 // Do this *after* the reflection. A dry bank behind us can still be seen in
 // a puddle. The next frame always sets visibility from the full list again.
@@ -104,6 +109,12 @@ function lodView(cam,shadowPass=false){
    let b=mesh.boundingSphere,r=b.radius+[530,260,130,210][l],d=cam.position.distanceToSquared(b.center)
    mesh.visible=d<=r*r
   }else mesh.visible=l===0||l===1&&visibleMid||l===3&&visibleMid||l===2&&visibleTrim
+ }
+ // Wet pavement copies source.count even from hidden meshes. Keep its
+ // local reflection in season without undoing distance or shadow culling.
+ if(current.pondBlocks)for(let q=0;q<4;q++)for(let m of current.pondBlocks[q]){
+  m.count=q===season?m.instanceMatrix.count:0
+  if(!m.count)m.visible=false
  }
 }
 function onCampus(x,z){return jwInside(current.border,x,z)}
