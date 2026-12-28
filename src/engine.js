@@ -168,7 +168,7 @@ flat out vec2 panelSize;
 void main(){
   vec4 p=vec4(position,1.);
   vec3 n=normal;
-  panelSize=vec2(1.);
+  panelSize=vec2(1.);hall=code.z;
   #ifdef USE_INSTANCING
   #ifdef JW_FACE_PAIRS
   // A rigid box can show at most one face on each axis. Mirroring two
@@ -195,11 +195,23 @@ void main(){
   // 牌匾字贴只在局部正反面取字，不能把同一字挤进字贴的窄边。
   if((tone.w==16.||tone.w==17.)&&abs(normal.z)<.5)panelSize.x=-1.;
   if((tone.w==72.||tone.w==73.)&&n.z<.5)panelSize.x=-1.;
+  if(code.z<0.){
+    int face=n.x>.5?1:n.x<-.5?2:n.z>.5?4:n.z<-.5?8:0;
+    hall=(int(-code.z)&face)!=0?.89:0.;
+  }
   p=instanceMatrix*p;
   n=normalize(mat3(instanceMatrix)*n);
   #endif
   vec4 q=modelMatrix*p;
-  wp=q.xyz;vn=normalize(mat3(modelMatrix)*n);vc=tone;id=code.xy;hall=code.z;st=uv;
+  wp=q.xyz;vn=normalize(mat3(modelMatrix)*n);vc=tone;id=code.xy;st=uv;
+  #ifdef USE_INSTANCING
+  // Project indoor paving onto the building axes. Adjacent slabs and
+  // rotated quarter-turns use the same origin, including stair landings.
+  if(tone.w==12.&&code.z>.01&&code.y<-.1&&code.y>-10.&&n.y>.8){
+   vec2 axis=normalize(instanceMatrix[0].xz);
+   st=mat2(axis.x,-axis.y,axis.y,axis.x)*wp.xz;
+  }
+  #endif
   gl_Position=projectionMatrix*viewMatrix*q;
 }`
 const fs=`
@@ -632,7 +644,7 @@ void main(){
    float speckle=hash(floor(a))-.5;
    float t=1.-smoothstep(.23,1.03,dd);
    float grout=max(joint(a.x,brick?.024:.011),joint(a.y,brick?.048:.02));
-   c*=1.+t*speckle*(brick?.22:.071);
+   c*=1.+t*speckle*(brick?.22:.071)*(1.-top*step(.01,hall));
    if(k==68.){
      float weathered=hash(floor(a*vec2(.194,.126)))-.5;
      float pore=hash(floor(face*32.))-.5;
@@ -657,10 +669,12 @@ void main(){
    }else if(k==12.&&v<-.1&&top>.8){
      // A negative value is the number of paving tiles per unit. Work on the
      // stone surface itself, with the joints fading below one screen pixel.
-     vec2 grid=wp.xz*(-v)+vec2(.5,.154);
-     float fw=max(fwidth(grid.x),fwidth(grid.y));
-     float mortar=max(joint(grid.x,.018),joint(grid.y,.018));
-     c*=1.+(1.-smoothstep(.16,.92,fw))*((hash(floor(grid))-.5)*.089-.195*mortar);
+     bool room=hall>.01&&v>-10.;
+     vec2 grid=room?st*max(.94,-v)+.5:wp.xz*(-v)+vec2(.5,.154);
+     float fw=max(fwidth(grid.x),fwidth(grid.y)),seam=room?.011:.018;
+     float mortar=max(joint(grid.x,seam),joint(grid.y,seam));
+     float tone=hash(floor(grid))-.5;
+     c*=1.+(1.-smoothstep(.16,.92,fw))*(room?.054*tone-.123*mortar:.089*tone-.195*mortar);
    }
    if(k==46.&&top<.5){
     // Two terracotta courses set into the grey brick of the Law School.

@@ -197,6 +197,8 @@ const jwRoomsLit=[
  [918,642,71.824,-4.53,4.53,-85.5,-46.67,.39,15.71],
  [918,642,71.824,-20.54,-4.5,-71.121,-59.18,.39,4.71],
  [918,642,71.824,4.43,28.91,-72.81,-55.69,.38,15.66],
+ // The stairs and the two reading galleries extend past the atrium glazing.
+ [918,642,71.824,5.317,28.222,-76.897,-72.77,.68,8.209],
  [918,642,-57.892,-8.54,8.54,-62.308,-44.081,3.36,16.683],
  [793.194,662.402,21.099,10.621,36.564,-8.04,7.981,1.45,20.46],
  [793.194,662.402,21.099,36.471,43.51,-11.54,-3.44,1.7,5.45],
@@ -210,6 +212,7 @@ const jwRoomsLit=[
  [1142.45,358.41,-7,-17.45,-14.51,-9.26,-1.47,.14,3.15],
  [886.992,351.611,-49,-17.32,17.32,-13.454,13.454,.23,12.98],
  [362.246,880.195,209.366,-2.63,2.63,-3.36,.312,.26,3.133],
+ [362.246,880.195,209.366,-2.916,2.916,.11,2.369,.314,3.718],
  [412.765,954.84,-24.402,-4.527,4.527,-8.91,.171,.19,4.101],
  [911.8674,305.6247,-49,-10.83,10.59,-9.794,.398,.039,3.073],
  [715.015,897.617,-1.524,-20.38,-7.65,-40.2,-14.58,3.865,7.83],
@@ -244,8 +247,18 @@ function jwInterior(x,z,y){
  }
  return false
 }
-function jwBounce(x,z,y,w,d,h,k){
+function jwBounce(x,z,y,w,d,h,k,v,c,s){
  if(k===1||k===2||k===5||k===7||k===13||k===49||k===24||y>21)return 0
- if(!jwInterior(x,z,y))return 0
+ // A thick podium can start more than a metre below the lobby. Classify
+ // a tiled slab at the walking surface, leaving outdoor aprons exposed.
+ if(k===12&&v<-.1&&v>-10)y+=h*.5
+ if(!jwInterior(x,z,y)){
+  // Deep masonry blocks can front a room on one side and the street on
+  // the other. A negative value encodes just the four lit local faces.
+  if(k!==12||h<1.58||max(w,d)<1.12)return 0
+  const u=w*.5+.038,t=d*.5+.038
+  return -((jwInterior(x+c*u,z-s*u,y)?1:0)|(jwInterior(x-c*u,z+s*u,y)?2:0)|
+           (jwInterior(x+s*t,z+c*t,y)?4:0)|(jwInterior(x-s*t,z-c*t,y)?8:0))
+ }
  return h>6||w*d>95?.58:.93
 }

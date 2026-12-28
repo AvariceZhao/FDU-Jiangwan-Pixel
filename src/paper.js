@@ -38,7 +38,7 @@ function blocksMesh(arr,material=mainMat,offsets=null){
   mesh.setMatrixAt(j,mat4)
   tone[j*4]=(col>>16)/255;tone[j*4+1]=(col>>8&255)/255;tone[j*4+2]=(col&255)/255;tone[j*4+3]=solar?31:tube?75:brace?cornice:kind
   code[j*3]=arr[i+10];code[j*3+1]=brace||tilt?0:arr[i+8]
-  code[j*3+2]=jwBounce(arr[i],arr[i+1],arr[i+2],w,d,arr[i+5],kind)
+  code[j*3+2]=jwBounce(arr[i],arr[i+1],arr[i+2],w,d,arr[i+5],kind,arr[i+8],co,si)
  }
  geo.setAttribute('tone',new T.InstancedBufferAttribute(tone,4))
  geo.setAttribute('code',new T.InstancedBufferAttribute(code,3))

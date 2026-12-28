@@ -53,12 +53,30 @@ run(async p=>{
   if(!tips)throw Error('Missing hanging willow tips')
   // Every redwood has a stack of seven seasonal sprays on the same axis.
   // At campus scale all four trunk sections must remain, even in winter.
+  // The upper face is what a walker sees. Check the actual slabs beneath
+  // room entrances, including raised lobbies and two open-air courtyards.
+  const floors=[]
+  for(const [site,indices] of Object.entries({library:[0,1,2,3],teachA:[0,1,2,3],zhihua:[0,3,5],village:[1,2],cross2:[0,3],cross1:[0]})){
+   for(const index of indices){
+    const [name,x,z,y]=j.rooms[site][index]
+    floors.push({site,name,x,z,y,indoor:site!=='cross1'&&!(site==='zhihua'&&index===5)})
+   }
+  }
   const spires=new Map(),leaders=new Map()
   for(const m of batches){
    if(!m.instanceMatrix||!m.geometry.attributes.tone)continue
    const a=m.instanceMatrix.array,{tone,code}=m.geometry.attributes
    for(let i=0;i<m.instanceMatrix.count;i++){
     const k=tone.getW(i)
+    if(k===12&&code.getY(i)<-.1){
+     const t=i*16,y=a[t+13]+.5*a[t+5]
+     for(const f of floors){
+      if(Math.abs(f.y-y)>.02)continue
+      const dx=f.x-a[t+12],dz=f.z-a[t+14]
+      const on=axis=>2*Math.abs(dx*a[axis]+dz*a[axis+2])<=a[axis]**2+a[axis+2]**2
+      if(on(t)&&on(t+8)&&(!f.hit||y>f.hit.y))f.hit={y,lit:code.getZ(i)>0}
+     }
+    }
     const table=k===65&&code.getY(i)>.775&&code.getY(i)<.84?spires:
      k===87&&m.userData.level===0&&!m.userData.deciduous?leaders:null
     if(!table)continue
@@ -66,6 +84,7 @@ run(async p=>{
     table.set(axis,(table.get(axis)||0)+1)
    }
   }
+  for(const f of floors)if(f.hit?.lit!==f.indoor)throw Error('Floor weather mismatch at '+f.site+' '+f.name)
   const trees=[...spires].filter(([,n])=>n===7)
   if(trees.length<53||trees.some(([axis])=>leaders.get(axis)!==4))throw Error('Disconnected redwood canopy')
   const report=[]
