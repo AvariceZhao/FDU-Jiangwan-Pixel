@@ -707,11 +707,13 @@ function jiangwanMonuments(){
   const landing=start-12*run
   B(-11.734,landing-rest/2,f+12*riser-.299,1.756,rest,.299,0xd5c4a8,tile,-.991)
   for(const t of pair){
-   const x=-11.739+t*.816
+   // The aisle side needs a post on every tread. The opposite side
+   // runs against a solid wall and keeps its wider spacing.
+   const x=-11.739+t*.816,spacing=t>0?1:2
    for(const i of [0,1]){
     const z=start-(12*run+rest)*i,y=f+12*riser*i
     for(const level of [.491,1.022])overheadBar(x,z,y+level,x,z-12*run,y+12*riser+level,.072,bronze)
-    for(let j=0;j<=6;j++)B(x,z-2*run*j,y+2*j*riser-.021,.062,.072,1.074,metal)
+    for(let j=0;j<=12;j+=spacing)B(x,z-run*j,y+j*riser-.021,.062,.072,1.074,metal)
    }
    B(x,landing-rest/2,f+12*riser+.977,.069,rest,.092,bronze)
   }
@@ -720,16 +722,24 @@ function jiangwanMonuments(){
   for(const h of [f,second]){
    for(const k of [-1,1]){
     const z=k*7.724
-    for(const u of [-1.522,1.522])bookcase(-12.49,z+u,h,2.926,-90)
+    for(const u of [-1.522,1.522]){
+     // Keep the far end fixed. Leave room to turn at the foot of the
+     // stairs and keep the upper shelf clear of the railing.
+     const cut=k>0&&u<0?(h===f?1.33:.384):0
+     bookcase(-12.49,z+u+cut/2,h,2.926-cut,-90)
+    }
     bookcase(-9.443,k*11.128,h,2.74,k>0?180:0)
     desk(-9.346,z,h,1.323,.918)
     chair(-9.346,z+.734,h,3,0x528277)
     chair(-9.346,z-.734,h,177,0x528277)
    }
    for(let j=-3;j<=3;j++)B(-9.364,j*3.172,h+3.146,.232,1.926,.068,0xffeac2,4)
-   turn(-12.594,h===f?4.004:-2.796,-90,()=>{
-    B(0,0,h+1.571,1.414,.132,.491,0x375850)
-    lettering(0,.093,h+1.826,h===f?'2F 阅览':'1F 大厅',1.291,.281,creamEdge)
+   turn(-12.594,h===f?4.443:-2.796,-90,()=>{
+    // Keep the reading room sign above the rising handrail.
+    const sign=h+(h===f?2.075:1.826)
+    B(0,0,sign-.255,1.414,.132,.491,0x375850)
+    for(const side of pair)B(0,.068,sign-.009+side*.218,1.376,.014,.018,0xcab282)
+    lettering(0,.093,sign,h===f?'2F 阅览':'1F 大厅',1.291,.281,creamEdge)
    })
   }
   for(const z of [-9.096,-4.511,0,4.511,9.096]){

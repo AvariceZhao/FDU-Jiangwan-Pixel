@@ -228,10 +228,14 @@ function takePicture(){
   let tag=walkState?.shot?viewsJW[walkState.shot][0]:by[walkState?.here||focusId]?.short||'江湾全景'
   let name=tag+'_'+SS[season]+weather()+'_'+hhmm(minutes).replace(':','')+'.png'
   c.toBlob(b=>{
+   const {width,height}=c
+   c.width=0
    if(!b)return notice('保存失败，可按 H 后使用系统截图')
    const u=URL.createObjectURL(b),a=document.createElement('a')
-   a.href=u;a.download='复旦江湾_'+name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),32000)
-   notice('已保存 '+c.width+' × '+c.height+' 像素的照片')
+   a.href=u;a.download='复旦江湾_'+name;document.body.append(a);a.click();a.remove()
+   // Keep the download URL alive without retaining the full photo canvas.
+   setTimeout(URL.revokeObjectURL.bind(URL,u),32000)
+   notice('已保存 '+width+' × '+height+' 像素的照片')
   },'image/png')
  }catch{notice('保存失败，可按 H 后使用系统截图')}
  finally{

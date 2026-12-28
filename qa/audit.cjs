@@ -66,6 +66,29 @@ async function examine(page){
     }
    }
   }
+  // From the library bridge through the lobby and reading room to the 2F gallery.
+  {
+   const library=(u,v)=>j.jwWorld(918,642,71.824,u,v)
+   const south=(u,v)=>library(16.77-v,u-64.158)
+   interiorWalk('Library doors',library,[[0,-37],[0,-87.11]],.182,.634)
+   for(const d of [-.48,0,.48]){
+    interiorWalk('Library stairs '+d,south,[
+     [27.158,16.77],[11.371502,16.569958],[-1.026548,16.77],[-1.026548,22.889895],
+     [-1.026548,16.77],[-.271773,10.560116],[-1.056,9.8],[-1.056,4.568],
+     [-9.6,4.568],[-9.6,5.4],[-11.731+d,5.4],[-11.731+d,-4.08],
+     [-9.461,-4.08],[-9.461,4.56],[-7.925116,4.560386]
+    ],.182,4.903)
+   }
+   // The low end of the stair must not allow a shortcut through the handrail.
+   const [x,z]=south(-11.731,4.671),[a,b]=south(-10.731,4.671)
+   for(const step of [.118,.438]){
+    const o={x,z,y:1.013125}
+    for(let k=0;k<Math.ceil(1.65/step);k++){
+     j.walkDistance(o,step*(a-x),step*(b-z))
+     if((o.x-x)*(a-x)+(o.z-z)*(b-z)>.8)throw Error('Library stair rail crossed')
+    }
+   }
+  }
   // Sample the entire painted crossing, including both ends of each stripe.
   const crossings=[[1131.15,775.76,-45.14],[1343.32,493.48,-68.01],[1013.53,180.74,28.32],
    [585.18,694.14,-62.83],[461.53,920.41,-60.55],[355.68,946.89,27.58]]
