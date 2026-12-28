@@ -53,7 +53,11 @@ function jwResizeCrowns(){
    // grow upwards from the tip of each twig.
    const spire=kind===65&&v>.775&&v<.84
    const vertical=spire?.796+.204*q:q
-   m[j]*=q;m[j+2]*=q;m[j+8]*=q;m[j+10]*=q
+   // At medium distance the thin redwood boughs are culled. Keep the
+   // lateral sprays touching the central one. The centres are .639 w
+   // apart and their smaller half widths add up to 1.097 w in summer.
+   const radius=spire||kind===38&&v>=2&&v<3?max(.594,q):q
+   m[j]*=radius;m[j+2]*=radius;m[j+8]*=radius;m[j+10]*=radius
    m[j+5]=h*vertical
    const anchor=kind===65&&v>.57&&v<.77?-.32:0
    m[j+13]+=anchor*h*(1-vertical)

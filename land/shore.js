@@ -237,10 +237,11 @@ function jiangwanShore(){
   jwFallSite(a,b,r,seedTone)
   busy.push([a,b,.876*r]);treeCount++
   cover(x,z,r*1.254,r*1.319,0,.26)
-  B(x,z,.005,trunk,trunk,h*.338,bark)
-  B(x,z,h*.318,trunk*.736,trunk*.747,h*.27,bark)
-  B(x,z,h*.545,trunk*.55,trunk*.521,h*.246,tint(bark,.91))
-  B(x,z,h*.755,trunk*.33,trunk*.31,h*.202,bark)
+  // Keep the tapered leader behind its sprays at every map scale.
+  B(x,z,.005,trunk,trunk,h*.338,bark,87)
+  B(x,z,h*.318,trunk*.736,trunk*.747,h*.27,bark,87)
+  B(x,z,h*.545,trunk*.55,trunk*.521,h*.246,tint(bark,.91),87)
+  B(x,z,h*.755,trunk*.33,trunk*.31,h*.202,bark,87)
   overheadBar(x,z,h*.945,x+.038*r,z-.022*r,h*1.015,.042,bark)
   B(x,z,.008,trunk*1.43,trunk*1.48,.445,tint(bark,.916))
   for(let i=0;i<6;i++){
@@ -257,13 +258,16 @@ function jiangwanShore(){
     const scale=.84-.28*t
     overheadBar(x,z,y0,ex,ez,y1,(.044+.028*(1-t))*scale,bark)
     const bend=side*.187*q
-    overheadBar(ex,ez,y1,x+(dx-bend*dz)*l,z+(dz+bend*dx)*l,y1+.4*d,.045*scale,bark)
+    const tx=x+(dx-bend*dz)*l,tz=z+(dz+bend*dx)*l,ty=y1+.4*d
+    overheadBar(ex,ez,y1,tx,tz,ty,.045*scale,bark)
     overheadBar(x+.427*l*dx,z+.427*l*dz,lerp(y0,y1,.63),x+l*(.711*dx+.224*dz),z+l*(.711*dz-.224*dx),y1+(.58-.122*q)*d,.052*scale,bark)
     overheadBar(x+.509*dx*l,z+.509*dz*l,lerp(y0,y1,.75),x+.522*dx*l-.366*dz,z+.522*dz*l+.366*dx,y1+.182*d,.038*scale,bark)
     overheadBar(ex,ez,y1,x+l*(.802*dx-.174*dz),z+l*(.802*dz+.174*dx),y1+.487*d,.032*scale,tint(bark,1.157))
     if(i<4){
-     overheadBar(x+.174*dx,z+.174*dz,y0+.052*d,x+.367*dx,z+.367*dz,y1+.357*d,.03,bark)
-     overheadBar(x+dx*l*.875,z+dz*l*.875,y1+.191*d,x+dx*l*1.07,z+dz*l*1.07,y1+.161*d,.03,bark)
+     // Anchor both small shoots on the actual sloping limbs. The outer
+     // limb also bends sideways, most visible when the foliage falls.
+     overheadBar(lerp(x,ex,.256),lerp(z,ez,.256),lerp(y0,y1,.256),x+.367*dx,z+.367*dz,y1+.357*d,.03,bark)
+     overheadBar(lerp(ex,tx,.48),lerp(ez,tz,.48),lerp(y1,ty,.48),x+dx*l*1.07,z+dz*l*1.07,y1+.161*d,.03,bark)
     }
     const c=one([0x3d7e49,0x418c50,0x599d4f,0x5c9f57,0x4f925c])
     B(x+dx*.639,z+dz*.639,y+.13*d,w*.756,w*.782,d*.679,tint(c,.868+.195*t),jwLeafTips,2.682+.263*rnd())

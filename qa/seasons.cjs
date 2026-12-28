@@ -51,6 +51,23 @@ run(async p=>{
   }
   const tips=leaves.reduce((n,m)=>n+(m.userData.twigY?.filter(Boolean).length||0),0)
   if(!tips)throw Error('Missing hanging willow tips')
+  // Every redwood has a stack of seven seasonal sprays on the same axis.
+  // At campus scale all four trunk sections must remain, even in winter.
+  const spires=new Map(),leaders=new Map()
+  for(const m of batches){
+   if(!m.instanceMatrix||!m.geometry.attributes.tone)continue
+   const a=m.instanceMatrix.array,{tone,code}=m.geometry.attributes
+   for(let i=0;i<m.instanceMatrix.count;i++){
+    const k=tone.getW(i)
+    const table=k===65&&code.getY(i)>.775&&code.getY(i)<.84?spires:
+     k===87&&m.userData.level===0&&!m.userData.deciduous?leaders:null
+    if(!table)continue
+    const axis=a[16*i+12]+','+a[16*i+14]
+    table.set(axis,(table.get(axis)||0)+1)
+   }
+  }
+  const trees=[...spires].filter(([,n])=>n===7)
+  if(trees.length<53||trees.some(([axis])=>leaders.get(axis)!==4))throw Error('Disconnected redwood canopy')
   const report=[]
   for(const season of [1,0,2,3,0,3,1]){
    j.sky(season,761,0)
