@@ -29,13 +29,13 @@ function buildWalkWorld(arr){
   let x=arr[i],z=arr[i+1],y=arr[i+2],w=arr[i+3],d=arr[i+4],h=arr[i+5],kind=arr[i+7],a=arr[i+9],n=arr[i+10]
   let alpha=kind===35||kind===45||kind===52||kind===53||kind===57||kind===61||kind===62||kind===67||kind>=37&&kind<=39||kind===16||kind===17
   let longest=max(w,d,h),mid=w+d+h-longest-min(w,d,h),area=mid*longest
-  let level=alpha?3:area<.37&&mid<.45?2:area<2.5&&mid<1.27?1:0
+  let level=kind===87?0:alpha?3:area<.37&&mid<.45?2:area<2.5&&mid<1.27?1:0
   // Winter trees lose their canopy in the shadow and reflection passes too.
   const drops=kind===65||kind===59||(kind===1||kind===56)&&arr[i+8]>=.24||kind===jwLeafTips
   let key=(floor(x/124)+128*floor(z/124))*8+(drops?4:0)+level,bucket=tiles.get(key)
   if(!bucket){bucket=[];tiles.set(key,bucket)}
-  for(let j=0;j<11;j++)bucket.push(arr[i+j])
-  if(kind===jwLeafTips)bucket[bucket.length-4]=38
+  // Tile only offsets. The source records stay intact until upload.
+  bucket.push(i)
   kinds.add(kind)
   let bike=current.rideBounds?.get(i)
   if(bike){obstacle(bike.o);rideEnd=bike.end}
@@ -46,19 +46,18 @@ function buildWalkWorld(arr){
  current.kinds=[...kinds].sort((a,b)=>a-b)
  // Dense details occur in pockets (atriums, parked cycles).
  // Refine only those tiles, leaving the already compact campus draw list alone.
- function put(key,arr,span=124){
+ function put(key,arr,span=124,offsets=null){
   const level=key&3
-  if(span>=31&&level>=2&&arr.length>11*2688){
-   let side=span*.5,bins=[[],[],[],[]]
-   for(let i=0;i<arr.length;i+=11){
+  if(span>=31&&level>=2&&offsets&&offsets.length>2688){
+   const side=span*.5,bins=[[],[],[],[]]
+   for(const i of offsets){
     const k=(floor(arr[i]/side)&1)+2*(floor(arr[i+1]/side)&1)
-    let bin=bins[k]
-    for(let j=i;j<i+11;j++)bin.push(arr[j])
+    bins[k].push(i)
    }
-   for(let list of bins)if(list.length)put(key,list,side)
+   for(const list of bins)if(list.length)put(key,arr,side,list)
    return
   }
-  const m=blocksMesh(arr)
+  const m=blocksMesh(arr,mainMat,offsets)
   m.geometry.setIndex(jwPairIndex)
   m.geometry.setAttribute('pairedFace',jwPairFlag)
   m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false
@@ -82,7 +81,7 @@ function buildWalkWorld(arr){
   world.add(m);batches.push(m)
   return m
  }
- for(let [key,bucket] of tiles)put(key,bucket)
+ for(let [key,bucket] of tiles)put(key,arr,124,bucket)
  jwGroveMeshes(put)
 }
 // Do this *after* the reflection. A dry bank behind us can still be seen in
@@ -213,9 +212,22 @@ const jwRoomsLit=[
  const w=(r-l)*.5,d=(f-b)*.5
  return {x:x+u*c-v*s,z:z+u*s+v*c,w,d,lo,hi,c,s:-s,bound:w+d+.04}
 })
+// Most instances lie well outside any atrium. Index the same conservative
+// bounds once, retaining the exact rotated test on candidate rooms.
+const jwRoomTiles=new Map()
+for(const b of jwRoomsLit){
+ for(let i=floor((b.x-b.bound)/48);i<=floor((b.x+b.bound)/48);i++)
+  for(let j=floor((b.z-b.bound)/48);j<=floor((b.z+b.bound)/48);j++){
+   const key=i+j*4096
+   if(!jwRoomTiles.has(key))jwRoomTiles.set(key,[])
+   jwRoomTiles.get(key).push(b)
+  }
+}
 function jwInterior(x,z,y){
- for(let i=0;i<jwRoomsLit.length;i++){
-  const b=jwRoomsLit[i]
+ const nearby=jwRoomTiles.get(floor(x/48)+floor(z/48)*4096)
+ if(!nearby)return false
+ for(let i=0;i<nearby.length;i++){
+  const b=nearby[i]
   if(abs(x-b.x)>b.bound||abs(z-b.z)>b.bound||y<b.lo||y>b.hi)continue
   if(inTile(b,x,z,.02))return true
  }

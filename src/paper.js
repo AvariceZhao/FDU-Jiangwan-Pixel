@@ -20,23 +20,25 @@ function overheadBar(x,z,y,u,v,h,gauge,col,material=overheadSteel){
  const run=hypot(u-x,v-z),rise=h-y
  B((x+u)/2,(z+v)/2,(y+h-gauge)/2,hypot(run,rise)+gauge*.5,gauge,gauge,col,material,atan2(rise,run),atan2(z-v,u-x))
 }
-function blocksMesh(arr,material=mainMat){
- let count=arr.length/11;if(!count)return
+function blocksMesh(arr,material=mainMat,offsets=null){
+ let count=offsets?offsets.length:arr.length/11;if(!count)return
  let geo=new T.BoxGeometry(),tone=new Float32Array(count*4),code=new Float32Array(count*3)
  let mesh=new T.InstancedMesh(geo,material,count)
- for(let j=0,i=0;j<count;j++,i+=11){
+ for(let j=0;j<count;j++){
+  const i=offsets?offsets[j]:j*11
   let an=arr[i+9],co=cos(an),si=sin(an),w=arr[i+3],d=arr[i+4],col=arr[i+6]
-  const solar=arr[i+7]===solarCollector,tube=arr[i+7]===jwTube,brace=tube||solar||arr[i+7]===overheadSteel
+  const kind=offsets&&arr[i+7]===jwLeafTips?38:arr[i+7]
+  const solar=kind===solarCollector,tube=kind===jwTube,brace=tube||solar||kind===overheadSteel
   // Negative flower variants give the pitch of a petal or leaf in radians.
-  const tilt=arr[i+7]===78||arr[i+8]<0&&(arr[i+7]===38||arr[i+7]===39||arr[i+7]===70)
+  const tilt=kind===78||arr[i+8]<0&&(kind===38||kind===39||kind===70)
   if(brace||tilt){
    const a=cos(arr[i+8]),b=sin(arr[i+8]),h=arr[i+5]
    mat4.set(w*co*a,-h*co*b,d*si,arr[i], w*b,h*a,0,arr[i+2], -w*si*a,h*si*b,d*co,arr[i+1], 0,0,0,1)
   }else mat4.set(w*co,0,d*si,arr[i], 0,arr[i+5],0,arr[i+2], -w*si,0,d*co,arr[i+1], 0,0,0,1)
   mesh.setMatrixAt(j,mat4)
-  tone[j*4]=(col>>16)/255;tone[j*4+1]=(col>>8&255)/255;tone[j*4+2]=(col&255)/255;tone[j*4+3]=solar?31:tube?75:brace?cornice:arr[i+7]
+  tone[j*4]=(col>>16)/255;tone[j*4+1]=(col>>8&255)/255;tone[j*4+2]=(col&255)/255;tone[j*4+3]=solar?31:tube?75:brace?cornice:kind
   code[j*3]=arr[i+10];code[j*3+1]=brace||tilt?0:arr[i+8]
-  code[j*3+2]=jwBounce(arr[i],arr[i+1],arr[i+2],w,d,arr[i+5],arr[i+7])
+  code[j*3+2]=jwBounce(arr[i],arr[i+1],arr[i+2],w,d,arr[i+5],kind)
  }
  geo.setAttribute('tone',new T.InstancedBufferAttribute(tone,4))
  geo.setAttribute('code',new T.InstancedBufferAttribute(code,3))
@@ -132,11 +134,18 @@ function cover(x,z,w,d,a=0,m=1.15){
 }
 function soft(x,z,w,d,a=0,m=1.15){let [u,v]=dot(x,z);shadows.push([u,v,w,d,a+A,m])}
 function cast(){
+ // Draw all three shadow layers in the same order. Only their opacity
+ // changes, so a new CSS rgba string isn't needed for each impression.
  pen.save()
+ pen.fillStyle='#372e30'
  for(let [x,z,w,d,a,m] of shadows){
-  let r=min(w,d),s=clamp(r/5,.72,4)
+  const r=min(w,d),s=clamp(r/5,.72,4)
   for(let i=3;i>0;i--){
-   let t=s*i*.72;rect(x+t*.19,z-t*.13,w+t,d+t,'rgba(55,46,48,'+(.108*m*(1.52-i*.23))+')',a,min(r/2,t))
+   const t=s*i*.72,u=w+t,v=d+t
+   pen.save();pen.translate(x+t*.19,z-t*.13);if(a)pen.rotate(-a)
+   pen.globalAlpha=.108*m*(1.52-i*.23)
+   pen.beginPath();pen.roundRect(-u/2,-v/2,u,v,min(r/2,t));pen.fill()
+   pen.restore()
   }
  }
  pen.restore()

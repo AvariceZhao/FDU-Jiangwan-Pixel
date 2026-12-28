@@ -22,7 +22,19 @@ function tree(x,z,h=12,t=-1,o={}){
  }else{
   // Keep the layout RNG in step with the original nine/thirteen crown draws.
   for(let i=0;i<(h>11?13:9);i++)ran()
-  ;(current.groveTrees??=[]).push([u,v,Y+lift,h,r,s,a,c,Y])
+  const entry=[u,v,Y+lift,h,r,s,a,c,Y]
+  // Cross II west court. Clearance is measured to the outside edge of the
+  // window sill on each splayed wing and the cornice on the return wall.
+  if(X===WCT[0]&&Z===WCT[1]){
+   if(abs(z)>9){
+    const side=z<0?1:-1
+    entry[10]=[side*bb,side*aa,11.348-abs(z)]
+   }else if(x> -3){
+    const nx=-cos(7*rad),nz=sin(7*rad)
+    entry[10]=[nx,nz,(u-X)*nx+(v-Z)*nz-.456]
+   }
+  }
+  ;(current.groveTrees??=[]).push(entry)
   if(c>=.24)jwFallSite(u,v,r,c)
   if(part&&spots[part-1])spots[part-1].peak=max(spots[part-1].peak,Y+lift+h)
  }
@@ -81,4 +93,3 @@ function lampRow(x,z,u,v,d=32){
  let n=max(1,floor(hypot(u-x,v-z)/d))
  for(let i=0;i<=n;i++)lamp(lerp(x,u,i/n),lerp(z,v,i/n))
 }
-
