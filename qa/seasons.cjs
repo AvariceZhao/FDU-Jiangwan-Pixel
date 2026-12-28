@@ -13,6 +13,42 @@ run(async p=>{
   const outside=m=>m.userData.grove&&m.geometry.attributes.code.getX(0)<0
   const townWood=stems.filter(outside),townLeaves=leaves.filter(outside)
   if(!townWood.length||!townLeaves.length)throw Error('Missing seasonal trees outside the campus')
+  // Read the unlit ground atlas once. Canopies, winter snow and ripples
+  // otherwise obscure roads, trees planted in the lake and broken paths.
+  const {cx,cz,texSize}=j.current,land=j.uni.tLand.value.image,scale=land.width/texSize
+  const u=x=>Math.floor((x-cx+texSize/2)*scale),v=z=>Math.floor((z-cz+texSize/2)*scale)
+  const left=u(1220),top=v(690),stride=u(1548)-left
+  const pixels=land.getContext('2d').getImageData(left,top,stride,v(974)-top).data
+  const surface=(x,z)=>{
+   const i=4*(u(x)-left+stride*(v(z)-top)),r=pixels[i],g=pixels[i+1],b=pixels[i+2]
+   if(b>r*1.28&&b>g*.93&&g>r*1.28&&Math.abs(b-g)<32)return 'water'
+   return g>r*1.075&&g>b*1.1?'grass':'paving'
+  }
+  const park={trunks:0,walk:0}
+  for(const m of townWood){
+   const mat=m.instanceMatrix.array,tone=m.geometry.attributes.tone
+   for(let i=0;i<mat.length/16;i++){
+    if(tone.getW(i)!==87)continue
+    const x=mat[i*16+12],z=mat[i*16+14]
+    if(x<1221||x>1547||z<691||z>973)continue
+    if(surface(x,z)!=='grass')throw Error('Obstructed park tree at '+[x,z])
+    park.trunks++
+   }
+  }
+  for(const [x,z,kind] of [[1386,820,'grass'],[1367,814,'water'],[1415,820,'water'],[1386,862,'water'],[1324,855,'grass']]){
+   if(surface(x,z)!==kind)throw Error('Incorrect island outline at '+[x,z])
+  }
+  const walk=[[1236,924],[1244,916],[1254,908],[1263,905],[1274,906],[1290,911],[1304,910],[1318,902],[1329,893],[1340,889]]
+  for(let a=116;a>=2;a-=3)walk.push([1376+61.4*Math.cos(a*Math.PI/180),835+61.4*Math.sin(a*Math.PI/180)])
+  walk.push([1443,833],[1455,829],[1477,826],[1497,828],[1503,837],[1505,851],[1518,854],[1523,857])
+  for(let i=1;i<walk.length;i++){
+   const [x,z]=walk[i-1],[dx,dz]=[walk[i][0]-x,walk[i][1]-z],n=Math.ceil(Math.hypot(dx,dz)*2)
+   for(let k=0;k<=n;k++){
+    const a=x+k*dx/n,b=z+k*dz/n
+    if(surface(a,b)!=='paving')throw Error('Broken park path at '+[a,b])
+    park.walk++
+   }
+  }
   const tips=leaves.reduce((n,m)=>n+(m.userData.twigY?.filter(Boolean).length||0),0)
   if(!tips)throw Error('Missing hanging willow tips')
   const report=[]
@@ -70,7 +106,7 @@ run(async p=>{
    }
    seams.push(Math.round(diffs.sort((a,b)=>a-b)[diffs.length>>1]))
   }
-  return {report,treeSeasons,tips,seams,underTrees:avenue.filter(v=>v>50).length,open:density(1166.8,423.6),gl:j.renderer.getContext().getError()}
+  return {report,treeSeasons,tips,seams,park,underTrees:avenue.filter(v=>v>50).length,open:density(1166.8,423.6),gl:j.renderer.getContext().getError()}
  })
  const {report:r,treeSeasons:t}=result
  console.log(result)
@@ -79,6 +115,7 @@ run(async p=>{
  assert(r[1][3]>0&&r[1][3]<r[2][3]&&r[2][3]<r[0][3]&&r[0][3]===1)
  assert.deepEqual(r[0],r[6])
  assert.deepEqual(r[1],r[4])
+ assert(result.park.trunks>150&&result.park.walk>600)
  assert(result.seams.every(d=>d<22))
  assert(result.underTrees>0&&result.open===0&&result.gl===0)
 },{width:1180,height:706}).catch(err=>{console.error(err);process.exitCode=1})
