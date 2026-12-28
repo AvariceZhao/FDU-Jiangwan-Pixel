@@ -185,6 +185,7 @@ function beginRoute(){
 }
 function toggleUI(){
  hiddenUI=!hiddenUI;$('ui').hidden=hiddenUI;$('unhide').hidden=!hiddenUI;$('labels').hidden=hiddenUI
+ if(trailMesh)trailMesh.visible=!hiddenUI
  if(!hiddenUI){measureLabels();miniLast=0}
  dirty=true
 }
@@ -221,7 +222,7 @@ function takePicture(){
  }catch{notice('保存失败，可按 H 后使用系统截图')}
  finally{
   if(big)resizeGPU()
-  if(trailMesh)trailMesh.visible=true
+  if(trailMesh)trailMesh.visible=!hiddenUI
   uni.pickID.value=picked;uni.activeID.value=selected;dirty=true
  }
 }

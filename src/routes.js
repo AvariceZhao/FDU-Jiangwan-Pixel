@@ -229,17 +229,26 @@ function startJourney(from,to,display=true){
  }
  dirty=true;return true
 }
+// The map overlay is not repainted by the walk loop. Erase it once
+// when handing navigation over to the 3D arrows, even during a flight.
+let mapPathDrawn=false
+function eraseMapPath(){
+ if(!mapPathDrawn)return
+ pathCtx.clearRect(0,0,W+1,D+1)
+ mapPathDrawn=false
+}
 function clearRoute(){
  if(trailMesh){
   world.remove(trailMesh);trailMesh.geometry.dispose();trailMesh.material.dispose();trailMesh.dispose()
   trailMesh=null
  }
  if(walkState)walkState.follow=null
- journey=null;pathCtx.clearRect(0,0,W,D)
+ journey=null;eraseMapPath()
  $('routeBadge').hidden=true;$('pathPrompt').hidden=true
  dirty=true
 }
 function showTrail(){
+ eraseMapPath()
  if(!journey||trailMesh)return
  let tiles=[]
  jwPathSample(journey.points,2.75,(x,z,dx,dz)=>{
@@ -251,12 +260,13 @@ function showTrail(){
  for(let i=0;i<tiles.length;i++){
   let [x,y,z,a]=tiles[i];trailMesh.setMatrixAt(i,mat4.makeRotationY(a).setPosition(x,y,z))
  }
- trailMesh.layers.set(1);world.add(trailMesh)
+ trailMesh.visible=!hiddenUI;trailMesh.layers.set(1);world.add(trailMesh)
 }
 function drawPath(){
- let ctx=pathCtx
- ctx.clearRect(0,0,W,D)
+ eraseMapPath()
  if(!journey||walkState||hiddenUI)return
+ mapPathDrawn=true
+ const ctx=pathCtx
  let pts=journey.points.map(([x,z])=>sxy(x,z,.391))
  ctx.save()
  ctx.beginPath();ctx.lineJoin='round';ctx.lineCap='round'

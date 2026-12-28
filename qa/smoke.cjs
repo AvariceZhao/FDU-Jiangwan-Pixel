@@ -10,6 +10,11 @@ const shot=async(p,name)=>{
  await p.screenshot({type:'png',path:path.join(out,name+'.png')})
 }
 const click=(p,loc)=>p.locator(loc+':visible').first().click({timeout:4600})
+const routeInk=p=>p.locator('#paths').evaluate(c=>{
+ const rgba=c.getContext('2d').getImageData(0,0,c.width,c.height).data
+ for(let i=3;i<rgba.length;i+=4)if(rgba[i])return true
+ return false
+})
 const key=(p,k)=>p.keyboard.press(k)
 const atPage=(p,hash)=>p.waitForFunction(h=>location.hash.includes(h),hash,{timeout:4500})
 async function inspect(p){
@@ -93,10 +98,17 @@ async function desktop(p){
  await p.waitForSelector('#routeBadge:visible')
  await wait(p,570)
  await shot(p,'planned')
+ assert(await routeInk(p),'Map route missing before walking')
  assert((await p.locator('#routeBadge').innerText()).includes('二叉草坪'))
  await act(p,'startRoute')
  await p.waitForSelector('#pathPrompt:visible')
  await shot(p,'walkRoute')
+ assert(!await routeInk(p),'The map route is still painted over the walking view')
+ assert((await p.locator('#pathPrompt').innerText()).includes('二叉草坪'))
+ await key(p,'v')
+ await atPage(p,'/third')
+ assert(!await routeInk(p),'Map route visible in third person')
+ await key(p,'v')
  await key(p,'f')
  if(await p.locator('[data-act="endRoute"]:visible').count())await act(p,'endRoute')
  await key(p,'0')

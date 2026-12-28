@@ -228,7 +228,9 @@ function refreshHere(force=false){
   if(best>=0)label+=' · '+rooms[id][best][0]
   markRoom(best)
  }
- $('walkWhere').querySelector('span').textContent=label;o.here=id||o.id
+ const where=$('walkWhere').querySelector('span')
+ if(where.textContent!==label)where.textContent=label
+ o.here=id||o.id
 }
 
 function createMini(){
@@ -259,9 +261,13 @@ function miniMap(t,force=false){
  if(!o||hiddenUI||!force&&t-miniLast<68)return
  miniLast=t
  if(!miniTexture)createMini()
- const g=$('miniCanvas').getContext('2d'),s=miniTexture.width/current.texSize
  const inside=rooms[o.roomGroup]&&(o.idx>=0&&o.moved<10||o.y>.54&&o.y<16.9&&hypot(o.x-by[o.roomGroup].x,o.z-by[o.roomGroup].z)<45)
- const k=inside?9.5:1.956
+ // Panning the camera or changing route invalidates the minimap. Weather,
+ // waving foliage and idle animation do not change any of its pixels.
+ const k=inside?9.5:1.956,prev=o.mini
+ if(!force&&prev&&prev.x===o.x&&prev.z===o.z&&prev.y===o.y&&prev.yaw===o.yaw&&prev.k===k&&prev.route===journey)return
+ o.mini={x:o.x,z:o.z,y:o.y,yaw:o.yaw,k,route:journey}
+ const g=$('miniCanvas').getContext('2d')
  g.fillStyle='#aac6ce';g.fillRect(0,0,304,304)
  g.save()
  g.translate(152,152);g.scale(k,k);g.translate(-o.x,-o.z)
@@ -320,7 +326,10 @@ function updateWayfinder(){
   p.hidden=false
  }
  p.firstElementChild.style.transform='rotate('+(atan2(x-o.x,o.z-z)-o.yaw-PI/4)+'rad)'
- p.querySelector('strong').textContent=by[j.to].short+' · '+distanceStr(j.remain)
- p.querySelector('small').textContent=best>7?'向箭头方向走回步道':leg===ps.length-1?'目的地就在前方':'沿地面箭头步行'
+ const title=by[j.to].short+' · '+distanceStr(j.remain)
+ const hint=best>7?'向箭头方向走回步道':leg===ps.length-1?'目的地就在前方':'沿地面箭头步行'
+ const name=p.querySelector('strong'),detail=p.querySelector('small')
+ if(name.textContent!==title)name.textContent=title
+ if(detail.textContent!==hint)detail.textContent=hint
 }
 
