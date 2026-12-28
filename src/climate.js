@@ -5,7 +5,7 @@ let z2=n=>String(n).padStart(2,'0'),hhmm=m=>z2(floor(m/60)%24)+':'+z2(floor(m)%6
 const slot=t=>[510,720,dusk[season],1200][t],monthDay=()=>synced?realDate:DATES[season]
 function timeIndex(){
  let m=minutes
- return m<305||m>dusk[season]+38?3:m<622?0:m<dusk[season]-76?1:2
+ return skyData?.moon?3:m<622?0:m<dusk[season]-76?1:2
 }
 function systemTime(hard=false){
  let d=new Date(Date.now()+28800000),mo=d.getUTCMonth()+1
@@ -22,12 +22,23 @@ const fade=(v,a,b)=>ease(clamp((v-a)/(b-a),0,1))
 function climate(){
  let day=synced?realDay:days[season],hr=minutes/60,lat=31.32*PI/180,decl=.4093*sin((day-81)/365*TAU),ha=(hr-11.99)*PI/12
  let dx=-cos(decl)*sin(ha),dy=sin(lat)*sin(decl)+cos(lat)*cos(ha)*cos(decl),dz=sin(lat)*cos(decl)*cos(ha)-cos(lat)*sin(decl)
- let v=V(dx,max(.285,dy*1.06+.16),dz).normalize(),night=1-fade(dy,-.233,.088),tw=fade(dy,-.26,-.038)*(1-fade(dy,-.033,hr>12?.652:.465))
- if(dy<0)v.lerp(V(-.42,.72,-.34),fade(dy,.01,-.26)).normalize()
- // The shadow camera has a safe minimum elevation. Keep the visible disk
- // and its glint on the water much closer to the actual horizon at dusk.
- let bearing=night>.5?atan2(v.x,-v.z):atan2(dx,-dz)
- let altitude=night>.5?clamp(Math.asin(v.y),.28,1.06):min(1.52,.026+Math.asin(clamp((dy+sqrt(dy*dy+.0036))*.5,0,1)))
+ const dark=-.233,daylight=.088
+ let v=V(dx,max(.285,dy*1.06+.16),dz).normalize(),night=1-fade(dy,dark,daylight),tw=fade(dy,-.26,-.038)*(1-fade(dy,-.033,hr>12?.652:.465))
+ // At twilight the low disk and the elevated shadow light share an
+ // azimuth. Interpolate angles to keep the camera off the zenith at dawn.
+ const moon=night>.5
+ let bearing=atan2(dx,-dz)
+ let altitude=min(1.52,.026+Math.asin(clamp((dy+sqrt(dy*dy+.0036))*.5,0,1)))
+ if(moon){
+  const lunar=V(-.42,.72,-.34).normalize(),lift=Math.asin(lunar.y)
+  // The northwest night light turns farther to meet the rising sun.
+  // Start earlier at dawn. The fade midpoint is where night equals .5.
+  const q=fade(dy,(dark+daylight)*.5,hr<12?-.36:-.26)
+  bearing=lerp(bearing,atan2(lunar.x,-lunar.z),q)
+  altitude=lerp(altitude,lift,q)
+  const a=lerp(Math.asin(v.y),lift,q)
+  v.set(sin(bearing)*cos(a),sin(a),-cos(bearing)*cos(a))
+ }
  let disk=V(sin(bearing)*cos(altitude),sin(altitude),-cos(bearing)*cos(altitude))
  let val=fade(dy,.26,.885),am=moods[0],noon=moods[1],sunset=moods[2],nt=moods[3]
  let cloudy=skyType===0?0:[0,.81,1,.93,.976][skyType]*(.5+wxPower*.55)
@@ -53,11 +64,11 @@ function climate(){
  cloud=blendColor(cloud,skyType===2?0xbbd2e4:0xf2f5f6,cloudy)
  cloud=blendColor(cloud,0x93abcf,night)
  let f=fade(dy,.115,-.216)
- skyData={v,bearing,altitude,disk,av,dv,night,lights:f,tw,cloudy,c:skyC,cloud,dy,day,hr}
+ skyData={v,bearing,altitude,disk,av,dv,night,moon,lights:f,tw,cloudy,c:skyC,cloud,dy,day,hr}
  return skyData
 }
 function climateChange(forceShadow=true){
- tod=timeIndex();rain=skyType===2;climate()
+ rain=skyType===2;climate();tod=timeIndex()
  snowDepth=skyType===3?min(1,.65+.5*wxPower):0
  if(current)relight(forceShadow)
  dirty=true;climateDirty=true
@@ -136,14 +147,14 @@ function paintSky(t,ctx=sky.getContext('2d')){
   }
   seed=oldSeed
  }
- if((nt>.54||m.tw>.495)&&m.cloudy<.67){
-   let x=round(w*(m.hr<12&&nt<.54?.805:.163)),y=round(h*(nt>.54?.324:.468))
-   let r=round((nt>.54?25:36)*a*(tiny()?.68:1)),b=max(2,round(r/7))
-   let k=(1-m.cloudy)*(nt>.54?fade(nt,.54,.98):fade(m.tw,.495,.86))
-   glow(x,y,r*4.7,nt>.54?0xfff8d9:0xffd587,k*.35)
-   g.fillStyle=cssAlpha(nt>.54?0xfff7c5:0xffe6a2,k)
+ if((m.moon||m.tw>.495)&&m.cloudy<.67){
+   let x=round(w*(m.hr<12&&!m.moon?.805:.163)),y=round(h*(m.moon?.324:.468))
+   let r=round((m.moon?25:36)*a*(tiny()?.68:1)),b=max(2,round(r/7))
+   let k=(1-m.cloudy)*(m.moon?fade(nt,.5,.98):fade(m.tw,.495,.86)*(1-fade(nt,.4,.5)))
+   glow(x,y,r*4.7,m.moon?0xfff8d9:0xffd587,k*.35)
+   g.fillStyle=cssAlpha(m.moon?0xfff7c5:0xffe6a2,k)
    for(let j=-7;j<=7;j++){
-    let v=round(sqrt(53-j*j)),l=nt>.54?round(sqrt(max(0,40-(j+2)**2))):0
+    let v=round(sqrt(53-j*j)),l=m.moon?round(sqrt(max(0,40-(j+2)**2))):0
     let right=l?min(v,4-l):v
     if(right>-v)g.fillRect(x-v*b,y+j*b,(right+v)*b,b+.03)
    }

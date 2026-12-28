@@ -930,11 +930,12 @@ function jwBridges(){
  for(const [j,[x,z,a,w,d]] of jwSpans.entries()){
   if(j>=8){
    at(x,z,-a*jwDegree,()=>{
-    B(0,0,-.528,w,d,.683,0x838682,6)
+    // Variant -48 carries the arterial road and its paint across the river.
+    B(0,0,-.528,w,d,.683,0x838682,6,-48)
     for(let s of [-1,1]){
      const edge=s*(d/2-.224)
      B(0,s*(d/2-1.193),.155,w,2.384,.101,0xe5d4b3,6)
-     B(0,s*7.347,.156,w,.255,.015,0xffedcb,6)
+     B(0,s*7.347,.156,w,.255,.015,0xffedcb,6,-48)
      B(0,edge,-.52,w,.326,.984,0xc7b9a3)
      B(0,edge,.579,w,.132,.091,0x968474,6)
      B(0,edge,1.09,w,.194,.145,0xe8dbbc,6)
@@ -943,7 +944,7 @@ function jwBridges(){
      for(let i of [-1,0,1])B(i*w*.312,s*8.87,-1.41,1.336,1.347,.898,0x9a8f77)
     }
     let count=round(w/9.51)
-    for(let i=0;i<count;i++)B(((i+.5)/count-.5)*w,0,.159,4.87,.448,.012,0xf4c76c,6)
+    for(let i=0;i<count;i++)B(((i+.5)/count-.5)*w,0,.159,4.87,.448,.012,0xf4c76c,6,-48)
    })
    continue
   }

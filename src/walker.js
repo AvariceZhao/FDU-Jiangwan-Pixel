@@ -87,16 +87,23 @@ function walkSky(g,t){
  if(m.cloudy<.75){
   let [x,y]=projected(m.bearing,m.altitude),R=12*b
   if(x>=-R*4&&x<=W+R*4&&y<horizon){
+   const phase=fade(m.night,.42,.58)
    let grad=g.createRadialGradient(x,y,b,x,y,R*4)
-   grad.addColorStop(0,cssAlpha(0xffffdb,.89*(1-m.cloudy)));grad.addColorStop(.37,cssAlpha(m.night>.5?0xb1cfee:0xffdc82,(.18+.23*m.tw)*(1-m.cloudy)))
+   grad.addColorStop(0,cssAlpha(0xffffdb,.89*(1-m.cloudy)));grad.addColorStop(.37,cssAlpha(blendColor(0xffdc82,0xb1cfee,phase),(.18+.23*m.tw)*(1-m.cloudy)))
    grad.addColorStop(1,cssAlpha(0xffcb83,0))
    g.fillStyle=grad;g.fillRect(x-4*R,y-4*R,8*R,8*R)
-   const night=m.night>.5
-   g.fillStyle=cssAlpha(night?0xfff9d5:0xfffac9,.976)
+   // Keep the crescent bright while the rest of the pixel disk fades.
+   const color=blendColor(0xfffac9,0xfff9d5,phase)
+   const lit=cssAlpha(color,.976),dim=cssAlpha(color,.976*(1-phase))
+   g.fillStyle=lit
    for(let j=-9;j<=9;j++){
-    const k=round(sqrt(85-j*j)),cut=night?round(sqrt(max(0,70-(j+2)*(j+2)))):0
+    const k=round(sqrt(85-j*j)),cut=phase?round(sqrt(max(0,70-(j+2)*(j+2)))):0
     const right=cut?min(k,5-cut):k
     if(right>-k)g.fillRect(x-k*b,y+j*b,(k+right)*b,b+.07)
+    if(phase<1&&right<k){
+     g.fillStyle=dim;g.fillRect(x+right*b,y+j*b,(k-right)*b,b+.07)
+     g.fillStyle=lit
+    }
    }
   }
  }

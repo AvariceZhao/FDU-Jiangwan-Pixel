@@ -179,4 +179,31 @@ run(async p=>{
  assert(drops[2]>drops[1]&&drops[1]>drops[0]&&drops[0]>drops[3]&&drops[3]>0)
  assert.equal(await p.evaluate(()=>window.__jw.renderer.getContext().getError()),0)
  console.log('Full rain range after desktop resize',drops)
+ // At dawn and sunset the focus lens used to jump between two different
+ // camera heights while the button, backdrop and clock disagreed.
+ const twilight=await p.evaluate(()=>{
+  const j=window.__jw,cam=j.walkCam
+  j.see('library',false)
+  const label=()=>document.querySelector('[data-act=celestial]').textContent
+  for(const [s,up,down] of [[0,327,1113],[1,283,1157],[2,386,1054],[3,395,1045]]){
+   for(const t of [up,down]){
+    j.sky(s,t-1,0)
+    const dawn=t===up
+    if(document.body.classList.contains('night')!==dawn||!label().includes(dawn?'月亮':'太阳'))return 'before '+t
+    j.action('celestial')
+    const pos=cam.position.clone(),dir=cam.quaternion.clone()
+    j.sky(s,t,0)
+    if(pos.distanceTo(cam.position)>.5||dir.angleTo(cam.quaternion)>.018)return 'jump '+t
+    j.action('celestial')
+    if(document.body.classList.contains('night')===dawn||!label().includes(dawn?'太阳':'月亮'))return 'after '+t
+   }
+  }
+  j.sky(1,716,2,.88)
+  const sky=j.clock.join('-'),pos=cam.position.clone(),dir=cam.quaternion.clone()
+  j.action('celestial');j.action('celestial')
+  if(sky!==j.clock.join('-')||pos.distanceTo(cam.position)>.001||dir.angleTo(cam.quaternion)>.001)return 'restore'
+  return j.renderer.getContext().getError()
+ })
+ assert.equal(twilight,0)
+ console.log('All eight twilight transitions and rainy lens restoration passed')
 },{width:1390,height:856}).catch(e=>{console.error(e);process.exitCode=1})

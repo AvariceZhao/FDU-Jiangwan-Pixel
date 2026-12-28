@@ -67,7 +67,7 @@ function syncControls(){
  toggleItem('zone',zone)
  toggleItem('moment',timeIndex());toggleItem('season',season);toggleItem('wx',skyType)
  toggleItem('day',secondsPerDay)
- const night=skyData?.night>.46
+ const night=!!skyData?.moon
  document.body.classList.toggle('night',night)
  jwControlText($('timeText'),hhmm(minutes))
  jwControlIcon($('airToggle'),ico(seasonIcons[season],17)+SS[season]+'　'+hhmm(minutes)+ico(skyType?weatherIcons[skyType]:momentIcons[tod],17)+ico('down',14))

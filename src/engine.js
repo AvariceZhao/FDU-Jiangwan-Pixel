@@ -466,6 +466,16 @@ bool courtSurface(inout vec3 base){
 ${jwMaterialGL()}
 ${jwTownAirGL()}
 ${jwLitterGL()}
+void jwRainFinish(inout vec3 c,bool lawn){
+ float rem=hash(floor(wp.xz*vec2(.46,1.14)));
+ c=mix(c,mix(c,c.bgr,.227)*(.80+rem*.135),wet);
+ if(!lawn){
+   vec2 a=wp.xz*.276;
+   float phase=fract(hash(floor(a))*162.+time*1.34);
+   float r=length((fract(a)-.5)*vec2(.77,1.06));
+   if(rem>.52&&abs(r-.37*phase)<.032)c+=vec3(.26,.34,.39)*(1.-phase)*wet;
+ }
+}
 // Raised tree beds and the neighbouring meadow share the same snow pattern.
 float jwGrassSnow(inout vec3 c){
  vec2 tile=floor(wp.xz*7.);
@@ -538,16 +548,7 @@ void main(){
      }
    }
    if(quarter>1.5&&quarter<2.5&&!court&&water<.5)jwLitter(c,snowCover);
-   if(wet>0.){
-     float rem=hash(floor(wp.xz*vec2(.46,1.14)));
-     c=mix(c,mix(c,c.bgr,.227)*(.80+rem*.135),wet);
-     if(!lawn){
-       vec2 a=wp.xz*.276;
-       float phase=fract(hash(floor(a))*162.+time*1.34);
-       float r=length((fract(a)-.5)*vec2(.77,1.06));
-       if(rem>.52&&abs(r-.37*phase)<.032)c+=vec3(.26,.34,.39)*(1.-phase)*wet;
-     }
-   }
+   if(wet>0.)jwRainFinish(c,lawn);
 
  }else if(k==88.){
    // Exposed soil stays dark. Break up the crust at two scales, fading
@@ -614,7 +615,14 @@ void main(){
    c+=vec3(.058,.069,.074)*top;
  }else if(k==4.)lumin=1.;
  else if(k==5.||k==6.){
-   if(ice>0.)sn=(k==5.?(.10+top*.89):top*.885)*ice;
+   if(v==-48.&&top>.95){
+     // Only the traffic lanes and paint continue the road across the river.
+     if(ice>0.)c=mix(c,vec3(.932,.948,.954)*c.g*1.16,.36*ice);
+     if(wet>0.){
+       jwRainFinish(c,false);
+       k=20.; // Wet asphalt still receives road reflections after darkening.
+     }
+   }else if(ice>0.)sn=(k==5.?(.10+top*.89):top*.885)*ice;
  }else if(k==7.){water=1.;if(quarter>2.5)c*=vec3(1.3,1.09,1.07);}
  else if(k==37.){
    // 春藤垂花，夏秋只留叶梢。
@@ -663,7 +671,7 @@ void main(){
      c+=(blade*.097+cut*.037)*(1.-smoothstep(12.,68.,distance(wp,cameraPosition)));
     }
     if(quarter>1.5&&quarter<2.5)jwLitter(c,snowCover);
-    if(wet>0.)c=mix(c,mix(c,c.bgr,.227)*(.80+.135*hash(floor(wp.xz*vec2(.46,1.14)))),wet);
+    if(wet>0.)jwRainFinish(c,true);
    }else if(quarter>2.5)c=mix(c,vec3(1.052,.891,.625)*(.77*c.g+.184),.785);
  }
  else if(k==11.||k==12.||k==46.||k==68.){
