@@ -206,4 +206,44 @@ run(async p=>{
  })
  assert.equal(twilight,0)
  console.log('All eight twilight transitions and rainy lens restoration passed')
+
+ // Beginning a zoom half-way to another destination must not combine its
+ // final scale with the intermediate centre. Compare actual view matrices.
+ const zoomError=await p.evaluate(()=>{
+  const j=window.__jw
+  j.leaveWalk(false);j.ui(true)
+  let worst=0
+  for(const [from,to] of [['gate1','library'],['lotusPond','cross2'],['teachA','gate1']]){
+   for(const operation of ['zoomIn','zoomOut']){
+    const finish=early=>{
+     j.focusAt(from,false);j.focusAt(to,true)
+     if(!early)j.refresh()
+     j.action(operation)
+     return [...j.camera.matrixWorld.elements,...j.camera.projectionMatrix.elements]
+    }
+    const a=finish(true),b=finish(false)
+    worst=Math.max(worst,...a.map((x,i)=>Math.abs(x-b[i])))
+   }
+  }
+  j.reset();j.ui(false);j.refresh()
+  return worst
+ })
+ assert(zoomError<1e-6,'Interrupted flight lost its destination: '+zoomError)
+ const touch=await p.context().newCDPSession(p)
+ const send=(type,points)=>touch.send('Input.dispatchTouchEvent',{type,
+  touchPoints:points.map(([id,x,y])=>({id,x,y}))})
+ const one=[1,782,564],two=[2,985,564],three=[3,817,379]
+ try{
+  await send('touchStart',[one]);await send('touchStart',[one,two])
+  await send('touchStart',[one,two,three]);await send('touchEnd',[two])
+  const a=await getState(p)
+  await send('touchMove',[one,[3,818,379]])
+  await p.waitForTimeout(75)
+  const b=await getState(p)
+  const turn=Math.abs(a.angle-b.angle)
+  assert(turn>.001&&turn<.01&&Math.abs(b.span/a.span-1)<.01,'Pinch changed fingers: '+turn)
+ }finally{
+  await send('touchEnd',[]);await touch.detach()
+ }
+ console.log('Zoom during flight and pinch handoff passed')
 },{width:1390,height:856}).catch(e=>{console.error(e);process.exitCode=1})

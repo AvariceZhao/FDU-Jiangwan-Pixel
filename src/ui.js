@@ -267,7 +267,7 @@ function action(act){
  switch(act){
   case 'home':selectZone();break
   case 'north':beginMapMove();jump({...view,angle:0},330);break
-  case 'zoomIn':case 'zoomOut':zoomAt(act==='zoomIn'?.66:1.48,W*.5,D*.5,true);break
+  case 'zoomIn':case 'zoomOut':zoomAt(act==='zoomIn'?.66:1.48,W*.5,D*.5,true,fly?.to);break
   case 'pan':panMode=!panMode;syncControls();break
   case 'time':case 'air':{
    const show=$('clockPopup').hidden

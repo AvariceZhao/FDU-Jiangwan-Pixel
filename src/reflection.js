@@ -190,6 +190,11 @@ function jwRoadBlocks(q,x,z){
  let m=q.local
  if(!m){
   const n=mobile?8192:12288,geo=new T.BoxGeometry()
+  // These are the same rigid boxes as the main view. The reflected eye
+  // keeps a right-handed basis. This layer never draws into the shadow map.
+  geo.setIndex(jwPairIndex)
+  geo.setAttribute('pairedFace',jwPairFlag)
+  geo.setDrawRange(0,18)
   for(let [name,d] of [['tone',4],['code',3]])geo.setAttribute(name,new T.InstancedBufferAttribute(new Float32Array(n*d),d).setUsage(T.DynamicDrawUsage))
   m=q.local=new T.InstancedMesh(geo,mainMat,n)
   m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false
@@ -202,6 +207,10 @@ function jwRoadBlocks(q,x,z){
   if(season===3&&source.userData.deciduous)continue
   const l=source.userData.level,s=source.boundingSphere,r=l===0?66:l===1?27:18
   if((s.center.x-x)**2+(s.center.z-z)**2>(s.radius+r)**2)continue
+  // The sphere reaches beyond the corners of long blocks. Only inspect a
+  // batch if the road's horizontal search disc can reach its footprint.
+  const box=source.boundingBox,dx=max(0,box.min.x-x,x-box.max.x),dz=max(0,box.min.z-z,z-box.max.z)
+  if(dx*dx+dz*dz>r*r)continue
   const a=source.instanceMatrix.array,b=source.geometry.attributes.tone.array,c=source.geometry.attributes.code.array
   for(let j=0,i=0;j<source.count;j++,i+=16){
    const d2=(a[i+12]-x)**2+(a[i+14]-z)**2

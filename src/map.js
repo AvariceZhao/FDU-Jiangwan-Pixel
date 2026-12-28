@@ -95,8 +95,10 @@ function beginMapMove(){
  fly=null;dirty=true;changedAt=performance.now()
  if(zone){zone='';toggleItem('zone',zone)}
 }
-function zoomAt(f,x=W/2,y=D/2,animate=false){
- let o={...view},v=limitPose({...view,span:(animate&&fly?fly.to.span:view.span)*f})
+// Keep zoom and its anchor in the same pose. Pointer gestures use
+// the visible map; buttons can continue towards a pending destination.
+function zoomAt(f,x=W/2,y=D/2,animate=false,o=view){
+ const v=limitPose({...o,span:o.span*f})
  beginMapMove()
  const u=groundPoint(x,y,o),w=groundPoint(x,y,v)
  v.x+=u[0]-w[0];v.z+=u[1]-w[1]
@@ -288,7 +290,8 @@ function mapGestures(){
   if(pointers.size===1){
    let one=[...pointers.values()][0];drag={...one,ox:one.x,oy:one.y,moved:true,pan:true};return
   }
-  if(pointers.size)return
+  // A lifted finger can change which pair controls the pinch.
+  if(pointers.size){drag.multi=multi();return}
   let hold=drag;drag=null;stage.classList.remove('drag')
   if(!hold||hold.moved||hold.button!==0||e.type!=='pointerup')return
   let {x,y}=hold
