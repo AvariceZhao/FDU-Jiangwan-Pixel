@@ -9,9 +9,33 @@ function jwMainSquare(){
  const shell=0xdbc5a6,mortar=0xae9075,border=0xf0dcba,faceStone=0xcbb393,iron=0x414345,base=0x726050,cap=0x7b756c
  function curve(s,r,a){return [s*(13.864+r*sin(a)),20.644-r*cos(a)]}
  const perimeter=Array.from({length:19},(_,i)=>curve(1,14.41,i*PI/36))
- const edge=[[-12.328,-10.614],[12.383,-10.614],[12.401,4.092],[13.773,4.466],...perimeter,[27.667,22.964],[30.419,24.699],[30.648,27.18],[27.988,27.872],[21.477,32.276],[16.473,41.079],[13.37,55.125],[-14.168,49.917],[-18.395,40.331],[-22.084,32.079],[-27.961,27.646],[-30.882,26.947],[-29.811,24.219],[-27.812,23.687],...perimeter.map(([u,v])=>[-u,v]).reverse(),[-13.773,4.466],[-12.401,4.092]]
+ // Finish at the kerb of the 17 m carriageway. Its tangent is 12.685°
+ // off the gate axis, so the ends of the fan have different lengths.
+ const right=[14.055,52.024],left=[-16.246,45.204]
+ const edge=[[-12.328,-10.614],[12.383,-10.614],[12.401,4.092],[13.773,4.466],...perimeter,[27.667,22.964],[30.419,24.699],[30.648,27.18],[27.988,27.872],[21.477,32.276],[16.473,41.079],right,left,[-18.395,40.331],[-22.084,32.079],[-27.961,27.646],[-30.882,26.947],[-29.811,24.219],[-27.812,23.687],...perimeter.map(([u,v])=>[-u,v]).reverse(),[-13.773,4.466],[-12.401,4.092]]
  current.jwMainDeck=edge.map(([u,v])=>dot(u,v))
  face(current.jwMainDeck.map(([x,z])=>[x,.078,z]),[0,1,0],0xffffff,20)
+ // Work along the street with the origin at the pedestrian crossing.
+ const angle=atan2(left[1]-right[1],right[0]-left[0])
+ const run=hypot(right[0]-left[0],right[1]-left[1]),near=12.392
+ at(right[0]-near*cos(angle),right[1]+near*sin(angle),angle,()=>{
+  const lip=2.331
+  for(const [a,b] of [[near-run,-lip],[lip,near]]){
+   const n=ceil((b-a)/1.029),w=(b-a)/n
+   B((a+b)/2,.008,0,b-a,.292,.081,0x92867b,6)
+   for(let j=0;j<n;j++){
+    B(a+(j+.5)*w,.008,.017,w-.014,.297,.089,[0xc7baa5,0xbfb3a3,0xc4b8a6][j%3],6)
+   }
+  }
+  // A low apron runs from paving level down to the crossing. Keep the
+  // narrow warning strip behind it clear of both traffic lanes.
+  for(let j=0;j<5;j++)B(0,.046+j*.092,0,lip*2,.092,.078-.015*j,0xbdaea1,6)
+  for(let j=-7;j<=7;j++){
+   const x=.304*j
+   B(x,-.276,.077,.297,.297,.013,0xcd9a52,6)
+   for(let k=-1;k<=1;k++)B(x+.086*k,-.276,.09,.038,.201,.009,0xe9b96b,6)
+  }
+ })
  function pier(u,v,w,d,h){
   B(u,v,.012,w,d,h,shell,stone)
   for(let [y,e,th,col] of [[.054,.116,.565,base],[.62,.178,.073,mortar],[3.544,.123,.16,mortar],[3.727,.196,.122,border],[3.912,.144,.084,mortar],[h-.057,.12,.129,faceStone],[h+.07,.288,.105,border],[h+.172,-.073,.071,cap]])B(u,v,y,w+e,d+e,th,col)

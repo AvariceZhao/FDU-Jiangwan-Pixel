@@ -12,6 +12,19 @@ async function examine(page){
    const [u,v]=j.jwWorld(x,z,a,i,k)
    if(j.jwWater(u,v))throw Error('Zebra crossing in water at '+[u,v])
   }
+  // The main forecourt meets a 17 m road at an angle. Keep the whole
+  // polygon out of the lanes, including the two corners away from the stripes.
+  const [gx,gz,ga]=crossings[0]
+  if(j.current.jwMainDeck.some(([x,z])=>j.jwLocal(x,z,gx,gz,ga)[1]>-8.5))
+   throw Error('Main forecourt extends into a lane')
+  for(let u=-2;u<=2;u+=.25){
+   let y=0
+   for(let v=10;v>=-12;v-=.065){
+    const [x,z]=j.jwWorld(gx,gz,ga,u,v),h=j.landAt(x,z,y)
+    if(h==null||Math.abs(h-y)>.04||j.cameraBlock(x,z,h+1.62))throw Error('Main crossing blocked at '+[x,z])
+    y=h
+   }
+  }
   // Check bridge interiors across bucket boundaries, including the river mouths.
   for(const [x,z,a,w,d] of j.current.jwBridges){
    for(let k=0;k<=Math.ceil(w*2);k++)for(let v of [0,d/2-1,1-d/2]){
