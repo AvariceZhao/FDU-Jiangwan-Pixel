@@ -5,6 +5,34 @@ async function examine(page){
  await page.evaluate(()=>window.__jw.freeze())
  let result=await page.evaluate(async full=>{
   const j=window.__jw,drift=[],bad=[],rooms=[],stats=j.stats,examined={pairs:0,points:0,samples:0,dist:0,time:0},exits=[],badInteriors=[],spots=[],saves=[]
+  // Traverse the actual stair treads and a full loop of each upper gallery.
+  // Checking floor heights alone misses jumps across the rail or a blocked turn.
+  function interiorWalk(id,locate,points,base,goal){
+   const path=points.map(([u,v])=>locate(u,v))
+   for(const stride of [.118,.439]){
+    const agent={x:path[0][0],z:path[0][1],y:base}
+    for(const [steps,target] of [[path,goal],[path.slice().reverse(),base]]){
+     for(let i=1;i<steps.length;i++){
+      const [x,z]=steps[i-1],[u,v]=steps[i],n=Math.ceil(Math.hypot(u-x,v-z)/stride)
+      const dx=(u-x)/n,dz=(v-z)/n
+      for(let k=1;k<=n;k++){
+       j.walkDistance(agent,dx,dz)
+       if(Math.hypot(agent.x-x-k*dx,agent.z-z-k*dz)>.012||j.cameraBlock(agent.x,agent.z,agent.y+1.621))
+        throw Error(id+' blocked at '+[agent.x,agent.z,agent.y])
+      }
+     }
+     if(!(Math.abs(agent.y-target)<.04))throw Error(id+' wrong level '+agent.y)
+    }
+   }
+  }
+  const court=(u,v)=>j.jwWorld(1142.45,358.41,-7,u,v)
+  interiorWalk('Atrium stairs',court,[[0,4.94],[0,-5.35],[5.068,-5.35],[5.068,-26.79],[-11.33,-26.79],[-11.33,-14.679]],.138,12.957)
+  for(const [floor,right,y] of [[3,3.131,8.987],[4,5.017,12.957]]){
+   for(const d of [-.29,0,.29]){
+    const l=-9.7+d,r=right+d
+    interiorWalk('Atrium '+floor+'F',court,[[l,-26.524],[l,-13.973],[r,-13.973],[r,-26.524],[l,-26.524]],y,y)
+   }
+  }
   // Sample the entire painted crossing, including both ends of each stripe.
   const crossings=[[1131.15,775.76,-45.14],[1343.32,493.48,-68.01],[1013.53,180.74,28.32],
    [585.18,694.14,-62.83],[461.53,920.41,-60.55],[355.68,946.89,27.58]]

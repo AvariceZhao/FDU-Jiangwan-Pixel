@@ -55,7 +55,7 @@ function jwParlor(){
      for(let k of duo){
       let z=s*.323+k*.194
       B(x,z,y+.047,.067,.093,.094,frame,6)
-      B(x,z,y+.004,.061,.088,.087,0x1f2632)
+      B(x,z,third,.061,.088,.098,0x1f2632)
       B(x,z,y+.026,.073,.045,.045,steel)
      }
      B(t*.766,s*.696,y+.639,.027,1.139,.034,0x5281ad,6)
@@ -72,10 +72,10 @@ function jwParlor(){
    if(sign>0){
     // A second bat lies next to the red one already on the table.
     at(-.287,.934,-.278,()=>{
-     disc(0,0,y+.808,.107,.018,0xdaaa78,6,7)
-     disc(0,0,y+.825,.102,.012,0x272b34,6,7)
-     B(0,.129,y+.81,.051,.141,.027,0xaf754d,6)
-     B(0,.173,y+.838,.033,.014,.006,0xefd3a4)
+     disc(0,0,y+.792,.097,.015,0xdaaa78,6,7)
+     disc(0,0,y+.807,.093,.009,0x272b34,6,7)
+     B(0,.136,y+.794,.047,.144,.021,0xaf754d,6)
+     B(0,.184,y+.815,.035,.012,.005,0xefd3a4)
     })
    }
   })
@@ -196,8 +196,7 @@ function jwParlor(){
   }
   for(let y of [second,third,fourth]){
    plan(-4.779,-28.974,y+1.412)
-   at(-12.397,-14.511,H,()=>plan(-1.601,.188,y+1.412))
-   if(y!==fourth)at(6.209,-18.909,-H,()=>plan(-1.601,.188,y+1.412))
+   at(-12.397,-26.862,H,()=>plan(-1.601,.188,y+1.412))
   }
   // The lobby floor has double dark inlay and a ring around each round column.
   for(let s of duo){
@@ -313,12 +312,12 @@ function jwParlor(){
   }
  }
  function studyBoard(){
-  // Set the plaque on the outside corner of the plant stand. Leave the
-  // opening along the stair rail free for the route into the lounge.
-  for(let s of duo){
-   B(.632+s*.173,-24.324,second+.008,.071,7.152,.01,0x56423b,6)
-   B(-2.676,-24.472+s*.154,second+.008,10.154,.071,.011,0x56423b,6)
+  // Inlaid double lines form an uninterrupted grid below the study tables.
+  for(let d of [-.14,.14]){
+   for(let x of [-8.063,-3.37,.632])B(x+d,-20.155,second+.001,.071,8.985,.009,0x56423b,6)
+   for(let z of [-24.472,-19.923,-15.838])B(-3.7155,z+d,second+.001,9.046,.071,.01,0x56423b,6)
   }
+  // Keep the plaque at the corner of the planting bed, clear of the stair.
   at(1.636,-23.826,PI-.059,()=>{
    B(0,0,second,.646,.26,.059,0x43444a,6)
    B(0,0,second+.059,.069,.066,.631,0xa39c95,6)
@@ -353,8 +352,8 @@ function jwParlor(){
  function lifts(y){
   // Twins facing the open end of the table-tennis gallery. Align with the
   // lower lift bank, inside the wall return behind the west corner pier.
-  at(-11.614,-11.903,H,()=>{
-   B(0,-.402,y,6.008,.883,3.453,0xe6dece,6)
+  at(-12.388,-11.903,H,()=>{
+   B(0,-.055,y,6.008,.199,3.453,0xe6dece,6)
    B(0,.052,y,6.002,.054,.092,0x6a625a,6)
    for(let s of duo){
     let x=1.604*s
@@ -379,12 +378,12 @@ function jwParlor(){
    lettering(0,.142,y+2.414,'Poster',1.036,.207,0x443c37)
    lettering(0,.147,y+2.231,'海报展示栏',.814,.112,0x474444)
    let ceiling=y===third?12.314:16.239
-   B(0,1.389,ceiling+.017,5.922,2.661,.15,0x3e3938)
+   B(0,1.389,ceiling+.017,5.922,2.661,.32,0x3e3938)
    for(let i=-18;i<=18;i++)B(i*.16,1.389,ceiling-.054,.053,2.661,.083,0x6c6761)
    for(let x of [-2.341,-.824,.824,2.341])for(let z of [.489,1.799])B(x,z,ceiling-.076,.122,.124,.055,paper,4)
    B(0,2.692,ceiling-.045,5.968,.136,.269,0xeee3d0)
   })
-  galleryPlant(-10.577,-10.225,y)
+  galleryPlant(-11.949,-8.527,y)
  }
  function southGallery(y){
   const upper=y===fourth,ceiling=upper?16.23:12.612

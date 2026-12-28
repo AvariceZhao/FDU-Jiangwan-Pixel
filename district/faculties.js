@@ -697,27 +697,25 @@ function jiangwanFaculties(){
   for(let s of pair){
    let side=s<0?-12.624:6.384
    B(side,-18.592,.05,.255,22.965,12.9,0xf8f1e6)
-   for(let j=0;j<5;j++)frame(side-s*.153,-27.107+4.238*j,s*90,()=>{
+   for(let j=0;j<(s>0?3:5);j++)frame(side-s*.153,-27.107+4.238*j,s*90,()=>{
     door(0,.036,1.667,.143,2.624,0x644035,0x427184)
     B(0,.197,3.143,1.627,.273,.106,0xfffae8,4)
    })
    let x=s<0?-9.694:5.377,L=s===1?14.344:22.018
    B(x,-29.201+L/2,4.545,s<0?5.826:2.415,L,.467,cream,6)
-   B(s*5.653,0,4.842,.772,13.082,.238,glow,4)
    B(s*5.598,0,.139,.417,13.079,.034,bronze,6)
-   for(let j=0;j<4;j++){
+   for(let j=0;j<(s>0?2:4);j++){
     let t=-26.192+j*5.691
     B(side-.305*s,t,.118,.541,.679,4.371,bone,12)
     B(side-.431*s,t,3.712,.852,.853,.287,0xfff4d2,4)
    }
-   for(let j=0;j<4;j++)B(s*5.36,-10.681+3.591*j,j?6.131:8.436,.85,.853,.291,glow,4)
+   B(s*5.36,-10.681,8.473,.609,.615,.185,0xfff4dd,4)
   }
-  for(let j=0;j<26;j++){
-   let z=-14.705+.331*j,t=5.01-(j+1)*.1876
-   B(5.265,z,.123,2.423,.341,t-.106,j%2?0xb47d52:0xc68a54,6)
-   B(4.12,z,t,.148,.346,.902,0x60767c,6)
-   B(4.12,z,t+.882,.211,.341,.176,brass)
-  }
+  // Close the exposed back of the entrance ceiling at the stairwell.
+  B(0,-7.025,4.266,12.983,.156,4.392,0xeee4d5,12)
+  B(0,-7.123,4.253,12.86,.113,.19,0xc6b5a0,6)
+  B(0,-7.103,4.436,12.931,.076,.101,cream,6)
+  galleryFlight(5.16,-6.259,-14.857,.138,5.012,2.209,26,true)
   B(0,-23.274,.128,6.719,1.314,1.085,0x865d48,12)
   B(0,-23.274,1.187,6.993,1.576,.143,cream,6)
   for(let s of pair){
@@ -3977,6 +3975,28 @@ function jiangwanFaculties(){
   })
  })
  // 二叉中庭。三层球台所在的平台跨过南端，四层沿天井四边连通。
+ // Both ends of each run share the adjoining floor level. Slim diagonal
+ // rails follow the nosings. The open edge has a solid stepped parapet.
+ function galleryFlight(x,start,stop,bottom,top,w,n,open=false){
+  const stride=(stop-start)/n,rise=(top-bottom)/n
+  const left=x-w/2+(open?.156:.114),right=x+w/2-.119
+  for(let j=0;j<n;j++){
+   const z=start+(j+.5)*stride,y=bottom+rise*(j+1)
+   B(x,z,bottom-.012,w,abs(stride)+.003,y-bottom+.012,j%2?0xd7c6ae:0xe0cfb9,6)
+   B(x,z-stride*.455,y-.043,w-.006,.044,.041,0xf5eddd,6)
+   if(open)B(left,z,y-.019,.118,abs(stride)+.006,.775,0xe1d1bb,6)
+   for(let u of [left,right]){
+    const h=open&&u===left?.714:0
+    if(!h||j%2===0)B(u,z,y+h,.071,.071,.966-h,0x6a7172,6)
+   }
+  }
+  for(let u of [left,right]){
+   const y=bottom+rise*.5
+   B(u,stop,top-.003,.071,.071,.963+rise*.5,0x6a7172,6)
+   overheadBar(u,start,y+.949,u,stop,top+rise*.5+.949,.082,0x6a4c3d)
+   if(!open||u===right)for(let h of [.425,.69])overheadBar(u,start,y+h,u,stop,top+rise*.5+h,.026,steel)
+  }
+ }
  function crossGalleries(){
   const two=5.012,three=8.98,four=12.95
   const lime=0xf9f1e3,marble=0xe7d8c4,rail=0xb0aca2,trim=0x6b4c3f
@@ -4035,13 +4055,15 @@ function jiangwanFaculties(){
   deck(-12.548,6.326,-29.262,-23.921,three)
   deck(-12.548,-8.854,-23.921,-15.124,three)
   deck(-12.548,6.326,-15.124,-6.956,three)
-  deck(3.879,4.105,-23.921,-15.122,three)
+  // Leave a walkable eastern gallery on the atrium side of the stairwell.
+  deck(2.36,4.105,-23.921,-15.124,three)
   deck(4.104,6.326,-16.794,-15.122,three)
-  flight(5.068,-16.794,-23.921,two,three-two,1.929,23)
+  galleryFlight(5.068,-16.794,-23.921,two,three+.007,1.929,23)
   ledge(-8.812,-19.527,8.786,90,three)
-  ledge(3.892,-19.527,8.795,90,three,.586)
-  ledge(-2.464,-23.94,12.759,0,three)
-  ledge(-2.464,-15.116,12.762,0,three)
+  ledge(2.369,-19.527,8.795,90,three,.715)
+  for(let z of [-23.94,-15.116])ledge(-3.222,z,11.19,0,three)
+  for(let x of [2.681,3.635])B(x,-19.742,three+.008,.062,11.219,.008,trim)
+  for(let z of [-17.317,-19.527,-21.737])B(3.064,z,8.581,.168,.169,.082,0xfffaef,4)
   ledge(4.104,-20.361,7.152,90,three,.228)
   ledge(5.163,-16.742,2.151,0,three,.242)
   deck(-12.614,6.398,-29.275,-24.694,four)
@@ -4049,13 +4071,13 @@ function jiangwanFaculties(){
   deck(-8.821,4.034,-15.106,-9.342,four)
   deck(4.034,6.461,-24.697,-9.342,four)
   deck(-12.614,-8.821,-16.696,-9.342,four)
-  deck(-10.338,-8.821,-24.697,-16.696,four)
-  flight(-11.33,-24.694,-16.696,three,four-three,1.922,23)
+  deck(-10.402,-8.821,-24.697,-16.696,four)
+  galleryFlight(-11.33,-24.694,-16.696,three+.007,four+.007,1.922,23)
   for(let x of [-8.815,4.039])ledge(x,-19.899,9.586,90,four)
   ledge(-2.391,-24.682,12.876,0,four)
   ledge(-2.391,-15.116,12.873,0,four)
   ledge(-11.485,-24.721,2.288,0,four,.224)
-  ledge(-10.334,-20.699,7.943,90,four,.292)
+  ledge(-10.404,-20.699,7.943,90,four,.292)
   for(let x of [-8.818,3.928])for(let z of [-23.679,-19.527,-14.794,-9.351]){
    B(x,z,.137,.428,.571,16.618,0xe8dbc6)
    B(x,z,.136,.479,.617,.196,0x645447,6)
@@ -4067,6 +4089,14 @@ function jiangwanFaculties(){
     B(x,z,y-.137,.459,.617,.094,lime,6)
     B(x,z,y+.066,.46,.621,.065,0x9c8b79,6)
    }
+  }
+  // Recessed markers face the landing at the top of each flight.
+  for(let [side,z,y,label] of [[1,-15.856,two,'2F'],[1,-25.014,three,'3F'],[-1,-15.919,four,'4F']]){
+   frame(side>0?6.281:-12.521,z,side*90,()=>{
+    B(0,0,y+1.302,.656,.131,.65,0xa69d92,6)
+    B(0,.074,y+1.326,.61,.037,.602,0x24425d,6)
+    sign(0,.104,y+1.628,label,.489,.323,cream)
+   })
   }
   // Charcoal ceiling blades carry a narrow run of broad steel louvers and small
   // downlights. The lime soffit around the galleries is deliberately left bright.
@@ -4087,29 +4117,42 @@ function jiangwanFaculties(){
   slattedCeiling(0,.172,12.707,13.224,4.283,.189)
   for(let x of [-5.467,-3.217,-1.133,1.133,3.217,5.467])for(let z of [-5.733,-3.177,-.548,2.331,4.612,6.255])B(x,z,4.127,.17,.173,.093,0xfffaed,4)
   for(let y of [two,three,four]){
-   for(let x of [-11.868,-8.695,-5.504,-2.379,.808,3.995]){
-    B(x,-27.082,y+3.383,.531,1.936,.119,0x736b62)
-    B(x,-27.082,y+3.356,.462,1.871,.084,0xfffaf2,4)
+   const soffit=y===four?16.731:y===three?four-.326:three-.326
+   for(let x of [-11.868,-8.695,-5.504,-2.379,.808,3.728]){
+    const top=y===four&&x< -9?16.502:soffit
+    B(x,-27.082,top-.108,.531,1.936,.114,0x736b62)
+    B(x,-27.082,top-.144,.462,1.871,.061,0xfffaf2,4)
    }
    for(let [j,x] of [-11.157,-7.227,-3.178,.182,4.062].entries())oakDoor(x,-29.161,0,y,String(Math.round(y/4)+1)+'0'+(23+j))
    for(let x of [-9.512,4.914])for(let j=0;j<5;j++){
     let z=-10.612-j*3.464
-    if(y!==two||x<0||z> -15.8)B(x,z,y+3.417,.361,1.733,.081,0xfff8e2,4)
+    if(y===two&&x>0&&z< -15.8)continue
+    const top=y===four?16.502:soffit
+    B(x,z,top-.073,.39,1.774,.08,0x8c8983)
+    B(x,z,top-.101,.344,1.731,.046,0xfff8e2,4)
    }
    for(let side of pair){
     let x=side<0?-12.397:6.209
     for(let j=0;j<5;j++){
      if(side>0&&y===four&&j===2)continue
-     let z=-10.113-j*4.398
+     // The side bays over the stairs, desk alcoves and lift fronts have
+     // no landing. Doors only face the walkable parts of the galleries.
+     if(side<0&&j<4||side>0&&(y===two&&j<4||y===three&&(j===2||j===3)))continue
+     const z=j===4?-26.862:-10.113-j*4.398
      oakDoor(x,z,side*90,y,String(Math.round(y/4)+1)+String(1+j*2+(side>0?1:0)).padStart(3,'0'))
     }
-    B(x-.014*side,-18.171,y,.176,21.766,.124,0x57483e)
+    {
+     // Break the skirting at the stair voids, including the west lift bay.
+     const stops=side<0?(y===two?[[-29.054,-7.288]]:[[-29.054,-24.698],[-16.689,-14.924],[-8.887,-7.288]]):
+       y===two?[[-29.054,-23.921]]:y===three?[[-29.054,-23.921],[-16.791,-7.288]]:[[-29.054,-7.288]]
+     for(let [a,b] of stops)B(x-.014*side,(a+b)/2,y,.176,b-a,.124,0x57483e)
+    }
    }
   }
   B(-12.624,-18.361,four,.254,22.83,3.972,lime)
   B(6.384,-18.361,four,.254,22.83,3.972,lime)
   // Black marble borders inlaid in the tiled surface emphasize each landing.
-  for(let [y,x0,x1,z0,z1] of [[.138,-6.352,6.388,-24.758,6.99],[.138,-12.287,-6.344,-28.754,-7.23],[two,-8.666,.012,-24.416,-15.219],[three,-8.493,3.814,-14.944,-7.27],[four,-8.534,3.781,-29.133,-24.836]]){
+  for(let [y,x0,x1,z0,z1] of [[.138,-6.352,6.388,-24.758,6.99],[.138,-12.287,-6.344,-28.754,-7.23],[three,-8.493,3.814,-14.944,-7.27],[four,-8.534,3.781,-29.133,-24.836]]){
    for(let s of pair)for(let u of [.427,.782]){
     let x=s<0?x0+u:x1-u,z=s<0?z0+u:z1-u
     B(x,(z0+z1)/2,y+.007,.074,z1-z0,.009,trim)
@@ -4135,13 +4178,24 @@ function jiangwanFaculties(){
    B(0,0,y+.79,.018,2.781,.016,cream)
    B(0,0,y+.808,1.64,.024,.186,iron,35,-1.24)
    B(0,0,y+.99,1.659,.038,.027,cream)
-   B(.288,.919,y+.813,.187,.212,.028,s===1?0xc33c39:ink,6)
-   B(.288,1.061,y+.815,.067,.145,.025,0x9a653f,6)
-   B(-.11,.719,y+.818,.074,.073,.071,0xffe9ad,4)
+   // A laminated paddle and a pale ball rest on the blue surface.
+   frame(.286,.929,14*s,()=>{
+    disc(0,0,y+.792,.097,.015,0xc69463,6,7)
+    disc(0,0,y+.807,.093,.009,s===1?0xc33c39:ink,6,7)
+    B(0,.138,y+.794,.047,.144,.021,0xb77e46,6)
+    B(0,.184,y+.815,.035,.012,.005,cream)
+   })
+   const a=s>0?-.128:.076,b=s>0?.672:-.651
+   B(a,b,y+.792,.031,.032,.046,0xffeac0,6)
+   B(a,b,y+.8,.045,.046,.031,0xfff1cd,6)
   })
-  for(let j=0;j<3;j++){
-   B(-2.744+j*2.744,-28.552,three+.048,1.273,.968,.545,0x44747a,6)
-   B(-2.744+j*2.744,-28.913,three+.534,1.303,.288,.638,0x376376,6)
+  // Sit under the noticeboards between the doors, off the thresholds.
+  for(let x of [-5.107,-1.496,2.144]){
+   for(let s of pair)for(let t of pair)B(x+.511*s,-28.532+.315*t,three+.007,.064,.067,.143,ink,6)
+   B(x,-28.552,three+.142,1.273,.953,.212,0x376376,6)
+   B(x,-28.493,three+.35,1.301,.834,.167,0x44747a,6)
+   B(x,-28.913,three+.478,1.303,.286,.601,0x376376,6)
+   B(x,-28.772,three+.546,1.232,.086,.462,0x44747a,6)
   }
  }
  // 田径场入口后方的两段健身区。房间使用原二层橙色跑道、力量器械和吊灯布局。
