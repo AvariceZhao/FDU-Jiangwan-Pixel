@@ -33,6 +33,39 @@ async function examine(page){
     interiorWalk('Atrium '+floor+'F',court,[[l,-26.524],[l,-13.973],[r,-13.973],[r,-26.524],[l,-26.524]],y,y)
    }
   }
+  // A has one recessed stairwell. Both flights turn inside the same bay.
+  {
+   const teach=(u,v)=>j.jwWorld(793.194,662.402,21.099,u,v)
+   const flight=(d=0,t=0)=>[[12.414+d,-5.96692],[12.414+d,-10.862+t],[14.026+d,-10.862+t],[14.026+d,-6.02]]
+   const gallery=d=>[[12.006,-6.04+d],[12.006,6.04+d],[35.32,6.04+d],[35.32,-6.04+d],[12.006,-6.04+d]]
+   // Enter JA105, return through the atrium, climb to 2F, then continue to the 3F bridge.
+   interiorWalk('A JA105 to 3F',teach,[
+    [35.214,-5.636],[37.117,-5.636],[37.1169384,-7.5709316],[37.117,-5.636],[34.773,-5.636],
+    [20.154,-6.039],[20.154,-.001],[22.5198479,.0003144],[12.017,0],[12.017,-5.96],
+    ...flight(),[14.0506651,-6.020587],...gallery(0),[12.4142797,-5.9669225],...flight(),
+    [20.770492,-6.000229],[20.77,6.018]
+   ],1.742,10.75)
+   for(const [floor,base,goal] of [[2,1.742,6.246],[3,6.246,10.75]]){
+    for(const [d,t] of [[-.41,0],[.41,0],[0,-.25],[0,.25]])
+     interiorWalk('A stairs to '+floor+'F '+[d,t],teach,flight(d,t),base,goal)
+    for(const d of [-.53,0,.53])
+     interiorWalk('A gallery '+floor+'F '+d,teach,gallery(d),goal,goal)
+    for(const x of [12.036,20.77,35.08])
+     interiorWalk('A bridge '+floor+'F '+x,teach,[[x,-6.018],[x,6.018]],goal,goal)
+   }
+   // Push toward the inner railing from the fifth step of each flight.
+   for(const base of [1.742,6.246])for(const [u,v,dir,n] of [[12.414,-8.3585,1,5],[14.026,-9.2985,-1,19]]){
+    const [x,z]=teach(u,v),[a,b]=teach(u+dir,v),y=j.landAt(x,z,base+n*4.504/28)
+    if(y==null)throw Error('A missing tread at '+[x,z,base])
+    for(const step of [.067,.438]){
+     const o={x,z,y}
+     for(let k=0;k<Math.ceil(1.53/step);k++){
+      j.walkDistance(o,step*(a-x),step*(b-z))
+      if((o.x-x)*(a-x)+(o.z-z)*(b-z)>.65)throw Error('A inner railing crossed at '+[x,z,base,step])
+     }
+    }
+   }
+  }
   // Sample the entire painted crossing, including both ends of each stripe.
   const crossings=[[1131.15,775.76,-45.14],[1343.32,493.48,-68.01],[1013.53,180.74,28.32],
    [585.18,694.14,-62.83],[461.53,920.41,-60.55],[355.68,946.89,27.58]]

@@ -257,7 +257,7 @@ function jiangwanMonuments(){
    cap(0,s*.092,h+.029,w+.27,.42,.257,creamEdge)
   }))
  }
- function roofVault(a,b,z,h,r){
+ function roofVault(a,b,z,h,r,rib=null){
   const len=b-a,mid=(a+b)/2,n=8,dy=r/n
   for(let i=0;i<n;i++){
    const w0=r*Math.sqrt(1-(i/n)**2),w1=r*Math.sqrt(1-((i+1)/n)**2)
@@ -273,11 +273,15 @@ function jiangwanMonuments(){
     let px=z+s*r,py=h
     for(let i=1;i<=6;i++){
      const xx=z+s*r*Math.cos(i*Math.PI/12),yy=h+r*Math.sin(i*Math.PI/12)
-     overheadBar(x,px,py,x,xx,yy,j===0||j===runs?.226:.114,0xe6e7d8)
+     overheadBar(x,px,py,x,xx,yy,j===0||j===runs?.226:.114,rib??0xe6e7d8)
      px=xx;py=yy
     }
    }
    B(x,z,h+r+.087,.122,r*.973,.073,0xe1e6db,trim)
+  }
+  if(rib!=null)for(let j=1;j<6;j++){
+   const a=j*PI/6
+   B(mid,z+r*cos(a),h+r*sin(a)-.058,len,.064,.071,rib)
   }
   for(const s of pair)cap(mid,z+s*r,h-.204,len+.21,.318,.411,flash)
  }
@@ -1114,7 +1118,7 @@ function jiangwanMonuments(){
    cap(0,.185,5.403,6.667,.583,.423,ash)
    for(const y of [6.991,11.527])for(let j=-1;j<=1;j++)archWindow(j*1.917,.178,y,1.172,2.692,j+1)
   })
-  roofVault(6.525,46.33,.05,16.89,4.457)
+  roofVault(6.525,46.33,.05,16.89,4.457,0x263749)
   turn(26.606,.05,-90,()=>{
    for(const s of pair)turn(s*9.671,19.407,0,()=>squareTower('teaching'))
    teachingEastDoor()
@@ -2417,7 +2421,7 @@ function jiangwanMonuments(){
    rectBlock(10.946,s*3.488,10.75,.422,2.427,5.42,ash)
    cap(23.986,z,15.872,26.637,.542,.268)
    cap(23.986,z,16.121,26.637,.453,.249,joint)
-   for(const x of [17.248,23.158,27.419])gardenSeat(x,s*2.804)
+   for(const x of [17.248,23.158,27.419])courtSeat(x,s*2.804)
   }
   for(const x of [12.973,20.432,21.666,29.945,34.418])B(x,0,F,.076,15.339,.012,toe)
   for(const x of [13.373,19.951,22.101,29.568])B(x,0,F,.224,7.363,.015,0xd4bea2)
@@ -2654,14 +2658,55 @@ function jiangwanMonuments(){
   B(x,z,h+.063,.277,.291,.909,0x403630)
   B(x,z,h+.968,.321,.326,.079,0x241d1c)
   for(const s of pair)for(const t of pair)B(x+s*.084,z+t*.084,h+1.033,.035,.037,height-1.12,0x322a27)
-  B(x,z,h+(tall?1.441:1.039),.136,.14,tall?.718:height-1.244,tall?0xe1d2af:0xffebbb,4)
+  if(!tall)B(x,z,h+1.039,.136,.14,height-1.244,0xffebbb,4)
   for(const v of [1.185,height-.725,height-.222])B(x,z,h+v,.259,.263,.046,0x372d27)
-  for(const [i,w] of [.247,.431,.535,.684].entries()){
-   B(x,z,h+height-.221+i*.076,w,w,.078,i===0?bronze:i===1?0xb8a583:0xe8d8b4)
+  if(tall){
+   // Layered opal bowls on open four-rod stems in A's central court.
+   const tier=(y,d,t,c,k=0)=>{
+    B(x,z,h+height+y,d,d*.444,t,c,k)
+    for(let s of pair){
+     if(d<.61)B(x,z+d*.361*s,h+height+y,d*.727,d*.278,t,c,k)
+     else{
+      B(x,z+d*.31*s,h+height+y,d*.842,d*.176,t,c,k)
+      B(x,z+d*.448*s,h+height+y,d*.559,d*.104,t,c,k)
+     }
+    }
+   }
+   B(x,z,h+height-.221,.254,.249,.107,bronze)
+   tier(-.116,.448,.086,0xb3a48a)
+   tier(-.031,.606,.072,0xe1d4ba)
+   tier(.037,.689,.044,0x9d917e)
+   tier(.079,.628,.035,0xfff5d9,4)
+  }else{
+   for(const [i,w] of [.247,.431,.535,.684].entries()){
+    B(x,z,h+height-.221+i*.076,w,w,.078,i===0?bronze:i===1?0xb8a583:0xe8d8b4)
+   }
+   B(x,z,h+height+.082,.633,.617,.034,0xffedc9,4)
   }
-  B(x,z,h+height+.082,.633,.617,.034,0xffedc9,4)
   const [u,v]=dot(x,z)
   lamps.push([u,h+height+.072,v,2.699])
+ }
+ // The six atrium planters have swept timber seats facing the aisle.
+ function courtSeat(x,z){
+  const s=z>0?1:-1,h=1.742
+  const slice=(u,d,w,y,b,c)=>B(x,z+u*s,h+y,w,d,b,c,trim)
+  slice(.099,.974,2.827,0,.358,0x534136)
+  slice(-.478,.181,2.416,0,.358,0x47382d)
+  for(let [i,[u,d,w]] of [[.126,.273,3.163],[-.088,.155,3.127],[-.237,.144,2.993],
+   [-.377,.136,2.786],[-.501,.111,2.526],[-.603,.093,2.133]].entries()){
+   slice(u,d,w,.356,.126,i%2?0xa65e3d:0xb66e44)
+   slice(u-d*.5+.01,.018,w-.038,.482,.005,0x754131)
+  }
+  slice(.269,.648,2.663,.482,.315,0x9b9386)
+  slice(.268,.698,2.779,.797,.08,0x5d5246)
+  slice(.268,.566,2.596,.877,.038,0x4e4833)
+  for(let i=-8;i<=8;i++)B(x+.15*i,z-.056*s,h+.488,.044,.027,.309,0x695f52)
+  for(let i=-6;i<=6;i++){
+   const u=x+i*.193
+   B(u,z+.282*s,h+.913,.227,.481,.098+.058*((i+6)%3),i%2?0x476a32:0x547638)
+   B(u+.017,z+s*(.163+.245*abs(i%2)),h+.959,.172,.171,.12+.048*((i+6)%3),i%3?0x789445:0x486d33,6,0,i*.513)
+  }
+  for(let t of pair)bowlLamp(x+t*1.583,z,h,true)
  }
  function gardenSeat(x,z,tall=true){
   const s=z>0?1:-1,h=1.742
@@ -2683,12 +2728,12 @@ function jiangwanMonuments(){
  function atriumStairs(){
   // Recess at the north-west corner of A, as measured in the survey.
   // The left run always climbs inward. The return climbs back to the gallery.
-  const x0=11.674,x1=14.766,mid=13.22,front=7.301,knee=10.356,back=11.413
+  const x0=11.674,x1=14.766,mid=13.22,front=7.301,knee=10.302,back=11.485
   const left=12.414,right=14.026,width=x1-x0,run=knee-front,rise=4.504/28
   const going=run/13,tread=1.474,rail=0x573629,pipe=0x392e2b,stone=0xeadecc
   const floor=[1.742,6.246,10.75],ceiling=15.984
   const atKnee=-(knee+back)/2
-  rectBlock(mid,-back-.114,1.737,width+.423,.228,14.646,0xede2d0)
+  rectBlock(mid,-back-.084,1.737,width+.423,.168,14.646,0xede2d0)
   for(const s of pair){
    B(mid+s*(width/2+.102),-(back+front)/2,1.737,.204,back-front+.045,14.656,0xe9ddcc,tile,-1.168)
    B(mid+s*(width/2+.104),-7.553,1.738,.212,.612,14.629,0xf3e7d6)
@@ -2701,7 +2746,7 @@ function jiangwanMonuments(){
   function runSteps(x,h,dir){
    const from=dir===1?front:knee,to=dir===1?knee:front
    const zAt=j=>-from-dir*j*going
-   const outer=x-dir*.625,inner=x+dir*.666,base=h+rise,top=h+14*rise
+   const outer=x-dir*.676,inner=x+dir*.708,base=h+rise,top=h+14*rise
    // Inclined stringer fills the undercroft. Only the horizontal blocks
    // and posts determine collisions, including at the top and bottom risers.
    B(x,-(from+to)/2,(base+top)/2-.348,Math.hypot(run,13*rise)+.083,tread,.207,
@@ -2712,12 +2757,14 @@ function jiangwanMonuments(){
     cap(x,z+.009*dir,y-.043,tread+.015,going+.023,.043,0xf4e9d7)
     for(const t of [.013,.039])B(x,zAt(j)-dir*t,y-.002,tread-.13,.013,.007,0x766050)
     B(x-dir*.713,z,y-.056,.057,going+.004,.168,0x796856)
-    const thick=j%3===0
-    B(inner,zAt(j+.093),y-.058,thick?.074:.034,thick?.077:.036,1.069,pipe)
-    if(!thick)continue
-    B(inner,zAt(j+.093),y,.098,.102,.076,0x6d5543)
+    // The slimmer balusters are decorative. Each pair of adjacent
+    // load-bearing posts has less than a walker's width between them.
+    const post=j%2===0
+    B(inner,zAt(j+.093),y-.058,post?.069:.034,post?.071:.036,1.069,pipe)
+    if(j%4!==0)continue
+    B(inner,zAt(j+.093),y,.088,.094,.076,0x6d5543)
     B(outer,zAt(j),y+.805,.041,.041,.126,pipe)
-    B(outer-dir*.057,zAt(j),y+.808,.161,.037,.031,pipe)
+    B(outer-dir*.047,zAt(j),y+.808,.117,.037,.031,pipe)
    }
    B(x,-to-.013*dir,top-rise*1.18,tread,.043,rise*1.18,0xd2c2ae)
    cap(x,-to,top-.044,tread+.019,.051,.044,0xf6ecd9)
@@ -2749,7 +2796,7 @@ function jiangwanMonuments(){
     B(x1+.193,-front+.072,y+1.346,.269,.12,.378,0x654333)
     lettering(x1+.193,-front+.144,y+1.526,'2F',.214,.152,0xffedc4)
     B(mid,-front,y,.091,.092,1.131,pipe)
-    overheadBar(right-.666,-front,y+1.002,left+.666,-front,y+rise+1.002,.079,rail)
+    overheadBar(right-.708,-front,y+1.002,left+.708,-front,y+rise+1.002,.079,rail)
    }
    for(const x of level===0?[left]:level===1?[left,right]:[right])
     B(x,-front+.036,y-.019,1.408,.04,.024,0x6e5d4f)
@@ -2770,7 +2817,7 @@ function jiangwanMonuments(){
     lamps.push([u,half+1.941,v,.872])
    }
    B(mid,-knee,half,.094,.093,1.124,pipe)
-   overheadBar(left+.666,-knee,half+1.002,right-.666,-knee,half+rise+1.002,.079,rail)
+   overheadBar(left+.708,-knee,half+1.002,right-.708,-knee,half+rise+1.002,.079,rail)
   }
  }
  function birdScreen(){
@@ -2799,36 +2846,44 @@ function jiangwanMonuments(){
     [.724,.086,1.002,.166],[.398,.095,1.129,-.116],[.219,.077,1.108,.014]
    ]
    for(const [i,[u,v,l,t]] of flock.entries()){
-    const x=(u-.5)*w,b=y+v*h,skin=i%3===0?0xe7ad51:0xffc666
+    const x=(u-.5)*w,b=y+v*h,skin=i%3===0?0xd9a152:0xedb957
+    // Each bronze feather joins the backing. Raise the folded edge in gold.
     for(const s of pair){
-     const m=x+s*l*.264,a=b+l*(.194+t*s*.26),end=b+l*(.205+t*s*.587)
-     overheadBar(x,.257,b,m,.299,a,.115*l,s>0?0xe7a043:skin)
-     overheadBar(m,.299,a,x+s*l*.506,.201,end,.075*l,0xffdb8b)
-     overheadBar(x,.337,b+.018,m,.382,a-.056,.053*l,0xffde88)
-     // A stepped, gilt leading edge stays visible after the sun sets.
-     for(let j=0;j<7;j++){
-      const t0=(j+.5)/7,dy=t0<.52?(a-b)*t0/.52:a-b+(end-a)*(t0-.52)/.48
-      B(x+s*t0*l*.506,t0<.52?.337+t0*.105:.378-(t0-.52)*.264,b+dy-.032*l,
-       l*.078,.041,l*(t0<.52?.081:.056),t0<.52?0xffce65:0xf1ae4d,34)
+     const curve=.114+.017*(i%4)+s*t*.32,axis=q=>l*(.099+curve*sin(PI*q)-(.193-s*t)*q)
+     const span=l*(.443+s*t*.221)
+     for(let j=0;j<6;j++){
+      const q=(j+.5)/6,depth=.157+.096*sin(PI*q),thick=l*(.139-.092*q)
+      B(x+s*span*q,.145+depth/2,b+axis(q)-thick,span/6+.003,depth,thick,s<0?skin:0xca913d,34)
      }
+     overheadBar(x,.287,b+axis(0),x+s*span*.409,.403,b+axis(.409),.049*l,0xffe69a)
+     overheadBar(x+s*span*.409,.403,b+axis(.409),x+s*span,.305,b+axis(1),.041*l,0xf4c264)
     }
-    B(x,.319,b-.088,.082*l,.21,.186*l,0xe59c40)
+    B(x,.267,b-.129*l,.092*l,.245,.311*l,0xe8ae4a)
+    B(x,.328,b+.149*l,.058*l,.168,.121*l,0xffdf89)
+    B(x,.403,b-.044*l,.031*l,.045,.247*l,0xffdc7b)
    }
    rectBlock(0,-.69,1.744,6.321,1.545,.392,0xc8b291)
    cap(0,-.69,2.136,6.411,1.619,.12)
    B(0,-.69,2.257,6.129,1.278,.062,0x5e503a)
-   for(let j=0;j<23;j++){
-    const x=(j-11)*.257
-    B(x,-.65,2.32,.277,.658,.217+.151*(j%3),j%2?0x598337:0x6c963e)
-    B(x,-.412,2.442+(j%3)*.141,.182,.192,.173,j%2?0xf46648:0xffca72)
-    B(x,-.126,2.321,.212,.196,.098,j%2?0xd7cfc4:0xc4b297)
+   B(0,-.776,2.319,6.099,.759,.051,0x534b3c)
+   for(let i=-2;i<=2;i++){
+    const x=i*1.316
+    B(x,-.904,2.354,.282,.227,.103,0x4d602c)
+    B(x,-.89,2.432,.163,.174,.126,0x678438)
+    for(let s of pair){
+     overheadBar(x,-.896,2.397,x+s*.186,-.571,2.833,.081,0x50652c)
+     B(x+s*.249,-.495,2.326,.142,.112,.067,i%2?0x837563:0xa19581,6,0,.21*i)
+    }
    }
    for(let j=0;j<4;j++){
     const x=-2.56+j*1.707
-    B(x,.869,1.749,.293,.291,.098,metal)
-    B(x,.869,1.847,.083,.087,.827,goldLight)
-    B(x,.869,2.674,.153,.156,.128,0xffcf77)
-    if(j<3)for(const s of pair)overheadBar(x+.853,.869,2.467,x+.853+s*.853,.869,2.652,.078,0xab3328)
+    B(x,.869,1.742,.334,.194,.041,0x655d56)
+    B(x,.869,1.742,.212,.319,.046,0x938e84)
+    B(x,.869,1.784,.108,.106,.064,0xa7a199)
+    B(x,.869,1.846,.052,.051,.809,0xbcbbb3)
+    B(x,.869,2.638,.103,.104,.121,0x6c6762)
+    B(x,.869,2.757,.099,.099,.019,0xe5ded0)
+    if(j<3)B(x+.8535,.869,2.655,1.651,.031,.063,0xa22f32,6)
    }
   })
  }
