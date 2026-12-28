@@ -2195,7 +2195,17 @@ function jiangwanFaculties(){
    for(let gap of [.082,.118])B(x,edge-gap,y,len,.014,.007,0x6d6b66)
   }
   for(let j=0;j<14;j++)B(-21.1745,15.644+6.213*(j+.5)/14,.008,2.547,.446,.468-.444*(j+1)/14,gray,12,-.778)
+  // Sloping rails and transparent sheets are drawn outside the static
+  // obstacle batch. Register their bounds in the same local frame.
+  function barrier(x,z,b,w,d,h,kind){
+   const [u,v]=dot(x,z),bounds=current.walkExtras??=[]
+   bounds.push({x:u,z:v,w:w/2,d:d/2,c:aa,s:bb,base:Y+b,top:Y+b+h,n:part,kind})
+  }
   for(let x of [-22.403,-19.948]){
+   for(let j=0;j<14;j++){
+    const t=(j+.5)/14
+    barrier(x,15.644+6.213*t,floor-.444*t,.065,.446,.94,6)
+   }
    for(let i=0;i<=4;i++)B(x,15.644+6.213*i/4,.444-.111*i,.065,.067,.929,steel)
    for(let h of [.49,.91])overheadBar(x,15.644,floor+h,x,21.857,.032+h,.061,steel)
   }
@@ -2252,11 +2262,14 @@ function jiangwanFaculties(){
    post(i*8.766,-14.493,.638,floor,6.172,alum,cream)
    B(i*8.766,-14.493,floor,.882,.906,1.054,cement,12)
   }
-  // Front windows are single clear sheets. The transoms and low sills are
-  // solid so the walkable opening is still the central sliding entrance.
+  // Leave the central sliding entrance open between the window banks.
+  function frontWindow(x,y,w,d,h,color,opacity){
+   jwSheet(x,deep,y,w,d,h,color,opacity)
+   barrier(x,deep,y,w,d,h,15)
+  }
   for(let [l,r,n] of [[-12.044,-2.146,8],[2.146,15.374,12]]){
    let x=(l+r)/2,w=r-l
-   jwSheet(x,deep,floor+.48,w,.04,2.293,0x3c6376,.233)
+   frontWindow(x,floor+.48,w,.04,2.293,0x3c6376,.233)
    B(x,12.923,floor,w,.291,.479,sill,12)
    B(x,12.997,floor+.431,w,.262,.066,0xe4ddcb)
    for(let i=0;i<=n;i++)B(l+i*w/n,deep,floor+.487,.073,.151,2.271,dark)
@@ -2265,7 +2278,7 @@ function jiangwanFaculties(){
   B(1.665,12.961,floor+2.775,27.496,.251,.618,0xd7ccbb,12)
   line(37,27.386,x=>B(x+1.665,13.095,floor+2.78,.012,.026,.548,0xb3a595))
   // The dark band of glazing above the bronze awning overlooks the same lobby.
-  jwSheet(0,deep,floor+H+.314,38.762,.044,3.572,0x1e3b54,.566)
+  frontWindow(0,floor+H+.314,38.762,.044,3.572,0x1e3b54,.566)
   B(0,deep,floor+H,38.773,.214,.351,dark)
   for(let i=0;i<=28;i++)B((i-14)*1.384,deep,floor+H,.081,.147,3.973,dark)
   for(let y of [.671,2.919,3.84])B(0,deep,floor+H+y,38.767,.177,.092,dark)
@@ -4329,7 +4342,10 @@ function jiangwanFaculties(){
     for(let [start,end] of [[4.951,8.774],[-4.24,-8.774]]){
      let z=(start+end)*.5,l=abs(start-end)
      B(-1.017,z,y-.221,4.459,l+.015,.22,0xdad1bc,12,-.827)
-     banister(1.138,z,l,90,y)
+     // Meet the transverse gallery guard at 8.508 in the hall frame.
+     // The landing slab continues beneath the aisle beyond this junction.
+     const railEnd=Math.sign(end)*((8.508-3.721)*Math.SQRT2+1.138)
+     banister(1.138,(start+railEnd)/2,abs(railEnd-start),90,y)
     }
     B(-2.287,.36,y-.226,2.299,9.237,.225,0xe1d7c8,12,-.827)
     banister(-1.157,.357,9.188,90,y)
@@ -4404,9 +4420,11 @@ function jiangwanFaculties(){
     B(0,.118,11.347,4.341,.141,.081,glow,4)
    })
    for(let y of [hallL,hallU]){
-    for(let [x,z,w,a] of [[-4.841,-8.508,4.776,0],[3.468,-8.508,1.923,0],[6.935,-8.508,.491,0],[11.524,-1.384,13.92,90]]){
+    // The diagonal stair return joins solid flooring on both sides of the
+    // first beam. Keep the fascia below it and guard only the open edges.
+    for(let [x,z,w,a,guard=true] of [[-4.841,-8.508,4.776,0,false],[3.468,-8.508,1.923,0],[6.935,-8.508,.491,0],[11.524,-1.384,13.92,90]]){
      let px=x*s
-     banister(px,z,w,a,y)
+     if(guard)banister(px,z,w,a,y)
      frame(px,z,a,()=>{
       B(0,0,y-.395,w,.277,.392,cream,6)
       B(0,.073,y-.303,w,.163,.171,steel,18)

@@ -89,6 +89,46 @@ async function examine(page){
     }
    }
   }
+  {
+   const north=(u,v)=>j.jwWorld(886.992,351.611,-49,u,v)
+   // The sliding entrance stays open between the two fixed window banks.
+   for(const [u,h] of [[-2.77,2.65],[2.71,2.65],[-11.5,6.327]]){
+    const [x,z]=north(u,12.847)
+    if(!j.cameraBlock(x,z,h,.188))throw Error('North dining window missed at '+[u,h])
+   }
+   interiorWalk('North dining 1F to 3F',north,[
+    [-21.1745,21.68],[-21.1745,15.167],[0,15.167],[0,7.37],[-1.322922,4.341954],
+    [.450962,-4.776483],[0,7.37],[13.1545,7.37],[13.1545,-5.5],[0,-5.5],
+    [0,-.44835],[-2.377264,-.44835],[0,-.44835],[0,-5.5],[15.8735,-5.5],
+    [15.8735,7.37],[-7.435191,8.052004]
+   ],.032,8.936)
+   for(const u of [20.555,21.817,23.933])
+    interiorWalk('North dining terrace '+u,north,[[u,14.241],[u,2],[17.964,2]],.476,4.706)
+   for(const side of [-1,1]){
+    const [x,z]=north(-21.1745,18.87),[a,b]=north(-21.1745+side,18.87)
+    const o={x,z,y:j.landAt(x,z,.24)}
+    if(o.y==null)throw Error('North dining ramp blocked')
+    for(let k=0;k<5;k++)j.walkDistance(o,.438*(a-x),.438*(b-z))
+    if((o.x-x)*(a-x)+(o.z-z)*(b-z)>1.22)throw Error('North dining ramp rail crossed')
+   }
+  }
+  {
+   const gym=(u,v)=>j.jwWorld(715.015,897.617,-1.524,u,v)
+   const stair=(u,v)=>[-3.721+(u-v)*Math.SQRT1_2,-3.721+(u+v)*Math.SQRT1_2]
+   const hall=[5.799789,5.800301],foot=stair(0,5.85),top=stair(0,-5.4)
+   const left=stair(-2.287,-5.4),right=stair(-2.287,5.85)
+   interiorWalk('Gym entrances',gym,[[-22.5,-22.5],hall,[11.5,11.5]],.153,.153)
+   interiorWalk('Gym pools',gym,[[5.837324,-15.388196],hall,[-16.385043,5.837293]],.153,.153)
+   interiorWalk('Gym stairs',gym,[hall,[-8.5,5.8],[-8.5,.415],foot,top,left,right,foot,top],.171,7.913)
+   interiorWalk('Gym 2F',gym,[top,left,[-10.73,-9.45],[-10.73,-12.266],[-10.679495,-29.000287]],4.033,4.056)
+   // Cross the gallery at both courts, just outside the angled stair guards.
+   for(const d of [9.1,9.43,9.72]){
+    interiorWalk('Gym 3F '+d,gym,[
+     [5.837396,-13.999703],[5.837,-d],[1.135,-d],stair(0,-6.88),top,left,right,
+     [-d,-1.2],[-d,5.837],[-14.000184,5.83672]
+    ],7.913,7.945)
+   }
+  }
   // Sample the entire painted crossing, including both ends of each stripe.
   const crossings=[[1131.15,775.76,-45.14],[1343.32,493.48,-68.01],[1013.53,180.74,28.32],
    [585.18,694.14,-62.83],[461.53,920.41,-60.55],[355.68,946.89,27.58]]

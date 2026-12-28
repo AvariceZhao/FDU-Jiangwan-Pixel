@@ -43,6 +43,7 @@ function buildWalkWorld(arr){
   if(kind<0||kind===jwLeafTips||kind===24||kind===45||kind===16||kind===17||kind===37||kind===38||kind===39||kind===62||kind===65||kind===67||kind===70||kind===77||kind===78||y-h/2>18||y+h/2<-.85||w+d<.134)continue
   obstacle({x,z,w:w/2,d:d/2,c:cos(a),s:sin(a),top:y+h/2,base:y-h/2,n,kind})
  }
+ for(const extra of current.walkExtras??[])obstacle(extra)
  current.kinds=[...kinds].sort((a,b)=>a-b)
  // Dense details occur in pockets (atriums, parked cycles).
  // Refine only those tiles, leaving the already compact campus draw list alone.
