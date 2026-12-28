@@ -245,6 +245,9 @@ function jwGroveMeshes(put){
  jwLeafField()
 }
 
+function jwMapGroveDetail(unit){
+ return unit<.071?4:unit<.151?3:unit<.329?2:unit<.853?1:0
+}
 function jwGroveDetail(mesh,cam,shadowPass){
  const {grove,deciduous}=mesh.userData
  let detail
@@ -255,10 +258,7 @@ function jwGroveDetail(mesh,cam,shadowPass){
   const d2=dx*dx+dz*dz
   if(cam.far<=800&&d2>530*530){mesh.visible=false;return}
   detail=d2<64*64?4:d2<121*121?3:d2<214*214?2:d2<360*360?1:0
- }else{
-  const unit=view.span/D
-  detail=unit<.071?4:unit<.151?3:unit<.329?2:unit<.853?1:0
- }
+ }else detail=jwMapGroveDetail(view.span/D)
  // Far summer crowns hide thin branches. Keep the frame of every bare
  // tree visible on the winter map, even at the full campus extent.
  if(season===3)detail=max(detail,2)

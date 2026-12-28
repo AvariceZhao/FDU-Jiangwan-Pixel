@@ -95,10 +95,31 @@ function buildWalkWorld(arr){
 const trimMatrix=new T.Matrix4(),trimClip=new T.Frustum()
 function trimWorld(cam){
  trimClip.setFromProjectionMatrix(trimMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
- for(let m of current.batches)if(m.visible&&!trimClip.intersectsBox(m.boundingBox))m.visible=false
+ // Test the same farthest box corner as Frustum.intersectsBox.
+ const planes=trimClip.planes
+ for(const m of current.mapLOD?.items||current.batches)if(m.visible){
+  const a=m.boundingBox.min,b=m.boundingBox.max
+  for(let i=0;i<6;i++){
+   const p=planes[i],n=p.normal
+   if(n.x*(n.x>0?b.x:a.x)+n.y*(n.y>0?b.y:a.y)+n.z*(n.z>0?b.z:a.z)+p.constant<0){
+    m.visible=false;break
+   }
+  }
+ }
 }
 function lodView(cam,shadowPass=false){
  const visibleTrim=walkState||view.span/D<.53,visibleMid=walkState||view.span/D<1.45
+ // Panning and orbiting do not change map detail. Restore the full list
+ // before the reflection, then clip against the new camera as usual.
+ if(walkState||shadowPass)current.mapLOD=null
+ else{
+  const grove=jwMapGroveDetail(view.span/D),last=current.mapLOD
+  if(last&&last.season===season&&last.grove===grove&&last.visibleTrim===visibleTrim&&last.visibleMid===visibleMid){
+   for(const m of last.items)m.visible=true
+   return
+  }
+  current.mapLOD={season,grove,visibleTrim,visibleMid,items:[]}
+ }
  for(let mesh of current.batches){
   const l=mesh.userData.level
   mesh.geometry.drawRange.count=shadowPass?36:18
@@ -117,6 +138,7 @@ function lodView(cam,shadowPass=false){
   m.count=q===season?m.instanceMatrix.count:0
   if(!m.count)m.visible=false
  }
+ if(current.mapLOD)for(const m of current.batches)if(m.visible)current.mapLOD.items.push(m)
 }
 function onCampus(x,z){return jwInside(current.border,x,z)}
 function inTile(o,x,z,r=.25){

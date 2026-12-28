@@ -52,9 +52,19 @@ function lightUpdate(cam){
  lamplight.visible=halllight.visible=k>.03
  if(k<.03)return
  lamplight.material.opacity=.38*k;halllight.material.opacity=.32*k
- lamplight.userData.list.forEach(([x,y,z,size=10],i)=>{
-  let m=size*(walkState?.66:clamp((camera.top-camera.bottom)/570,.82,2.1))
-  lamplight.setMatrixAt(i,mat4.makeRotationFromQuaternion(cam.quaternion).scale(V(m,m,1)).setPosition(x,y,z))
- })
+ // Every glow faces the same camera. Compute its rotation once, then
+ // scale the first two matrix columns by each light's apparent size.
+ const data=lamplight.userData,factor=walkState?.66:clamp((camera.top-camera.bottom)/570,.82,2.1)
+ const q=cam.quaternion
+ if(data.factor===factor&&Object.is(data.qx,q.x)&&Object.is(data.qy,q.y)&&Object.is(data.qz,q.z)&&Object.is(data.qw,q.w))return
+ data.factor=factor;data.qx=q.x;data.qy=q.y;data.qz=q.z;data.qw=q.w
+ const basis=mat4.makeRotationFromQuaternion(cam.quaternion).elements,out=lamplight.instanceMatrix.array
+ for(let i=0,j=0;i<data.list.length;i++,j+=16){
+  const row=data.list[i],m=(row[3]===undefined?10:row[3])*factor
+  out[j]=basis[0]*m;out[j+1]=basis[1]*m;out[j+2]=basis[2]*m;out[j+3]=basis[3]*m
+  out[j+4]=basis[4]*m;out[j+5]=basis[5]*m;out[j+6]=basis[6]*m;out[j+7]=basis[7]*m
+  out[j+8]=basis[8];out[j+9]=basis[9];out[j+10]=basis[10];out[j+11]=0
+  out[j+12]=row[0];out[j+13]=row[1];out[j+14]=row[2];out[j+15]=1
+ }
  lamplight.instanceMatrix.needsUpdate=true
 }

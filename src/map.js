@@ -129,6 +129,20 @@ function measureLabels(){
  for(let p of spots){if(!p.el)continue;p.el.hidden=false}
  for(let p of spots){if(!p.el)continue;p.lw=p.el.offsetWidth||72;p.lh=p.el.offsetHeight||28}
 }
+// The camera changes every frame, but each place has a fixed rank.
+// Reorder the labels only when a selection or route changes their priority.
+let labelOrder
+function orderedLabels(route){
+ const from=route?journey.from:null,to=route?journey.to:null,last=labelOrder
+ if(last&&last.spots===spots&&last.focusId===focusId&&last.hover===hover&&last.from===from&&last.to===to)return last.items
+ const items=spots.map(p=>{
+  const score=(p.id===focusId?100:0)+(p.id===from||p.id===to?85:0)+(p.id===hover?60:0)+p.rank
+  return {p,score}
+ })
+ items.sort((a,b)=>b.score-a.score)
+ labelOrder={spots,focusId,hover,from,to,items}
+ return items
+}
 function layoutLabels(){
  if(walkState||!spots)return
  document.body.classList.toggle('insetMap',view.span<750||!zone||zone!=='all')
@@ -141,11 +155,10 @@ function layoutLabels(){
   let {left,top,right,bottom}=e.getBoundingClientRect()
   buf.push([left-5,top-5,right+5,bottom+5])}
  for(let b of ['brand','zones','air','airToggle','navTools','dock','helpRow','saveRow','placeCard','routeBadge','panel','clockPopup'])avoid(b)
- const priority=p=>(p.id===focusId?100:0)+(route&&[journey.from,journey.to].includes(p.id)?85:0)+(hover===p.id?60:0)+p.rank
- let active=new Set(),sorted=[...spots].sort((a,b)=>priority(b)-priority(a))
- for(let p of sorted){
+ let active=new Set()
+ for(const {p,score} of orderedLabels(route)){
   if(active.size>=lim)break
-  let strong=priority(p)>50
+  const strong=score>50
   if(!strong&&(route||wide&&p.rank<5||view.span<.481*p.size))continue
   let [x,y]=sxy(p.x,p.z,max(p.h,p.peak*.96)+.5)
   if(!isFinite(x)||x<18||x>W-18||y<19||y>D-13)continue
@@ -160,7 +173,7 @@ function layoutLabels(){
    const el=p.el
    el.style.transform='translate('+round(b[0])+'px,'+round(b[1])+'px)'
    if(p.stem!==l){el.style.setProperty('--l',l+'px');p.stem=l}
-   el.classList.toggle('hot',strong)
+   if(p.pinHot!==strong){el.classList.toggle('hot',strong);p.pinHot=strong}
    buf.push(b,[x-4,b[3],x+4,y+4]);break
   }
  }
