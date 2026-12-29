@@ -554,8 +554,13 @@ function jwSurfacing(){
  // A light stipple of chipped corners and changes in tile colour. Clipping
  // in each yard keeps it off lawns, paths and adjoining darker surfaces.
  for(const [i,[k,pad]] of pads.entries()){
+  // The side court, covered passage and parking returns are modelled together.
+  if(i===484||i===433||i===464||i===465||i===480)continue
   // The inset bays have asphalt footprints and a continuous sidewalk.
   if(i===286||i===287||i===331||i===332||i===351)continue
+  // A single paved walk now fronts the north dining hall. The old
+  // strips crossed both lawns and ended in the grass by the ramp.
+  if(i>=229&&i<=232)continue
   // Keep pad 593 on the planted verge before its turn past the hall.
   let p=pad
   if(i===593)p=pad.map(([x,z])=>[x,min(z,866.31)])
@@ -570,7 +575,7 @@ function jwSurfacing(){
   // The hard returns now meet the entrance levels in the terrain mesh.
   // Do not bleed their old soft-edged underpaint over the planted verge.
   if(i>=413&&i<=419||i>=532&&i<=540||i===552||i===553||
-     i===440||i===441||i===447||i===448||i===251||i===252||i===267||
+     i>=440&&i<=443||i===447||i===448||i===251||i===252||i===267||
      i===361||i===362||i>=455&&i<=460)continue
   // The three hall approaches are now continuous stone. The scalloped
   // Zhihua return meets the arch on the slab axis, clear of the lawn.

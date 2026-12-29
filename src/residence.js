@@ -426,6 +426,36 @@ function jwResidenceDetails(){
 // The first bay between the dormitory avenue and the bicycle lane is
 // only 1.52 m deep. A single apron links both garden entrances to it.
 function jwVillagePassage(site){
+ // Roll the cycle bay at No. 16 down to both street corners. The outer
+ // granite course follows the splay and stays clear of the centre line.
+ function bikeApron(lo,hi,front){
+  jwPavedYard(site,445.583,912.679,-60.634).mouth(181,-11,-9,lo-.11,hi+.11)
+  const pt=(x,z,y)=>[...jwWorld(445.583,912.679,-60.634,x,z),y,z-lo,x-front]
+  // Match the outdoor walk's actual boundary stations and riser heights.
+  const edge=[pt(-12.7,lo,.058),pt(-12.0034,-105.9164,.058),pt(-11.341,-105.922,.058),
+   pt(-11.0185,-105.9199,.046),pt(-10.6683,-105.9907,.033),pt(-10.318,-106.0616,.021),
+   pt(-10.061,-106.015,.0112),pt(-9.8708,-105.9805,.004)]
+  let prior
+  function band(row,stone=true){
+   if(prior)for(let i=0;i<4;i++){
+    const trim=stone&&i>1
+    site.quad(prior[i],row[i],row[i+1],prior[i+1],trim?i===2?0xd0c6b3:0xa89e8d:0xb7aa92,91,trim?2:0)
+   }
+   prior=row
+  }
+  band(edge.slice(3))
+  for(const z of [lo+.37,lo+.98,lo+1.57,lo+1.94,hi-1.94,hi-1.57,hi-.98,hi-.37,hi]){
+   const d=Math.min(z-lo,hi-z),t=Math.min(1,d/1.94)
+   const x=front-(z<lo+2?1.47:1.55)*(1-t*t*(3-2*t)),h=.017+.025*Math.min(1,d/1.14)
+   const row=[pt(-12.7,z,.042),pt(-10.68,z,.042),pt(x-.34,z,h),pt(x-.19,z,.004+(h-.004)*.89),pt(x,z,.004)]
+   if(z===lo+.37)for(let i=0;i<3;i++)site.tri(edge[i],edge[i+1],row[0],0xb7aa92,91,0)
+   band(row)
+  }
+  // Carry the inner paving up to the adjoining tiled bay behind the kerb.
+  for(const [x,z,y] of [[-9.901,-68.982,.045],[-9.73,-66.94,.045],[-9.687,-66.44,.004]])
+   band([pt(-12.7,z,y),pt(-10.68,z,y),pt(x-.34,z,y),pt(x-.19,z,y),pt(x,z,.004)],false)
+ }
+ bikeApron(-105.916,-70.9725,-8.4)
  // Four corners at the actual asphalt edges. Stop short of the tree well.
  const front=[[344.350,859.900],[353.760,865.166]]
  const back=[[343.620,861.220],[352.997,866.544]]

@@ -1,6 +1,9 @@
 // Inset bays share their two tangent points with the street.
 // Each row gives the road, side, edge distances, depth, stall count and kerb line.
 const jwParkingPockets=[
+ [161,-1,7.809,20.193,5.002,4,[[876.7333,968.9708],[876.994,968.7692],[877.0663,968.4161],[875.8465,964.5194],[875.8753,964.1487],[876.1304,963.9101],[886.0581,960.714],[886.4046,960.759],[886.6442,961.0432],[887.9268,964.9197],[888.1915,965.1643],[888.521,965.176]]],
+ [161,-1,27.41,34.692,4.896,2,[[891.4649,959.3072],[891.3475,958.9992],[891.0305,958.8277],[887.0535,958.8645],[886.7071,958.7295],[886.5526,958.4162],[886.4595,953.1058],[886.6029,952.7873],[886.9444,952.6403],[890.9202,952.5376],[891.231,952.3551],[891.3376,952.0432]]],
+ [128,-1,16.237,57.016,4.963,15,[[661.5603,897.9097],[661.9154,898.0364],[662.1271,898.2858],[668.4437,898.2628],[668.9307,898.558],[669.0988,899.1617],[669.1478,901.0026],[669.1749,902.0192],[669.226,903.9425],[669.2531,904.9592],[669.8929,929.0097],[669.92,930.0263],[669.9712,931.9496],[669.9982,932.9663],[670.1149,937.3532],[670.0064,937.7862],[669.6764,938.0921],[663.6257,938.3341],[663.2657,938.4518],[663.1722,938.6275]]],
  [72,1,19.806,29.28,2.54,1,[[1022.1881,525.4162],[1022.5514,525.2536],[1022.8948,525.3123],[1024.5398,526.417],[1024.9274,526.4057],[1025.2869,526.2472],[1026.7634,525.121],[1029.707,523.0715],[1029.9679,522.7778],[1030.0973,522.4123],[1029.549,520.5082],[1029.5982,520.1632],[1029.8642,519.8671]]],
  [72,1,39.9,49.22,2.54,1,[[1038.9388,514.3743],[1039.3217,514.2656],[1039.6531,514.3731],[1041.1222,515.7029],[1041.5073,515.7474],[1041.8859,515.6423],[1042.5581,515.2686],[1046.6028,513.2055],[1046.9013,512.95],[1047.0792,512.6055],[1046.7951,510.6445],[1046.8908,510.3094],[1047.1946,510.0523]]],
  [72,1,53.42,81.323,2.54,4,[[1050.936,508.1439],[1051.3225,508.0489],[1051.65,508.1681],[1053.0707,509.5494],[1053.454,509.6075],[1053.8361,509.5159],[1062.1807,505.2595],[1073.3096,500.2071],[1075.2987,499.4378],[1075.6218,499.2142],[1075.8341,498.8898],[1075.7524,496.91],[1075.882,496.5865],[1076.2106,496.3619]]],
@@ -123,13 +126,14 @@ function jwKerbs(){
     p.rz=(z+v)/d
     p.m=b+(e-b)*(ends[i]-ends[1])/(ends[n]-ends[1])
     const j=min(i,n+1-i)
-    p.limit=count===7?(j<3?.327:.183):(j<6?.418:.808)
-    p.h=1
-    p.grass=count<7
-    p.compact=p.bend=true
+    p.limit=id!==72?(j<3&&id!==128?.327:.183):(j<6?.418:.808)
+    // Lower the kerb at both west doors of the sports hall.
+    p.h=id===128&&(i===8||i===9||i===12||i===13)?.415:1
+    p.grass=id===72
+    p.bend=true
    }
    for(const t of [left,right]){
-    t.bend=t.compact=true
+    t.bend=true
     t.limit=min(t.limit,.42)
    }
    row.splice(from,to-from,...points.slice(1,-1))
@@ -198,7 +202,12 @@ function jwKerbs(){
  // Stone-face stations for the junctions. Positive stations end
  // a run and negative stations start one. Keep the front, channel and back
  // slope continuous through the 57 cm turns and asymmetric curves.
+ // The parallel drop-off drive and the carriageway flank a single,
+ // tapered stone island. Both kerbs meet on the same rounded end.
+ const divider=[108,1,-5.871,103,-74.78,[-1,.816,.816,.183,.809,.809,10]]
+ const nose=[]
  const returns=[
+  divider,
   [142,-1,94.91664,143,87.83851],[142,1,95.65762,143,-92.52079],
   [162,1,-3.77313,161,88.96245],[162,-1,-3.734,161,-94.56588],
   // Side, height at each tangent, back width, two tangent lengths and samples.
@@ -229,13 +238,38 @@ function jwKerbs(){
     spans.push([...tail.filter(u=>u.m<m),end])
     // Preserve the opposite side of the junction on the through road.
     tail=id===2?row.filter(u=>u.m>96):[]
-   }else tail=[end,...row.slice(j)]
+   }else{
+    // The through road continues to the other side of the drop-off.
+    if(pair===divider&&id===103)spans.push(tail.filter(u=>u.m<71))
+    tail=[end,...row.slice(j)]
+   }
    for(const u of row){
     const d=abs(u.m-m)
     if(d<1.54+.483)u.bend=true
     if(d>=1.54)continue
     u.h=h
     u.limit=min(u.limit,limit+.86*d)
+   }
+   if(pair===divider){
+    const start=id===108,stop=start?22:90.97
+    const last=tail.findIndex(u=>u.m>=stop)
+    for(let i=0;i<=last;i++){
+     tail[i].h=.816
+     tail[i].limit=.183
+    }
+    tail[last].bend=true
+    const end=tail.findIndex(u=>u.m>=(start?26.23:94.74))
+    for(let i=last+1;i<=end;i++){
+     tail[i].limit=.183
+     tail[i].bend=true
+    }
+    if(!start)for(let i=end+1;i<tail.length&&tail[i].m<96.96;i++){
+     tail[i].limit=.183
+     tail[i].bend=true
+    }
+    pair[start?'bank':'verge']=tail.slice(last,end+1)
+    const edge=tail.slice(0,last+1).filter((p,i)=>!i||p.bend)
+    pair[start?'inner':'outer']=edge
    }
    pair[id===spur?'from':'to']=end
   }
@@ -244,7 +278,7 @@ function jwKerbs(){
  }
  // The north fork and bends have unequal lane widths. Fit both tangent
  // lengths independently and turn the stone section with the curve.
- function northReturn(p,q,side,profile){
+ function northReturn(p,q,side,profile,tip){
   const [,,,limit,u,v,n,bank]=profile
   const x=p.x+u*p.rz*side,z=p.z-u*p.rx*side
   const y=q.x-v*q.rz*side,w=q.z+v*q.rx*side
@@ -257,18 +291,50 @@ function jwKerbs(){
    const next=i===n?{...q}:{
     x:cubic(p.x,x,y,q.x),z:cubic(p.z,z,w,q.z),rx:-k*dz,rz:k*dx,limit,h:p.h+(q.h-p.h)*t
    }
+   if(tip&&i<n)nose.push(next)
    if(bank&&t<.5)next.limit+=bank*sin(2*t*Math.PI)**2
    m+=hypot(next.x-prev.x,next.z-prev.z)
    next.m=m
-   emit(prev,next,side,true,max(prev.limit,next.limit))
+   emit(prev,next,side,true)
    prev=next
   }
  }
+ // The survey splits a few continuous roads in two. Trim the false
+ // ramps only at matched, uninterrupted ends. A negative ID denotes
+ // the first station, a positive ID the last, on either side of a cut.
+ const continuations=[[-10,-119],[10,-126],[-13,210],[13,-123],[12,-168],[-14,-167],[144,-164]]
+  .map(([a,b])=>({a,b,from:{},to:{}}))
+ function join(row,id,side,length){
+  for(const {a,b,from,to} of continuations){
+   const end=abs(a)===id?a:abs(b)===id?b:0
+   if(!end)continue
+   let p
+   if(end<0){
+    if(row[0].m!==0)continue
+    row.splice(0,row.findIndex(t=>t.m>=2.59))
+    p=row[0]
+   }else{
+    if(row[row.length-1].m!==length)continue
+    row.length=row.findIndex(t=>t.m>length-2.59)
+    p=row[row.length-1]
+   }
+   p.h=1
+   p.bend=true
+   const edge=end===a?from:to
+   edge[side*end>0?'left':'right']=p
+  }
+ }
  function fillets(){
+  for(const {from,to} of continuations){
+   for(const [p,q,side] of [[from.left,to.right,1],[from.right,to.left,-1]]){
+    const u=hypot(p.x-q.x,p.z-q.z)/3
+    northReturn(p,q,side,[-side,1,1,min(p.limit,q.limit),u,u,4])
+   }
+  }
   for(const pair of returns){
    const [,edge,a,,,profile]=pair,{from:p,to:q}=pair
    const side=edge*Math.sign(a)
-   if(profile){northReturn(p,q,side,profile);continue}
+   if(profile){northReturn(p,q,side,profile,pair===divider);continue}
    let prev=p,m=p.m
    for(let i=1;i<=5;i++){
     const t=i/5,c=cos(t*Math.PI/2),s=sin(t*Math.PI/2)
@@ -280,16 +346,19 @@ function jwKerbs(){
     }
     m+=hypot(next.x-prev.x,next.z-prev.z)
     next.m=m
-    emit(prev,next,side,true,.44)
+    emit(prev,next,side,true)
     prev=next
    }
   }
  }
- function emit(p,q,side,grass,reach=1.72){
+ function emit(p,q,side,grass){
   const dx=q.x-p.x,dz=q.z-p.z,l=hypot(dx,dz)
   if(l<.012)return
   const tx=dx/l,tz=dz/l,nx=-tz*side,nz=tx*side
   const a=p.rx*tx+p.rz*tz,b=q.rx*tx+q.rz*tz
+  // A compressed verge on a tight inside corner may be only the stone
+  // itself. Test the actual section, just as we do for its support plane.
+  const reach=max(p.limit,q.limit)
   if(l+reach*(b-a)<.007)return
   const datum={x:p.x,z:p.z,tx,tz,nx,nz,a,b,l,h0:p.h,h1:q.h,w0:p.limit,w1:q.limit}
   index(edgeIndex,p.x,p.z,q.x,q.z,1.83,datum)
@@ -413,7 +482,6 @@ function jwKerbs(){
    }else if(id===50){
     if(side<0){
      if(m<6.8)width=.183
-     if(m>62)p.compact=true
     }else{
      if(m<27)width=.24+.21*max(0,m-19.85)
      if(m>75)width=.183
@@ -429,7 +497,6 @@ function jwKerbs(){
      if(m<6.7)width=.183
      if(m<5.62||m>=51)p.h=0
      if(m>43)width=.42
-     if(m>47)p.compact=true
     }else if(m<27){
      width=.183
      inset=.163*max(0,min(1,(26.7-m)/2.3))
@@ -447,7 +514,32 @@ function jwKerbs(){
    p.bend=deviates('x')||deviates('z')||deviates('rx')||deviates('rz')||deviates('limit')
   }
  }
+ // A blind drive has one continuous channel around its closed end. Start
+ // the asphalt at the last bend so survey clipping leaves no straight seam.
+ function terminal(row,side,r){
+  const end=row[row.length-1]
+  let j=row.length-2
+  while(j>0&&!row[j].bend)j--
+  for(let i=j;i<row.length;i++){
+   row[i].h=1
+   row[i].grass=true
+  }
+  const start=[row[j].x,row[j].z]
+  if(side>0){current.driveEnd.push(start);return}
+  const points=current.driveEnd=[start,[end.x,end.z]]
+  const x=end.x-r*end.rx,z=end.z-r*end.rz,n=ceil(Math.PI*r/1.016)
+  let p={...end,limit:1.72}
+  for(let i=1;i<=n;i++){
+   const a=i*Math.PI/n,c=cos(a),s=sin(a)
+   const rx=end.rx*c-end.rz*s,rz=end.rz*c+end.rx*s
+   const q={x:x+r*rx,z:z+r*rz,rx,rz,h:1,limit:1.72,m:end.m+a*r}
+   emit(p,q,side,true)
+   points.push([q.x,q.z])
+   p=q
+  }
+ }
  function lay(id,w,ps,side){
+  if(id===155)ps=[...ps.slice(0,-1),...jwSouthAccess[1].slice(1)]
   // The two source centre lines split at the library. The north kerb
   // follows the older alignment and the south one follows survey 120.
   if(id===120&&side===-1){
@@ -491,6 +583,7 @@ function jwKerbs(){
    }
    m+=l
   }
+  if(id===155)terminal(row,side,w*.5)
   if(id===120){
    for(let q of row)if(row[row.length-1].m-q.m<1.62)q.h=1
    ;(current.libraryEdges??=[]).push(row.filter(q=>q.bend).map(q=>[q.x,q.z]))
@@ -498,12 +591,25 @@ function jwKerbs(){
   for(const section of trim(row,id,side,w)){
    shoulder(section,id)
    pockets(section,id,side)
+   if(id===161)for(const p of section){
+    if(side<0&&p.m>20.19&&p.m<27.41){
+     p.limit=.273
+     p.bend=p.grass=true
+    }
+    if(side>0&&p.m>27.44&&p.m<64.25){
+     p.grass=false
+     p.limit=.183
+     p.bend=true
+     p.h=min(.553,p.h)
+    }
+   }
    if(id===6)roundChemistry(section,side)
    if(id===3&&side===-1)for(const p of section)if(p.z>379.2&&p.z<383.75)p.h=0
    // Lower both sides of the approaches to the stone aprons. Use the actual
    // cut of the back slope so walks and driveways share the same transition.
    if(watersideLane(id))for(const p of section)if(p.h)p.h=p.limit<.4?.16:.74
    if(northDrive(id))northVerge(section,id,side)
+   join(section,id,side,m)
    for(const strip of turn(section,id,side))build(strip,side)
   }
  }
@@ -540,7 +646,7 @@ function jwKerbs(){
   for(let j=1;j<row.length;j++){
    const p=row[j],q=row[j+1]
    if(q&&!p.bend&&p.grass===prev.grass&&abs((q.h-p.h)*(p.m-prev.m)-(p.h-prev.h)*(q.m-p.m))<1e-5)continue
-   if(p.h>0||prev.h>0)emit(prev,p,side,prev.grass,p.compact?max(p.limit,prev.limit):1.72)
+   if(p.h>0||prev.h>0)emit(prev,p,side,prev.grass)
    prev=p
   }
  }
@@ -552,6 +658,11 @@ function jwKerbs(){
   for(let s of [-1,1])lay(i,w,p,s)
  }
  fillets()
+ current.driveDivider=[...divider.inner.reverse(),...nose,...divider.outer].map(p=>{
+  const x=p.x+.18*p.rx,z=p.z+.18*p.rz
+  return [x,z,.097,...jwLocal(x,z,850,436,-43.56)]
+ })
+ current.dividerBed=[...divider.bank.reverse(),...divider.verge].map(p=>[p.x+.18*p.rx,p.z+.18*p.rz,.108*p.h])
  current.courtOpenings=null
  current.kerbIndex=edgeIndex
 }

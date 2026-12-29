@@ -1,5 +1,6 @@
 // Keep the kerbs on either side of the campus contour the same width.
 const jwTownStreetInk=[[3.37,'#a39a83'],[2.8,'#ebdcb9'],[.54,'#746e64'],[0,'#8c8e88']]
+const jwSouthAccess=[10.434,[[605.1,1164.45],[603.7,1172.3],[603.6,1177]]]
 const jwTownLaneInk=[[2.12,'#958870'],[1.62,'#f4e4be'],[.43,'#776f62'],[0,'#9b9990']]
 // The lake east of the campus follows the reference shoreline, with
 // the tree island inside the inlet and a curved promenade to the south.
@@ -321,7 +322,7 @@ function jwPerimeter(){
  roads[20][1][0]=[1380.6,201.6]
  roads[35][1].splice(-1,1,[452.4,1241.8])
  // The southern access drive stops on dry ground between two trees.
- const access=[10.434,[[605.1,1164.45],[603.7,1172.3],[603.6,1177]]]
+ const access=jwSouthAccess
  const network=[...roads,...trunks]
  const [lake,island]=jwParkLagoon(),quay=jwLakeQuay(59.3)
  // Reuse the unused margin of the existing high-resolution ground.

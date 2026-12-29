@@ -149,17 +149,40 @@ function jwRelief(){
   fill([[1078.3,401.4],[1077.92,400.279],[1079.273,400.687]],.004,0x8a8b8a,91,1)
   // Close the paved nose at the fork of the north drives.
   fill([[970.795,251.445],[973.42,253.183],[973.16,253.581],[970.701,252.356],[970.914,251.935]],.005,0x89898b,91,1)
+  if(current.driveEnd){
+   fill(current.driveEnd,.004,0x8a8b8a,91,1)
+   current.driveEnd=null
+  }
   if(current.libraryEdges){
    const [north,south]=current.libraryEdges
    fill([...north,[922.7267,582.6406],...south.reverse()],.006,0x89898b,91,1)
    current.libraryEdges=null
   }
+  // Cap the median right up to the inner edge of its two kerbs.
+  const cap=current.driveDivider,a=cap[0],b=cap[cap.length-1]
+  for(const [i,j,k] of T.ShapeUtils.triangulateShape(cap.map(p=>new T.Vector2(p[0],p[1])),[]))
+   site.tri(cap[i],cap[j],cap[k],0xc2b9aa,91,2)
+  site.quad(b,a,[a[0],a[1],-.004],[b[0],b[1],-.004],0x928574,88,0,false)
+  // The planted end falls toward the pedestrian crossing. Stop the shrubs
+  // well short of the sight line at the zebra stripes.
+  const bed=current.dividerBed,center=[864.155,423.049,.186]
+  for(let i=0;i<bed.length;i++){
+   const u=bed[i],v=bed[(i+1)%bed.length]
+   site.tri(u,v,center,0x87b353,91,6)
+   if(i===bed.length-1)site.quad(u,v,[v[0],v[1],-.004],[u[0],u[1],-.004],0x795e48,88,0,false)
+  }
+  for(let i=-1;i<=1;i++){
+   const x=center[0]+.575*i,z=center[1]-.544*i
+   at(x,z,.761,()=>bush(0,0,.73-.065*i,0x6b9645),site.level(x,z)-.05)
+  }
+  current.driveDivider=current.dividerBed=null
   meadow=jwMeadows(site.cover)
   if(plantPhysics)plantPhysics()
   if(plantBiology)plantBiology()
   plantAprons()
   jwLawReturns(site)
   jwWestParking(site)
+  jwServiceGarden(site)
   jwGroundFlora(site)
   jwQuayLawns(site)
   jwShoreGrades(site)
@@ -1057,8 +1080,8 @@ function jwInsetParking(site,car){
  const cols=[0xe9e7e2,0x41506a,0xe4e4df,0x30353e,0xa5adb4,0x353c43,0xd7dcdb,0x884039]
  const paint=0xe7e5d8
  for(const [id,s,b,,depth,n,lip] of jwParkingPockets){
-  const short=n===7,stall=id===95?depth-.68*s:depth
-  const order=id===95?(s>0?[0,-1,3,-1,2,7,6]:[3,1,4,0,6,3,-1]):id===106?[4,3,-1,2,1,-1,0]:n===4?[6,5,-1,0]:b<30?[3]:[2]
+  const short=id!==72,stall=id===95?depth-.68*s:depth
+  const order=id===128?[-1,-1,-1,1,-1,0,4,3,-1,1,-1,0,-1,-1,6]:id===161?(n===4?[4,0,-1,1]:[6,2]):id===95?(s>0?[0,-1,3,-1,2,7,6]:[3,1,4,0,6,3,-1]):id===106?[4,3,-1,2,1,-1,0]:n===4?[6,5,-1,0]:b<30?[3]:[2]
   const rear=lip.slice(5,-5)
   const legs=[]
   let length=0
@@ -1083,6 +1106,25 @@ function jwInsetParking(site,car){
    if(i<n)B(y*.5,-s*(stall-.191),.0006,y-.081,.081,.009,paint,6)
   })
   for(let j=0;j<n;j++)place((j+.5)*pitch,()=>{
+   if(id===128){
+    if(j===1||j===12){
+     // The footway stays recessed from traffic. Its two reserved bays
+     // meet the low kerb, then fall to road level inside the white line.
+     const pt=(u,v,h)=>[...dot(u,v),h,u,v]
+     for(const e of duo){
+      const x=.959*e
+      site.quad(pt(x,0,.057),pt(x,3.37,.004),pt(x*1.253,3.37,.004),pt(x*1.253,0,.004),0xaea69c,91,2)
+     }
+     site.quad(pt(-.959,0,.057),pt(-.959,3.37,.004),pt(.959,3.37,.004),pt(.959,0,.057),0xd1c6b3,91,0)
+     return
+    }
+    B(0,stall-.191,.0006,pitch-.694,.081,.009,paint,6)
+    B(0,.246,.0007,pitch-.091,.082,.009,paint,6)
+    if(j%3===0){
+     B(0,6.764,.0006,.684,.318,.012,0x494947,6)
+     for(let a=-4;a<=4;a++)B(a*.073,6.764,.012,.027,.267,.004,0x252b2a,6)
+    }
+   }
    if(short)for(let v of duo){
     const x=v*.749,z=-s*.438
     B(x,z,.001,.529,.154,.091,0x373a3c,6)
@@ -1090,7 +1132,7 @@ function jwInsetParking(site,car){
    }
    if(order[j]<0)return
    const shift=short?((j%3)-1)*.055:0
-   at(shift,-s*(stall/2+(short?.038:0)),short?(s<0?0:PI):PI/2,()=>{
+   at(shift,-s*(stall/2+(short?.038:0)),short?(s<0&&!(id===128&&j===7)?0:PI):PI/2,()=>{
     car(cols[order[j]],(order[j]+j)%3)
    })
   })
@@ -1212,5 +1254,59 @@ function jwMathSeats(site){
    B(x+.024,z+.027*cos(i),.162,.359,.341,h-.117,i%3?0x85ad4f:0x76a345,64,.237*i)
    B(x-.062,z+.142,.138,.20+.033*sin(i*3),.141,h-.14+.032*cos(i),0x729c4d,64,.69*i)
   }
+ })
+}
+
+
+// The small court inside the curved service block shares its granite
+// return with the lower arcade. Build turf from the actual inner mitres.
+function jwServiceGarden(site){
+ const x=922.181,z=953.504,a=-17.577,yard=jwPavedYard(site,x,z,a),rim=[]
+ const ps=jwSurvey.pads[484][1].map(([u,v])=>[...jwLocal(u,v,x,z,a),1.168])
+ yard.edge(ps,1,true,0,rim)
+ const center=yard.pt(-3.998,-2.795,.268).slice(0,3)
+ const loam=rim.map(([u,v],i)=>[lerp(u,center[0],.18),lerp(v,center[1],.18),.205+.018*sin(i*1.271)])
+ for(let i=0;i<rim.length;i++){
+  const j=(i+1)%rim.length
+  site.quad(rim[i],rim[j],loam[j],loam[i],0x83aa56,91,6)
+  site.tri(loam[i],loam[j],center,0x8bb458,91,6)
+ }
+ yard.group(()=>{
+  const old=seed
+  seed=912317
+  for(const [u,v] of [[-6.211,-2.06],[-1.583,-3.225]]){
+   at(u,v,0,()=>tree(0,0,6.63+.466*sin(u),.59,{planted:true,crown:.82,trunk:.49,clearance:.29}),site.level(...dot(u,v))-.035)
+   for(let j=0;j<17;j++){
+    const angle=j*2.39997,r=.38+1.415*sqrt((j+.7)/17),p=u+r*cos(angle),q=v+r*sin(angle)
+    const [xx,zz]=dot(p,q)
+    if(site.cover(xx,zz,.34)===1)at(p,q,angle,()=>bush(0,0,.321+.181*ran(),[0x589143,0x91af4a,0x68973f][j%3]),site.level(xx,zz)-.035)
+   }
+  }
+  for(const p of [-9.41,-1.43])at(p,4.228,0,()=>{
+   B(0,0,.042,2.247,.534,.112,0x796f64,6)
+   B(0,0,.136,2.386,.615,.291,0x988c78,6)
+   B(0,0,.423,2.449,.693,.087,0xc6b9a8,6)
+   B(0,0,.503,2.251,.512,.02,0x59402e,6)
+   at(0,0,0,()=>{for(let j=-2;j<=2;j++)bush(j*.435,0,.483+.063*ran(),j%2?0x629045:0x87a649)},.515)
+  })
+  // Low garden lamps on the outside of the bow.
+  for(const j of [0,1,2,4]){
+   const t=.16+j*.247,p=-1.536-22.863*cos(t),q=1.082-22.863*sin(t)
+   const [xx,zz]=dot(p,q),base=site.level(xx,zz)
+   at(p,q,0,()=>{
+    B(0,0,-.025,.414,.414,.148,0x71726d,6)
+    B(0,0,.123,.236,.236,.329,0x5a666a,6)
+    B(0,0,.421,.104,.104,2.84,0x778486,6)
+    B(0,0,3.242,.311,.311,.063,0x5a6166,6)
+    for(let i=0;i<5;i++){
+     const w=.28+.084*i
+     B(0,0,3.305+i*.066,w,w,.066,0xffecc0,4)
+    }
+    B(0,0,3.635,.75,.75,.114,0x7c8989,6)
+    B(0,0,3.749,.357,.357,.052,0xb5bcb7,6)
+   },base)
+   lamps.push([xx,base+3.47,zz,4.1])
+  }
+  seed=old
  })
 }

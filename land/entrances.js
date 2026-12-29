@@ -25,7 +25,7 @@ function jwPavedYard(site,x,z,a){
  }
  // A granite edging, with a real riser, chamfer, top and a short return.
  // Cross-sections use a shared mitre, cut down over the length of a ramp.
- function edge(ps,side=1,loop=false,bank=.76){
+ function edge(ps,side=1,loop=false,bank=.76,rim=null){
   const n=ps.length
   function normal(i){
    if(!loop)i=max(0,min(n-2,i))
@@ -41,6 +41,7 @@ function jwPavedYard(site,x,z,a){
    const row=[[0,-.009],[0,.012+.139*t],[.018,.014+.154*t],[.166,.014+.154*t],[.166,.011+.112*t]]
    if(bank)row.push([bank,-.017])
    const verts=row.map(([d,y],j)=>j===5?pt(u+dx*d,v+dz*d,y):pt(u+dx*d,v+dz*d,y,m/1.016,d))
+   if(rim&&i<n)rim.push(verts[4].slice(0,3))
    if(prev)for(let j=0;j<row.length-1;j++){
     let a=prev[j],b=prev[j+1],c=verts[j+1],d=verts[j]
     if(j===4){
@@ -1341,6 +1342,8 @@ function jwNorthApron(site){
  // the forecourt. Keep the opposite footpath and the dormitory crossing.
  mouth(46,-25,27.676,18.1,28.2)
  mouth(46,26,30,-18.82,19.394)
+ // The pavers at the residence entrance run flush with this bend.
+ mouth(46,31.46,35.46,9.048,24.23)
  mouth(47,-4,4,26.8,40.78)
  // Sweep the stone invert, front arris, cap and actual soil shoulder on
  // the bisector. Row entries are x,z,pavement,top,bank width and crest.
@@ -1479,6 +1482,35 @@ function jwNorthApron(site){
   [34.899,.93,.002],[35.2525,.952,.008],[35.2525,9.1,.008],[35.005,9.105,.002],
   [35.03,11.029,.009],[35.049,12.472,.009],[34.898,15.509,.009],[34.617,17.422,.009],
   [34.063,17.422,.006],[34.063,-13.245,.006]],road,1)
+ // At the residential court a flush granite channel follows the
+ // boundary between the service drive and the apron. Match the two
+ // measured edges, including the extra joints through the bend.
+ {
+  const gutter=[
+   [35.005,9.105,.003,35.282,9.171,.004],
+   [35.03,11.029,.009,35.308,11.03,.004],
+   [35.049,12.472,.009,35.327,12.378,.004],
+   [34.898,15.509,.009,35.181,15.38,.004],
+   [34.652,17.179,.009,34.907,17.168,.004],
+   [34.617,17.422,.009,34.833,17.617,.005],
+   [34.437,18.644,.009,34.699,18.515,.005],
+   [34.345,18.935,.009,34.625,18.963,.004],
+   [33.934,20.228,.009,34.207,20.281,.004],
+   [33.848,20.5,.009,34.075,20.584,.004],
+   [33.68,20.794,.009,33.928,20.921,.004],
+   [32.974,22.028,.009,33.234,22.134,.004],
+   [32.856,22.234,.009,32.881,22.626,.004],
+   [31.61,23.7,.009,31.632,24.025,.004],
+   [31.323,23.942,.009,31.51,24.147,.003]
+  ]
+  let prev,m=0
+  for(const [u,v,y,x,z,h] of gutter){
+   if(prev)m+=hypot(x-prev[1][0],z-prev[1][1])/.714
+   const row=[[u,v,y+.001,m,-.261],[x,z,h+.001,m,0]]
+   if(prev)quad(prev[0],prev[1],row[1],row[0],0xcac3b6,0,89)
+   prev=row
+  }
+ }
  // Short, slightly raised side walk between two scooter bays. Drop
  // both ends into the parking surface, preserving the marked boxes.
  const side=[[28.41,-11.189,.278],[28.41,-9.956,.832],[28.41,-8.747,1],[28.41,4.7,1],[28.41,6.31,.617],[28.41,7.204,.278]]
@@ -1563,8 +1595,10 @@ function jwNorthApron(site){
    for(let s of [-1,1])B(x+s*.184,z,y+.021,.035,.072,.006,0x323633,6)
   }
   // Low Y-head fittings and red standpipe seen beside the turning curb.
-  for(let [x,z,a] of [[25.493,29.668,-.42],[12.312,35.316,0],[-28.334,5.445,PI/2],[-28.271,-13.561,PI/2]]){
-   const y=level(x,z)
+  for(let [x,z,a,limit] of [[25.493,29.668,-.42],[9.3721,40.4995,-6.03*jwDegree,true],[-28.334,5.445,PI/2],[-28.271,-13.561,PI/2]]){
+   // The 20 sign shares a Y lamp, between the grass verge and kerb.
+   // The road-side post is anchored 0.932 m behind the stone face.
+   const y=limit ? .0915 : level(x,z)
    at(x,z,a,()=>{
     const metal=0x4a5759
     B(0,0,y-.048,.247,.247,.119,metal)
@@ -1575,6 +1609,16 @@ function jwNorthApron(site){
     B(0,0,y+3.577,.562,.562,.052,0xffedc2,4)
     B(0,0,y+3.624,.666,.666,.052,metal)
     B(0,0,y+3.675,.428,.428,.049,0x596869)
+    if(limit)at(0,0,PI*.468,()=>{
+     for(let k=-7;k<=7;k++){
+      const t=y+2.725+.057*k,w=.841*sqrt(1-(k/7.54)**2)
+      B(0,.068,t-.0285,w,.038,.057,0x899393,6)
+      B(0,.100,t-.0285,w,.027,.057,0xb4302b,6)
+      if(Math.abs(k)<6)B(0,.12,t-.0285,.648*sqrt(1-(k/5.714)**2),.02,.057,0xfffbf0,6)
+     }
+     for(let e of [-1,1])B(0,.012,y+2.712+e*.139,.428,.091,.03,0x949894,6)
+     lettering(0,.137,y+2.731,'20',.385,.341,0x1e2827)
+    })
    })
    const [u,v]=pt(x,z)
    lamps.push([u,y+3.601,v])
