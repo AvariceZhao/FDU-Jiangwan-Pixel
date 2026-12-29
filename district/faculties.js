@@ -1501,26 +1501,8 @@ function jiangwanFaculties(){
    moulding(0,1.885,4.066,3.468)
    B(.167,2.389,3.064,2.383,1.179,.188,flank,6)
   })
-  // Ground survey already carries the full path network. Follow it in relief
-  // with a skew oval walking circuit, a cross and the concentric stone centre.
-  const centre=[.965,-29.441]
-  const ellipse=Array.from({length:35},(_,i)=>{
-   let t=i*Math.PI/17,x=17.731*cos(t)
-   return [centre[0]+x,centre[1]+x*.043+9.621*sin(t)]
-  })
-  function walk(ps,w,top,edge=false){
-   for(let j=1;j<ps.length;j++)between(...ps[j-1],...ps[j],L=>{
-    B(0,0,.011,L+.498,w,top-.011,0xd9cfb9,12,-1.324)
-    if(edge)for(let s of pair)B(0,s*w*.5,top-.014,L+.417,.151,.04,0xbbae92,6)
-    reserve(...dot(0,0),L+.6,w,A)
-   })
-  }
-  walk(ellipse,2.377,.066,true)
-  walk([[-16.769,-30.165],centre,[18.649,-28.693]],2.384,.08)
-  walk([[1.413,-40.545],centre,[.02,-19.867],[.296,-13.911]],2.741,.094)
-  frame(...centre,0,()=>{
-   for(let [r,y,col] of [[4.014,.118,0xc6b99f],[3.454,.13,0xe0dac8],[1.408,.142,0xc2a984],[1.174,.152,0xe5d8bd]])prism(r,.078,y-.078,col,24)
-  })
+  // The paths, including the two crossings, form one paved mesh.
+  reserve(...dot(.16,-16.84),2.86,6.698,A)
   reserve(...dot(.965,-29.441),38.05,23.539,A)
   for(let [x,z,H,k] of [[-50.43,-13.311,6.94,5],[-41.071,-15.86,5.473,1],[-29.119,-20.388,5.084,3],[-19.477,-22.541,6.121,4],[-25.692,-36.651,7.359,2],[-12.882,-39.502,5.114,4],[-8.293,-34.788,4.078,1],[-11.713,-25.418,4.041,0],[7.625,-32.975,4.738,2],[11.794,-25.008,3.613,5],[22.11,-17.798,3.761,5],[29.054,-18.001,5.25,2],[29.15,-34.071,7.319,1],[24.471,-39.767,4.888,6],[11.629,-16.121,5.473,5],[-10.54,-15.638,4.614,3]])courtTree(x,z,H,k)
   for(let j=0;j<4;j++){
@@ -5251,9 +5233,10 @@ function jiangwanFaculties(){
  function bicycleLane16(){
   // Yellow centre line stops before the landing. The two racks leave a full-width crossing.
   B(-10.213,-88.446,.006,4.974,34.947,.036,0xb7aa92,12,-.817)
-  for(let i=0;i<12;i++){
-   let z=-70.386-i*3.32
-   if(abs(z+88.56)>3.923)B(-9.447,z,.057,.085,1.7,.009,0xe8b843)
+  // Set back the first and last marks from the edge of the tiled bay.
+  for(let i=1;i<11;i++){
+   const z=-70.386-i*3.32
+   if(abs(z+88.56)>3.923)B(-9.447,z,.042,.085,1.7,.006,0xe8b843)
   }
   for(let s of pair){
    for(let t of [2.743,4.015]){

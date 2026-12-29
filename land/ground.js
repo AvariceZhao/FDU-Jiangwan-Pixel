@@ -454,9 +454,8 @@ function jwShaohua(){
    }
   }
  }
- for(let v of [-15.943,-20.327,-29.25,-34.179,-39.122,-47.291,-52.28,-57.137,-65.051,-70.427,-74.125]){
+ for(let v of jwSunTrees){
   tree(12.953,v,8.981+.736*cos(2.881*v))
-  B(12.953,v,.119,.982,.898,.031,0x67513c,6)
  }
  for(let v of [-16.283,-20.934,-31.87,-37.884,-48.323,-54.994,-61.917,-119.592,-125.197,-134.856,-143.116])tree(-13.763,v,9.106+1.313*sin(v))
  for(let z of [-18.051,-36.136,-54.157,-72.178,-89.631,-119.921,-139.166]){
@@ -552,7 +551,14 @@ function jwSurfacing(){
  pen.restore()
  // A light stipple of chipped corners and changes in tile colour. Clipping
  // in each yard keeps it off lawns, paths and adjoining darker surfaces.
- for(const [i,[k,p]] of pads.entries()){
+ for(const [i,[k,pad]] of pads.entries()){
+  // Keep pad 593 on the planted verge before its turn past the hall.
+  let p=pad
+  if(i===593)p=pad.map(([x,z])=>[x,min(z,866.31)])
+  // Stop the old court at the rounded building line behind the mirror.
+  if(i===12)p=[...pad.slice(0,3),
+   ...[[-11.41,16.74],[-11.41,12.64],[-16.77,12.64],[-16.77,16.74]]
+    .map(([u,v])=>jwWorld(793.194,662.402,21.099,u,v)),pad[3]]
   // The six old ochre junction disks leave wedges outside the asphalt.
   // Both the new road lips and the passing footways have their own surface.
   if(i>=128&&i<=133||i>=87&&i<=98)continue
@@ -561,7 +567,10 @@ function jwSurfacing(){
   // Do not bleed their old soft-edged underpaint over the planted verge.
   if(i>=413&&i<=419||i>=532&&i<=540||i===552||i===553||
      i===440||i===441||i===447||i===448||i===251||i===252||i===267||
-     i===361||i===362||i>=457&&i<=460)continue
+     i===361||i===362||i>=455&&i<=460)continue
+  // The three hall approaches are now continuous stone. The scalloped
+  // Zhihua return meets the arch on the slab axis, clear of the lawn.
+  if(i===285||i===583||i===584||i>=594&&i<=596||i>=629&&i<=634)continue
   const area=Math.abs(jwArea(p))
   if(area>13&&k!==2)track(jwClosed(p),.58,'#ab9779')
   fill(p,colors[k])
@@ -719,6 +728,25 @@ function jwLeeLevel(x,z,pad=0){
 
 const jwBays=[[-75.503,-62.775],[-58.947,-44.797],[-40.999,-26.857],[-22.974,-12.898]]
 const jwSunSteps=[-77.411,-60.876,-42.912,-24.891,-10.972]
+// Limits of the six planted ramps between the stone stairs on Shaohua.
+const jwSunEdges=[-81.291,...jwSunSteps.flatMap(v=>[v-1.749,v+1.749]),-8.458]
+const jwSunTrees=[-15.943,-20.327,-29.25,-34.179,-39.122,-47.291,-52.28,-57.137,-65.051,-70.427,-74.125]
+function jwSunSlope(u){
+ return .123-.666*clamp((u-13.035)/1.81,0,1)
+}
+// The root collars follow eight planar faces, including on the downhill side.
+function jwSunCollar(d){return .15-.779*max(0,d-.471)}
+function jwSunGrassGrade(u,v){
+ const y=jwSunSlope(u),a=abs(u-12.953)
+ if(a>.968)return y
+ for(const t of jwSunTrees){
+  const b=abs(v-t)
+  if(b>.968)continue
+  const d=max(a,b,(a+b)*Math.SQRT1_2)
+  return max(y,jwSunCollar(d))
+ }
+ return y
+}
 function jwSunLevel(x,z,pad=0){
  if(x<1009||x>1094||z<652||z>746)return null
  const [u,v]=jwLocal(x,z,1081.9656,744.8873,-57.892)
@@ -727,6 +755,7 @@ function jwSunLevel(x,z,pad=0){
  if(u>30.83+pad&&u<35.502-pad&&v> -98.141&&v< -78.691-pad)return .079
  if(u>=18.856&&u<=30.934&&v>= -89.327&&v< -86.041-pad)return .074-.149*min(9,max(0,(v+89.32)/.351-.5))
  if(u<12.067||u>18.69-pad||v< -84.412||v> -4.15)return null
+ if(u>12.207&&u<14.812&&v>jwSunEdges[0]&&v<jwSunEdges[jwSunEdges.length-1]&&!jwSunSteps.some(t=>abs(v-t)<=1.749))return jwSunGrassGrade(u,v)
  const rise=t=>max(0,min(6,t)),a=rise((u-13.033)/.305),b=rise(min(-6.046-v,v+83.703)/.402)
  const stair=jwSunSteps.some(t=>abs(v-t)<=1.785)
  const grass=max(0,min(1,(u-13.039)/1.872))
@@ -1087,8 +1116,9 @@ function jwDeckGL(){return `
            float cap=side>.5?.809:dir.y>0.?.789:abs(hit.x)<.975?0.:1.382;
            float u=mix(hit.x+5.594,hit.y+2.273,side);
            float slat=step(.108,fract(u/.124+grain*.048));
-           float mask=step(.057,height)*(1.-smoothstep(cap-.101,cap+.005,height));
-           sheen=mix(sheen,vec3(.321,.19,.098)*light,mask*(.22+.78*slat));
+           float kick=1.-smoothstep(.058,.092,height);
+           float mask=step(0.,height)*(1.-smoothstep(cap-.101,cap+.005,height));
+           sheen=mix(sheen,vec3(.321,.19,.098)*light,mask*(.22+.78*max(slat,kick)));
            gleam*=1.-mask;
          }
          sheen+=sunColor*gleam*(1.88+.47*grain)*sh;
@@ -1108,6 +1138,8 @@ function jwLakeWays(){
   const front=x=>-.226+.0283*x*x,low=-.293,rise=.14,reach=5.594,lip=2.477,back=-2.273
   // End the timber at the south lip of the curved road, then rise
   // gradually to the deck. Keep jwPier in phase with the board tops.
+  // A dark bearer closes the visible board joints over the water.
+  B(0,-5.038,.013,1.939,5.53,.094,0x63432c,6)
   const pitchY=7.9/35
   for(let i=0;i<35;i++){
    const z=-10.173+(i+.5)*pitchY,y=jwMoonRamp(z)
@@ -1116,7 +1148,7 @@ function jwLakeWays(){
   for(let s of [-1,1]){
    B(s*.975,-5.881,-.085,.094,7.216,.203,0x87502f)
    B(s*.975,-5.881,.097,.091,7.216,.055,0xad7944)
-   B(s*.975,-5.881,.15,.056,7.216,.017,0x7fbad5)
+   B(s*.975,-5.881,.15,.056,7.216,.017,0xadbbc0)
    for(let j=0;j<3;j++)B(s*.69,back-1.645*j,-1.412,.183,.179,1.486,0x675444)
   }
   for(let z of [back+.182,.074,lip-.164]){
@@ -1139,8 +1171,8 @@ function jwLakeWays(){
     let edge=r+.438*k,y=.127-rise*k
     B(x,(rear+edge)/2,low-.013,pitch-.002,edge-rear,y-low+.013,oak[(i+k+28)%7],6,-41)
     B(x,edge-.021,y-.034,pitch+.001,.069,.051,0x9fabae,6)
-    B(x,edge-.021,y+.014,pitch+.001,.052,.009,0x62cff6,6)
-    overheadBar(x-pitch*.5,edge-.045,y+.019,x+pitch*.5,edge-.045,y+.019,.012,0xbceafa)
+    B(x,edge-.021,y+.014,pitch+.001,.052,.009,0xb7c9ce,6)
+    overheadBar(x-pitch*.5,edge-.045,y+.019,x+pitch*.5,edge-.045,y+.019,.012,0xd8e9ec)
     overheadBar(x-pitch*.5,edge+.002,y-.098,x+pitch*.5,edge+.002,y-.098,.013,0x744422)
     B(x,rear+.026,y+.001,pitch-.028,.011,.005,0x815a36,6)
     rear=edge
@@ -1149,12 +1181,14 @@ function jwLakeWays(){
   for(let s of [-1,1])for(let k=0;k<3;k++){
    let x=s*(15+2*k)*pitch,edge=front(x)+.438*k,h=.127-rise*k
    B(x,(edge+back)/2,h-.039,.052,edge-back,.049,0x9fabae,6)
-   B(x,(edge+back)/2,h+.012,.047,edge-back,.011,0x62cff6,6)
+   B(x,(edge+back)/2,h+.012,.047,edge-back,.011,0xb7c9ce,6)
   }
   const mitres=new Set(),stains=[0xbd8534,0xc09751,0xb67d3a,0xc59751,0xc89755,0xa67032]
   function barrier(x,z,u,v,y,h,b=.045,span=1.776){
    const l=hypot(u-x,v-z),n=round(l/.124),k=ceil(l/span),w=l/n
    at(x,z,atan2(z-v,u-x),()=>{
+    // Close the strip under the waterside pickets. The entrance stays open.
+    if(y===low)B(l/2,0,y-.034,l,.066,.113,0x754629,6)
     for(let t of [.173,h-.186])B(l/2,b,y+t-.033,l,.054,.066,0x86522a)
     for(let i=0;i<=k;i++){
      let q=l*i/k,key=dot(q,0).map(t=>round(t*100)).join()
@@ -1427,6 +1461,9 @@ function jwSunQuay(){
    B(17.493,z,y-.186,2.158,pitch-.004,.196,oak[(j*3+count)%7],6,-42)
    if(j%4===1)B(17.493,z+.041,y+.011,2.123,.01,.005,0x66584e,6)
   }
+  // Recess this backing under the individual oak courses. At the
+  // lowest landing the lake is less than ten centimetres below them.
+  B(17.493,(a+b)/2,y-.146,2.128,b-a,.126,0x4f3e32,6)
   for(let v of [a,b])B(17.493,v,y+.01,2.135,.077,.018,0xbbab91,6)
  }
  B(15.137,mid,h-.727,.753,span+.024,.727,0xbfb7a6,6,-44)
@@ -1471,9 +1508,8 @@ function jwSunQuay(){
   B(18.798,v,y+.156,.263,.419,.063,lip,6)
   for(let k=0;k<7;k++)B(13.106+k*.859,v,y+.003,.017,.398,.008,0x8b8779,6)
  }
- const intervals=[lo]
+ const intervals=jwSunEdges
  for(let v of jwSunSteps){
-  intervals.push(v-1.749,v+1.749)
   B(12.59,v,-.085,.906,3.49,.167,ash,6)
   for(let j=0;j<6;j++){
    const u=13.033+(j+.5)*.305,y=.079-.151*j
@@ -1485,18 +1521,16 @@ function jwSunQuay(){
   }
   B(17.474,v,h+.009,2.146,.219,.019,0xbaab93,6)
  }
- intervals.push(hi)
  for(let i=0;i<intervals.length;i+=2){
   const a=intervals[i],b=intervals[i+1]
   if(b-a<.06)continue
-  B(12.547,(a+b)/2,-.121,.915,b-a,.241,0x839851,10,-47)
   for(let k=0;k<7;k++){
-   let x=13.042+(k+.5)*1.789/7,y=.145-.696*(k+.5)/7
-   B(x,(a+b)/2,y-.792,.263,b-a,.792,k%3===0?0x778e48:0x7e964e,10,-47)
-   // Small staggered tufts break the silhouette of the seven grass levels.
+   const x=13.042+(k+.5)*1.789/7
+   // Staggered tufts follow the slope drawn by jwQuayLawns.
    // Leave the full width of every paved descent free.
    for(let t=a+.371+.118*k;t<b-.227;t+=1.471){
-    let v=t+.165*sin(13.437*t),u=x+.071*cos(v*27),r=.033+.021*sin(5*v)
+    let v=t+.165*sin(13.437*t),u=x+.071*cos(v*27),y=jwSunGrassGrade(u,v),r=.033+.021*sin(5*v)
+    if(y>.149)continue
     B(u,v,y-.012,.076,.065,r+.018,0x627c36,77,.81,v)
     B(u+.021,v+.052,y-.012,.035,.037,r*1.37+.014,0x819d47,77,.94,v+.71)
    }

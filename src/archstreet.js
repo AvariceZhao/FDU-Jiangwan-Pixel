@@ -13,7 +13,11 @@ function jwArchStreet(){
    const length=south?9.456:5.22
    // Stop short of both sets of parked bikes. Line up the apron with the
    // first stair and leave the two approaches to each stair unobstructed.
-   B(7.677*s,10.858+length*.5,0,8.344,length,.043,warm,12,-1.384)
+   if(south&&s<0){
+    // Join the Zhihua return along the whole north edge of its paving.
+    B(-7.677,15.04,0,8.344,8.364,.043,warm,12,-1.384)
+    B(-4.6675,19.768,0,2.325,1.092,.043,warm,12,-1.384)
+   }else B(7.677*s,10.858+length*.5,0,8.344,length,.043,warm,12,-1.384)
    rect(...dot(s*7.657,9.176),8.325,3.377,'#bda08d',A)
    const long=south?11:0
    for(let i=0;i<long;i++){
@@ -205,7 +209,7 @@ function jwArchStreet(){
    tree(-6.176,-7.087,10.676,.314,{planted:true,trunk:.394,crown:.876,clearance:.48})
    // Roadside mast, the light service enclosure and its concrete base.
    at(-4.53,2.135,0,()=>{
-    B(0,0,.099,.29,.294,.121,0x817e72)
+    B(0,0,-.027,.29,.294,.247,0x817e72)
     B(0,0,.206,.157,.157,4.756,0xd4d4cf)
     B(0,0,2.464,.625,.298,.664,0xc6c8c4)
     B(0,-.156,2.481,.588,.025,.632,0xe8e8df)
@@ -216,13 +220,14 @@ function jwArchStreet(){
      B(x,-.035,5.04,.117,.248,.128,0xc0c5bf)
      B(x,-.173,5.048,.096,.046,.106,0x232931)
     }
-    B(-.516,-.304,.101,.59,.51,.136,0x5e5c53)
+    B(-.516,-.304,-.027,.59,.51,.264,0x5e5c53)
     B(-.516,-.304,.236,.411,.354,.529,0xb6b4a1)
     B(-.516,-.304,.765,.461,.399,.047,0x737570)
     for(let i=0;i<5;i++)B(-.519,-.489,.38+i*.032,.191,.021,.014,0x666864)
    })
    for(let s of duo){
     let x=-8.198+s*.249,z=4.64
+    B(x,z,-.028,.442,.401,.136,0x444a49,6)
     B(x,z,.102,.475,.433,.824,s>0?0x255892:0x31383b)
     B(x,z-.219,.763,.357,.031,.127,0x1b2022)
     B(x,z,.921,.49,.446,.091,0x626c70)
@@ -233,7 +238,8 @@ function jwArchStreet(){
    }
    // Thin pole with the circular red traffic disc seen edge-on on the lawn.
    at(-6.372,5.644,H-.163,()=>{
-    B(0,0,.096,.061,.061,1.755,0xa6a7a1)
+    B(0,0,-.026,.061,.061,1.877,0xa6a7a1)
+    B(0,0,-.014,.151,.151,.129,0x797b74,6)
     for(let j=-5;j<=5;j++){
      let w=.76*sqrt(1-(j/5.569)**2)
      B(0,0,1.753+j*.069,w,.048,.069,0xaba9a1)
@@ -261,8 +267,10 @@ function jwArchStreet(){
  }
  function verge(){
   // The slab path next to Zhihua meets the tactile strip by the kerb cut.
-  B(-13.014,20.573,0,16.139,2.717,.033,0xc8ac96,12,-1.294)
-  for(let [x,z,l] of [[-11.973,19.137,9.618],[-11.725,22.009,9.72]]){
+  // The low coping returns on either side of the branch to Weiqi Road.
+  // Keep the crossing open between the two end stones.
+  for(const [left,right,z] of [[-16.709,-7.164,19.137],[-16.709,-9.642,22.009],[-7.171,-6.865,22.009]]){
+   const x=(left+right)*.5,l=right-left
    B(x,z,0,l,.291,.266,0xb1997f,6)
    B(x,z,.076,l+.017,.314,.065,0x8f735d)
    B(x,z,.257,l+.012,.348,.058,0xe1c5a4,6)

@@ -12,15 +12,18 @@ function jwSouthBank(gym,redwood){
   if(!jwGrass(x,z)||ran()>.367+g*.857)return
   const h=.199+g*(.221+.618*ran()),w=.121+.059*ran()
   const c=pick([0x637434,0x617935,0x34683d,0x788949,0x5d8543,0x5f8034])
-  // Slender slices through a small fan. No collision proxy for grass.
+  // Root the fans on the new brow. The green blades fall back in
+  // winter while broken rushes and their ripe seed heads remain.
   for(let i=-2;i<=2;i++){
-   let r=ran(),a=atan2(-dz,dx)+r*.88-.44
-   let ht=h*(1-abs(i)*.195)*(.793+r*.454)
-   let q=.067*i
-   B(x+dx*q,z+dz*q,.009,w*.79,w*.76,ht,tint(c,.78+.32*r),77,r,a)
-   if(i!==0&&g>.47)B(x+dx*q*1.28,z+dz*q*1.28,ht*.914,w*.51,w*.517,h*.31,tint(c,1.16),77,r,a)
+   const r=ran(),a=atan2(-dz,dx)+r*1.432-.716+(i<0?PI:0)
+   const len=h*(1.17-abs(i)*.167)*(.829+r*.403)
+   jwReedBlade(x,z,.009,len,w*.43,.067+abs(i)*.226,a,tint(c,.871+.313*r))
+   if(abs(i)===1&&g>.47)jwReedBlade(x,z,.009,len*.88,w*.329,.485,a+1.21,tint(c,1.128))
   }
-  if(g>.528&&ran()>.646)B(x,z,h*.926,.037,.048,h*.444,0xc5ab6c,77,.18)
+  if(g>.528&&ran()>.646){
+   B(x,z,.012,.027,.029,h*1.192,0x9c904f,77,.83)
+   B(x,z,.012+h*1.157,.048,.051,h*.231,0xa17844,77,.42)
+  }
  })
  at(gym[0],gym[1],-gym[2]*jwDegree,()=>{
   const clumps=[[-123.24,115.39],[-119.57,114.24],[-115.71,113.818],[-86.241,111.651],[-82.056,112.364],[-79.006,113.67],[-58.88,130.736],[-55.76,133.899],[-53.363,136.486],[-50.289,139.964],[-47.602,142.766],[-35.682,150.715],[-32.179,152.54],[-28.951,154.198],[-9.325,156.784],[-6.077,156.57],[-2.341,156.681],[1.893,156.336],[4.784,156.717],[10.072,156.65],[35.003,165.619],[38.927,166.594],[42.331,167.349],[44.595,168.736],[51.071,170.812],[55.279,169.489],[69.848,163.232],[72.331,161.982],[75.617,160.421],[79.818,158.436]]
@@ -56,4 +59,3 @@ function jwSouthBank(gym,redwood){
  })
  seed=save
 }
-

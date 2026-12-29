@@ -200,7 +200,7 @@ function jwMaterialCourt(site){
 function jwZhihuaCourt(site){
  // Set the origin at the toe of the ten existing steps. The side branch
  // stops in the round landing and the three tree wells flank the long walk.
- const {pave,panel,edge,well,mouth,group}=jwPavedYard(site,762.230764,671.481532,21.099)
+ const {pt,pave,panel,edge,well,mouth,group}=jwPavedYard(site,762.230764,671.481532,21.099)
  const end=u=>21.431-.341*u,stone=0xd0c1ac,brick=0xbc785d
  const brickEnd=u=>end(u)-1.247
  const l=2.91,r=8.91
@@ -213,7 +213,17 @@ function jwZhihuaCourt(site){
   const crown=u=>.008+min(1,(u-l)/1.88)*.036
   pave([[a,brickEnd(a)],[b,brickEnd(b)],[b,end(b),crown(b)],[a,end(a),crown(a)]],0xb7ad9e,2)
  }
- pave([[r,-.395],[12.661,-.395],[12.661,2.281],[r,2.281]],0xc9b49e,2,.071)
+ // Follow the entire connecting walk to the tactile tiles at the
+ // arcade. The last half metre meets the low edge by the tactile tiles.
+ const widths=[[r,.063],[16.022,.063],[18.379,.058],[19.284,.058],[19.789,.047]]
+ const rows=widths.map(([x,h])=>[pt(x,-.395,h),pt(x,2.281,h)])
+ const close=(a,b)=>site.quad(a,b,[b[0],b[1],-.004],[a[0],a[1],-.004],0x928574,88,0,false)
+ for(let j=1;j<rows.length;j++){
+  const [a,b]=rows[j-1],[c,d]=rows[j]
+  site.quad(a,c,d,b,0xc9bba6,91,2)
+  close(a,c);close(d,b)
+ }
+ close(...rows[rows.length-1])
  pave([[-15.68,10.688],[-l,10.688],[-l,13.364],[-15.68,13.364]],0xcdbfa9)
  const centre=jwLocal(738.35,675.51,762.230764,671.481532,21.099)
  const circle=r=>Array.from({length:32},(_,i)=>[centre[0]+cos(i*PI/16)*r,centre[1]+sin(i*PI/16)*r])
@@ -2024,6 +2034,16 @@ function jwCourtOpenings(site){
  }
  for(const [left,right] of [[278,287.1],[292.18,302.45],[310.82,314.115],[317.28,320.735],[325.823,334.366]])
   mouth(192,left,right,777.44,780.836)
+ for(const x of [426.335,442.935,455.45]){
+  mouth(188,x-1.113,x+1.113,852,853)
+  mouth(185,x-1.113,x+1.113,860,861)
+ }
+ // Recessed stone under the two apron returns. Keep the underlay out of
+ // the coverage test: the existing shoulder determines the visible seam.
+ for(const [a,b] of [[415.65,420.075],[425.57,428.41]]){
+  const u=(x,z,y)=>[x,z,y,x,z]
+  site.quad(u(a,867.202,.0019),u(b,867.202,.0019),u(b,868.548,.042),u(a,868.548,.042),0xbab4a9,91,0,false)
+ }
  mouth(193,256.812,264.632,810.528,814.58)
  mouth(194,236.553,243.547,842.728,845.839)
  mouth(211,703.633,706.939,839.714,842.265)
@@ -2040,7 +2060,7 @@ function jwCourtOpenings(site){
   [119,828.38,585.663,1.387],[119,836.107,585.233,0.991],[120,868.323,543.606,0.88],
   [120,869.599,552.473,1.316],[126,765.575,888.685,1.527],[128,721.984,929.162,0.996],
   [141,764.612,896.948,1.132],[161,911.32,933.603,1.388],[161,925.209,928.885,1.522],
-  [180,373.894,918.235,1.47],[182,288.25,866.509,1.406],[185,422.731,867.216,1.593],
+  [180,373.894,918.235,1.47],[182,288.052,866.433,2.161],[185,422.825,867.216,3.03],
   [187,387.109,831.637,1.315],[187,392.191,831.707,1.265],[187,398.146,831.862,1.265],
   [187,404.913,831.828,1.315],[191,318.458,803.162,1.213],[191,318.606,789.814,1.119],
   [191,324.972,802.666,1.213],[191,325.188,790.228,1.081],[192,304.47,779.36,1.413],

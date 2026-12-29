@@ -129,6 +129,8 @@ function jwRelief(){
  const plantBiology=jwBiologyGround(site)
  const plantAprons=jwCampusAprons(site)
  const plantPhysics=jwEarthBeds(site)
+ jwPhysicsShoulder(site)
+ jwCourtPavingBands(site)
  jwVillagePassage(site)
  jwCourtOpenings(site)
  paving=jwPavingBatch()
@@ -141,6 +143,8 @@ function jwRelief(){
  jwRingVerge(site)
  current.gardenCover=site.cover
  return function finishRelief(){
+  // Close the paved nose at the fork of the north drives.
+  fill([[970.795,251.445],[973.42,253.183],[973.16,253.581],[970.701,252.356],[970.914,251.935]],.005,0x89898b,91,1)
   if(current.libraryEdges){
    const [north,south]=current.libraryEdges
    fill([...north,[922.7267,582.6406],...south.reverse()],.006,0x89898b,91,1)
@@ -153,6 +157,8 @@ function jwRelief(){
   jwLawReturns(site)
   jwWestParking(site)
   jwGroundFlora(site)
+  jwQuayLawns(site)
+  jwShoreGrades(site)
   current.gardenCover=null
   current.reliefLevel=level
   f=null
@@ -753,4 +759,143 @@ function jwRingVerge(site){
    prev=now
   }
  }
+}
+
+// Replace the square-cut look of the natural shores with a grass brow,
+// damp earth, narrow stone cap and a darker splash course. The old vertical
+// wall remains behind these faces at the deck and bridge cutouts.
+function jwShoreGrades(site){
+ const {min,max,hypot,abs,sin}=Math
+ for(let j=0;j<2;j++){
+  const loop=current.jwBanks[j],depth=j?jwLotusY:jwLakeY
+  const active=(x,z)=>j||x>555&&x<908&&z>936&&z<1078||x>1001&&x<1210&&z>547&&z<748
+  const live=(x,z)=>active(x,z)&&!jwBridge(x,z,-1.4)
+  const ring=[]
+  for(let i=0;i<loop.length;i++){
+   const [x,z]=loop[i],[u,v]=loop[(i+1)%loop.length],l=hypot(u-x,v-z)
+   if(l<.018)continue
+   const n=active(x,z)||active(u,v)?Math.ceil(l/3.46):1
+   for(let k=0;k<n;k++)ring.push([x+(u-x)*k/n,z+(v-z)*k/n])
+  }
+  const size=ring.length
+  let station=0
+  function section(i){
+   const [x,z]=ring[i%size],[a,b]=ring[(i+size-1)%size],[u,v]=ring[(i+1)%size]
+   const l=hypot(x-a,z-b),r=hypot(u-x,v-z)
+   if(i)station+=l
+   if(!live(x,z))return null
+   const end=!live(a,b)||!live(u,v)
+   const sx=(x-a)/l,sz=(z-b)/l,tx=(u-x)/r,tz=(v-z)/r
+   // Limit the mitre when a dense curve or a short return would fold.
+   const den=max(.03,1+sx*tx+sz*tz)
+   const m=min(1,.32*min(l,r)*den/max(.001,abs(sx*tz-sz*tx)),1.4*Math.sqrt(.5*den))
+   const nx=-(sz+tz)*m/den,nz=(sx+tx)*m/den
+   const deck=hypot(x-765.019,z-975.693)<7.07
+   const quay=x>999&&x<1036&&z>579&&z<681||x>1066&&x<1107&&z>700
+   const pivot=end||deck||quay||jwBridge(x,z,-3.11)
+   const open=t=>site.cover(x-t*nx,z-t*nz)>=0
+   const soft=!pivot&&open(.32)&&open(.93)&&jwGrass(x-1.38*nx,z-1.38*nz)
+   const scale=j?.71:1
+   const crest=.096+.022*sin(x*.697-z*.523)+.013*sin(station*.42)
+   const width=soft?scale*(1.132+.161*sin(station*.137)+.093*sin(x*.835)):end?.059:.167
+   const rise=soft?crest:end?.007:.032
+   const ledge=soft?max(depth+.213,depth*(.758+.082*sin(station*.219)+.058*sin(z*.7-x*.62))):depth*.667
+   const land=soft&&open(1.42)?1.376:soft?.927:end?.025:.069
+   const pt=(k,y)=>[x+k*nx,z+k*nz,y,station,y]
+   return {soft,row:[
+    pt(-land,-.023),pt(-land*.47,rise),pt(.012,rise*.726),
+    pt(width*.32,ledge*.242),pt(width*.715,ledge*.807),
+    pt(width*.849,ledge),pt(width,ledge-.009),
+    pt(width+.017,ledge-.118),pt(width+.027,depth+.069),pt(width+.038,depth-.027)
+   ]}
+  }
+  let prev
+  for(let i=0;i<=size;i++){
+   const cur=section(i)
+   if(prev&&cur){
+    const a=prev.row,b=cur.row,soft=prev.soft||cur.soft
+    const strip=(i,c,k=91,v=1,solid=false)=>{
+     const q=[a[i],a[i+1],b[i+1],b[i]]
+     if(v===6)for(let n=0;n<4;n++)q[n]=q[n].slice(0,3)
+     site.quad(...q,c,k,v,solid)
+    }
+    if(soft){
+     strip(0,0x90b95a,91,6,true)
+     strip(1,0x80a951,91,6,true)
+     strip(2,0x679048,91,6)
+     strip(3,0x577741,91,6)
+     strip(4,0x645d42,91,5)
+    }else{
+     strip(0,0xc1b8a9,89,3,true)
+     strip(1,0xb6ac95,89,3,true)
+     strip(2,0x9e9381,91,2)
+     strip(3,0x897f70,91,2)
+     strip(4,0x796f62,91,2)
+    }
+    strip(5,soft?0xa9a48e:0xb6aa91,89,3)
+    strip(6,0x8d8878,89,2)
+    strip(7,0x716d5c,91,2)
+    strip(8,0x494f3f,89,2)
+    // Short sedges grow in patches below the taller cattails, never on
+    // a jetty return. Their feet lie on the same two triangles as the bank.
+    const [x,z]=a[2],phase=sin(x*.52-z*.613)+.74*sin(z*.318+x*.241)
+    const reed=j||x>630&&x<789&&z>952&&z<1028||x>1030&&x<1187&&z>565&&z<621
+    if(reed&&prev.soft&&cur.soft&&phase>.126){
+     for(let g=0;g<(phase>.84?2:1);g++){
+      const t=.471+.366*sin(x*.717+g*2.61),f=.551+.294*sin(z*1.13+g*4.61),m=min(t,f)
+      const atRoot=k=>a[3][k]*(1-max(t,f))+a[4][k]*(f-m)+b[4][k]*m+b[3][k]*(t-m)
+      const X=atRoot(0),Z=atRoot(1),Y=atRoot(2)-.042
+      for(let n=0;n<3;n++){
+       const a=x+3*g+n*2.4,h=.369+.172*phase+.123*sin(a*4.51)
+       jwReedBlade(X,Z,Y,h,.047,.11+n*.209,a,n%2===1?0x5a8440:0x7d9b47)
+      }
+     }
+    }
+   }else if(prev||cur){
+    // Close the whole section down to the submerged toe. Quads with
+    // matching end heights would fold back across the stone lip.
+    const q=(prev||cur).row,heel=[q[2][0],q[2][1],q[q.length-1][2]]
+    for(let k=2;k<q.length-1;k++){
+     if(prev)site.tri(q[k],q[k+1],heel,0x857968,91,2,false)
+     else site.tri(heel,q[k+1],q[k],0x857968,91,2,false)
+    }
+   }
+   prev=cur
+  }
+ }
+}
+// The quay has a sloping lawn behind its short stone wall. The six bays
+// share the same stairs, kerbs and surface height as the walking sampler.
+function jwQuayLawns(site){
+ at(1081.9656,744.8873,57.892*jwDegree,()=>{
+  for(const v of jwSunTrees){
+   // Octagonal mulch lips and a grass skirt meet the slope. Trunks and
+   // buttress roots keep their original positions and common root height.
+   const ring=r=>{
+    const k=r*(Math.SQRT2-1),h=jwSunCollar(r)
+    return [[r,k],[k,r],[-k,r],[-r,k],[-r,-k],[-k,-r],[k,-r],[r,-k]].map(([x,z])=>[...dot(12.953+x,v+z),h])
+   }
+   const root=ring(.471),foot=ring(.968)
+   site.fill(root.map(([x,z])=>[x,z]),.15,0x645139,91,5,false)
+   for(let n=0;n<8;n++){
+    const j=(n+1)%8
+    site.quad(root[n],foot[n],foot[j],root[j],0x86ad50,91,6,false)
+   }
+  }
+  for(const v of jwSunSteps){
+   const landing=(x,z)=>[...dot(x,z),.085,x-12.137,z-v]
+   site.quad(landing(12.137,v-1.745),landing(13.043,v-1.745),landing(13.043,v+1.745),landing(12.137,v+1.745),0xc7bfac,91,2)
+  }
+  for(let i=0;i<jwSunEdges.length;i+=2){
+   const a=jwSunEdges[i],b=jwSunEdges[i+1]
+   const p=(u,v,h=jwSunSlope(u))=>[...dot(u,v),h]
+   const panel=(v,h)=>[...dot(14.977,v),h,v-a,h+.827]
+   site.quad(panel(a,-.827),panel(b,-.827),panel(b,-.568),panel(a,-.568),0xbcb6a7,89,3,false)
+   for(const [x,z,c] of [[12.207,13.035,0x87ad4f],[13.035,14.812,0x80a84c]]){
+    site.quad(p(x,a),p(z,a),p(z,b),p(x,b),c,91,6)
+    site.quad(p(x,a),p(z,a),p(z,a,-.91),p(x,a,-.91),0xb2a894,91,2,false)
+    site.quad(p(z,b),p(x,b),p(x,b,-.91),p(z,b,-.91),0xb2a894,91,2,false)
+   }
+  }
+ })
 }

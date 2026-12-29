@@ -57,16 +57,7 @@ function jwResidenceDetails(){
   pen.restore()
   const [cx,cz]=garden(634,518)
   at(cx,cz,14.844*rad,pergola)
-  // 灰色小方砖铺至椭圆场地外缘。弧形处只取数段分缝，避免用硬折线盖住草地。
-  const walk=[[544,498],[559,504],[578,511],[596,515],[602,516]].map(([u,v])=>garden(u,v))
-  for(let j=1;j<walk.length;j++){
-   let [x,z]=walk[j-1],[u,v]=walk[j]
-   const l=hypot(u-x,v-z)
-   at((x+u)*.5,(z+v)*.5,atan2(z-v,u-x),()=>{
-    B(0,0,.002,l+.056,1.764,.025,0xb8b2a5,12,-2.319)
-    for(let s of duo)B(0,.865*s,.017,l+.095,.107,.027,0x8d8372)
-   })
-  }
+  // The surveyed branches now meet in a single mitred walk at the oval.
   let i=0
   for(let [u,v,h,r] of [[519,440,9.91,4.349],[617,474,8.219,3.483],[596,494,7.115,3.139],[584,539,7.225,3.211],[606,548,9.418,4.271],[632,459,10.776,4.225],[682,537,8.217,3.558],[659,552,7.219,2.917],[659,598,11.427,4.634],[713,605,9.579,4.621],[693,556,9.28,4.196]]){
    canopy(...garden(u,v),h,r,++i)
@@ -89,13 +80,7 @@ function jwResidenceDetails(){
  }
  function pergola(){
   keep(0,0,16.5,11.581)
-  // 低矮、三层同心铺装，微小色差代替抢眼的棋盘格。
-  for(let [a,b,y,c,n] of [[8.195,5.57,.041,0xc8b394,46],[7.415,5.223,.057,0xb19d87,44],[3.615,2.606,.072,0xb9a48a,26]]){
-   for(let i=0;i<n;i++){
-    let t=(i+.5)*2/n-1
-    B(0,b*t,y-.019,2*a*sqrt(1-t*t),2*b/n+.002,.019,c,12,-1.354)
-   }
-  }
+  // The ellipse is dressed by jwCourtPavingBands.
   // 砖砌泵房的三面百叶、一侧检修门及四坡小屋顶。
   B(0,0,.068,3.983,3.141,2.543,0xe0b99b,11)
   B(0,0,.076,4.017,3.163,.906,0x935d4b,11)

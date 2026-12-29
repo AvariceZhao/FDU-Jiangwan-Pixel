@@ -1,10 +1,10 @@
 // Clipped boxwood around the plaza. Keep the footprint inside the original
 // round edging and leave the trunk and bare dirt visible under the leaves.
-function jwBoxwood(x,z,y,r,h,colour){
+function jwBoxwood(x,z,y,r,h,colour,foot=y){
  const saved=seed
  seed=(Math.imul(round(x*37),163187)^Math.imul(round(z*41),2647783))>>>0
  const base=colour||pick([0x385d2c,0x396431,0x43692f,0x4d702d])
- B(x,z,y,.18*r,.18*r,h*.53,0x60402b)
+ B(x,z,foot,.18*r,.18*r,h*.53+y-foot,0x60402b)
  B(x,z,y+h*.073,r*1.32,r*1.6,h*.741,tint(base,.87),2)
  B(x,z,y+h*.139,r*1.843,r*1.248,h*.562,base,2)
  B(x,z,y+h*.694,r*1.11,r*1.224,h*.311,tint(base,1.12),2)
@@ -110,14 +110,14 @@ function jwForecourts(){
     const n=ceil(max(w,d)/.46)
     for(let j=0;j<n;j++)B(x+w*(w>d?(j+.5)/n-.5:0),z+d*(d>w?(j+.5)/n-.5:0),1.29,w>d?.535:w,d>w?.543:d,vary(.202,.453),pick([0x3e6a2a,0x2d5426,0x436931]),2)
    }
-   jwBoxwood(s*6.503,26.838,1.448,2.247,2.857,0x31562d)
-   jwBoxwood(s*8.889,26.162,.411,1.702,2.552,0x416232)
+   jwBoxwood(s*6.503,26.838,1.448,2.247,2.857,0x31562d,-.026)
+   jwBoxwood(s<0?-7.59:8.889,s<0?25.82:26.162,.411,1.702,2.552,0x416232,-.026)
   }
   jwPlazaTree(-7.579,46.036,0,10.729,5.498,.236)
   jwPlazaTree(9.46,46.012,0,8.894,3.732,.318)
-  for(let [x,z,r] of [[8.527,42.414,1.285],[8.683,44.715,1.173],[7.952,46.678,1.089],[6.479,42.792,1.099],[-8.188,48.884,.994]])jwBoxwood(x,z,.17,r,1.591)
+  for(let [x,z,r] of [[8.527,42.414,1.285],[8.683,44.715,1.173],[7.952,46.678,1.089],[6.479,42.792,1.099],[-8.188,48.884,.994]])jwBoxwood(x,z,.17,r,1.591,undefined,-.026)
   jwPlazaTree(-6.144,32.688,0,8.781,2.753,.355)
-  jwBoxwood(-6.18,32.688,.328,1.615,3.741,0x2d562d)
+  jwBoxwood(-6.18,32.688,.328,1.615,3.741,0x2d562d,-.026)
   let branch=[[-6.144,5.318,32.688],[-4.806,6.619,33.338],[-4.269,6.541,33.646],[-3.657,6.239,33.72],[-3.291,6.319,33.948],[-2.789,6.071,34.117],[-2.484,6.04,34.046]]
   for(let i=1;i<branch.length;i++){
    const [x,y,z]=branch[i],[u,h,v]=branch[i-1]

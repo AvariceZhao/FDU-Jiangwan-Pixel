@@ -180,16 +180,16 @@ function jiangwanShore(){
   // Isolate the pads from all other seed-driven planting on the campus.
   seed=s
  }
- // The reeds grow in clumps and their outer leaves bend away in steps.
+ // Outer leaves tilt in alternating directions from a common root.
  // Material 38 turns ochre in autumn, while 39 only flowers in summer.
  function tuft(x,z,y,h,tip,pondEdge=false){
   at(x,z,rnd()*6.28,()=>{
    const c=one([0x849543,0x9ba841,0x65983f,0x678a42,0x6c9e46])
-   B(0,0,y,h*.138,h*.132,h*.876,c,38)
+   B(0,0,y,h*.072,h*.063,h*.876,c,38)
    for(const s of [-1,1]){
-    const b=h*(.35+rnd()*.359)
-    B(s*h*.11,s*h*.024,y,h*.124,h*.098,b,s===1?0xa0ad4c:0x659543,38)
-    B(s*h*.163,s*h*.024,y+b*.873,h*.082,h*.077,b*.385,s===1?0xb1c953:c,38)
+    const b=h*(.35+rnd()*.359),a=s===1?0:PI
+    jwReedBlade(0,0,y,b*1.324,h*.065,.227,a,s===1?0x91a147:0x658b3f)
+    jwReedBlade(0,0,y,b*1.069,h*.059,.483,a+1.032,s===1?0xa7b655:c)
    }
    if(tip&&pondEdge){
     // A narrow straw stalk and its faded head remain along the bank.
@@ -212,7 +212,7 @@ function jiangwanShore(){
    const d=isle?.223+rnd()*.16:.335+rnd()*.158
    // Wet, stepped toes sit beneath the grass lip. Their heights never
    // extend above the walking surface on the landward side of the cut.
-   B(x+u*d*.47,z+v*d*.47,pond-.045,isle?.596:.847,d+.078,.705+rnd()*.101,one([0x898855,0x748848,0x758447,0x837746]),6,0,a)
+   B(x+u*d*.47,z+v*d*.47,pond-.045,isle?.596:.847,d+.078,(isle?.705:.309)+rnd()*.101,one([0x898855,0x748848,0x758447,0x837746]),6,0,a)
    let off=d*(1.23+rnd()*.681),w=.273+rnd()*.392
    B(x+u*off,z+v*off,pond-.073,w,w*.849,.141+w*.338,one([0x7e7461,0x655e4f,0x635b4a,0x918468,0x595a43]),6,0,a+rnd()*.9)
    if(isle||rnd()<.363){
@@ -403,7 +403,8 @@ function jiangwanShore(){
   let [a,b]=dot(x,z)
   if(jwWet(a,b))return
   B(x,z,0,.114,.11,h,0x76796c)
-  B(x,z,.007,.39,.393,.126,0x7c756b,6)
+  // Sink the footing into both bare soil and the raised verges.
+  B(x,z,-.03,.39,.393,.163,0x7c756b,6)
   B(x,z,.104,.215,.218,.245,0x67695e,6)
   B(x,z,h-.199,.214,.217,.213,0x534f48)
   for(let i=0;i<4;i++)B(x,z,h+.084*i,.245+.123*i,.245+.123*i,.084,0xfff7d9,bulb,.815)
@@ -414,6 +415,8 @@ function jiangwanShore(){
  }
  function litterBins(){
   cover(0,0,1.041,.536)
+  // A low base supports both receptacles, including on the bank slope.
+  B(0,0,-.028,.974,.401,.205,0x535b59,6)
   for(let side of [-1,1]){
    const u=.233*side,c=side<0?0x268496:0x46504d
    B(u,0,.172,.443,.427,.671,c)
@@ -421,7 +424,7 @@ function jiangwanShore(){
    B(u,0,.936,.491,.469,.078,c,6)
    for(let s of [-1,1]){
     B(u,.22*s,.742,.346,.034,.114,0x1e2925)
-    B(.487*side,.19*s,.091,.036,.036,.961,0x616663)
+    B(.487*side,.19*s,-.026,.036,.036,1.078,0x616663)
     B(u,.218*s,.357,.29,.018,.043,0xe9eedf)
     if(side<0){
      B(u,.218*s,.581,.084,.016,.055,0xd4eeeb)
@@ -451,7 +454,9 @@ function jiangwanShore(){
  bench(896.426,818.442,158)
  at(gym[0],gym[1],-gym[2]*jwDegree,()=>{
   moonRedwoods()
-  for(let p of [[64.221,33.988],[58.263,51.936],[74.093,70.513],[94.831,74.182],[110.327,51.464],[129.261,31.548],[70.294,96.738],[99.236,131.616],[126.48,116.824],[145.371,112.697],[132.092,-35.981],[139.303,6.113],[147.849,61.828],[150.617,87.542]])bankLight(...p)
+  // Keep the five eastern plinths inside the grass. The narrow bend needs
+  // 0.83 m to its centre posts and the wider north-south verge 0.93 m.
+  for(let p of [[64.221,33.988],[58.263,51.936],[74.093,70.513],[94.831,74.182],[109.811,51.115],[128.931,31.012],[70.294,96.738],[99.236,131.616],[126.48,116.824],[145.371,112.697],[132.092,-35.981],[137.868,6.347],[146.875,63.789],[148.654,84.894]])bankLight(...p)
   at(19.117,67.696,-187.824*jwDegree,karst)
   for(const [x,z,w,d,h,a] of [
    [-1.327,51.132,1.352,.861,1.149,-13.3],[14.136,49.018,1.019,1.237,1.493,-22.741],
@@ -471,9 +476,9 @@ function jiangwanShore(){
    let w=.48+rnd()*.632,q=(rnd()-.5)*1.743
    let u=x+q*dx-w*dz,v=z+q*dz+w*dx
    if(!jwWet(u,v)||jwBridge(u,v,-1.6))continue
-   let width=.439+rnd()*.762,h=.367+rnd()*.448
-   B(u,v,-1.398,width,width*.833,h,one([0x8c826c,0x7f755e,0x92846a,0x736f56]),6,0,atan2(-dz,dx)+rnd()*.42)
-   if(i===0||rnd()<.433)tuft(u,v,-1.41+h*.623,.739+rnd()*.969,rnd()>.574)
+   let width=.384+rnd()*.655,h=.212+rnd()*.287
+   B(u,v,-1.475,width,width*.833,h*.89,one([0x8c826c,0x7f755e,0x92846a,0x736f56]),6,0,atan2(-dz,dx)+rnd()*.42)
+   if(i===0||rnd()<.433)tuft(u,v,-1.467+h*.608,.844+rnd()*1.054,rnd()>.574)
   }
  })
  jwPlace('sunLake',jwMoorings)
@@ -708,3 +713,9 @@ const jwKarst=[
  "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000fc0001ff0001ff8001ffc003ffc003ffe007fff003fff003fff003ffe003ffe007ffe007ffe0077ff0017ff000f7e001ffc001ff80007800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
  "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000fe0001ff8001ff8001ffc001ffe003ffe003fff003fff003ffe003ffe003ffe003ffe0003fe0001fe000ffc000f900007800006000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
 ]
+
+// A reed blade leans away from its root. B tilts about the centre.
+function jwReedBlade(x,z,y,h,w,pitch,angle,c){
+ const r=.5*h*sin(pitch)
+ B(x+r*cos(angle),z-r*sin(angle),y+.5*h*(cos(pitch)-1),w,w*.493,h,c,38,-pitch,angle)
+}

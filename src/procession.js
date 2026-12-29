@@ -473,10 +473,10 @@ function jwProcession(){
   // A flared brick apron, with staggered courses and pale stone inlays.
   const edges=[[.238,-8.615,8.615],[6.603,-8.887,8.887],[9.856,-10.109,10.109],[11.169,-13.506,13.506],[11.521,-17.972,19.16],[18.874,-17.972,19.16]]
   for(let j=0;j<83;j++){
-   let d=18.636/83,z=.238+(j+.5)*d
+   let d=17.805/83,z=.238+(j+.5)*d
    let k=edges.findIndex(p=>p[0]>z),l=edges[k-1],r=edges[k],t=(z-l[0])/(r[0]-l[0])
    let a=lerp(l[1],r[1],t),b=lerp(l[2],r[2],t)
-   B((a+b)/2,z,.016,b-a,d+.002,.052,tint(0x884b45,vary(.986,1.016)),12,-30)
+   B((a+b)/2,z,-.003,b-a,d+.002,.071,tint(0x884b45,vary(.986,1.016)),12,-30)
    for(let i=0;i<3;i++){
     const x=.449*(floor(vary(a+.315,b-.315)/.449)+.5*(j%2))
     B(x,z,.068,.435,d-.012,.002,tint(0x884b43,vary(.956,1.044)),12,-30)
@@ -510,7 +510,7 @@ function jwProcession(){
   }
   for(let j=0;j<6;j++){
    let x=(j-2.5)*2.099
-   cone(x,18.471-x*.008,.068,0x3e4044)
+   cone(x,17.766-x*.008,.068,0x3e4044)
   }
   for(let s of duo){
    // Brick returns close the narrow strips between each splayed wing and
@@ -601,3 +601,88 @@ function jwProcession(){
  }finally{seed=keep}
 }
 
+
+// The brick apron meets the actual three facets of the Physics road.
+// Lay a soldier course across the mitres. The granite lip rolls
+// down to the gutter on the street side, away from the planter boxes.
+function jwPhysicsShoulder(site){
+ const origin=[1038.295,485.641,-25.8]
+ const {pt,mouth}=jwPavedYard(site,...origin)
+ const [,width,line]=jwSurvey.paths[72],tangent=[]
+ const left=-17.972,right=19.16
+ for(let i=3;i<=5;i++){
+  const [x,z]=jwLocal(...line[i],...origin)
+  const [end,t]=jwLocal(...line[i+1],...origin)
+  const m=(t-z)/(end-x),b=z-m*x-width*.5*Math.hypot(1,m)
+  tangent.push([m,b])
+ }
+ const pos=[left]
+ for(let i=1;i<tangent.length;i++){
+  const [m,b]=tangent[i-1],[s,c]=tangent[i]
+  pos.push((c-b)/(m-s))
+ }
+ pos.push(right)
+ const bands=[[0x80453e,91,3],[0xc8bda9,89,3],[0xafa593,89,2],[0x988e7d,89,0]]
+ function edge(x,v){
+  const row=(d,h)=>pt(x,v+d,h,(x-left)/1.016,d)
+  return [pt(x,18.043,.068,(x-left)/1.016,18.043-v),row(-.198,.068),
+          row(-.054,.068),row(.014,.012),row(.267,.009)]
+ }
+ function close(row,sign){
+  for(let j=0;j<3;j++){
+   const low=p=>[p[0],p[1],-.004,p[3],p[4]]
+   const p=row[sign?j:j+1],q=row[sign?j+1:j]
+   site.quad(p,q,low(q),low(p),0x968675,88,0,false)
+  }
+ }
+ for(let j=0;j<3;j++){
+  const [m,b]=tangent[j],x=pos[j],u=pos[j+1]
+  const a=edge(x,m*x+b),c=edge(u,m*u+b)
+  // The apron bricks use a larger bond than those outside Life Sciences.
+  const brick=([x,z,y])=>[x,z,y,(.435231*x+.900319*z)*(.248/.32),(.900319*x-.435231*z)*(.12/.152)]
+  site.quad(brick(a[0]),brick(c[0]),brick(c[1]),brick(a[1]),...bands[0])
+  for(let i=1;i<bands.length;i++)site.quad(a[i],c[i],c[i+1],a[i+1],...bands[i])
+  if(j===0)close(a,false)
+  if(j===2)close(c,true)
+ }
+ mouth(72,left-.09,right+.09,18.4,19.86)
+}
+
+
+// Concentric stone courses cover the ends of the hall path and each
+// approach of the biology court. Edges share one 48-sided plan on all
+// three bands. Only the interior of each broad band uses square slabs.
+function jwCourtPavingBands(site){
+ function court(x,z,a,rings){
+  const {pt}=jwPavedYard(site,x,z,a)
+  let previous=null
+  for(const [w,d,h,color,kind=2] of rings){
+   const points=[]
+   for(let j=0;j<=48;j++){
+    const t=(j%48)*Math.PI/24
+    points.push(pt(w*Math.cos(t),d*Math.sin(t),h))
+   }
+   for(let j=0;j<48;j++){
+    const start=points[j],end=points[j+1],low=p=>[p[0],p[1],-.004]
+    if(!previous){
+     site.quad(start,end,low(end),low(start),0x938573,88,0,false)
+     continue
+    }
+    const q=previous[j],r=previous[j+1]
+    if(kind===0)site.quad(q,r,end,start,color,91,0)
+    else{
+     const p=(point,u,v)=>[point[0],point[1],point[2],u*1.18,.064+v]
+     site.quad(p(q,j,0),p(r,j+1,0),p(end,j+1,.268),p(start,j,.268),color,91,kind)
+    }
+   }
+   previous=points
+  }
+  const h=previous[0][2]
+  for(let j=0;j<48;j++)site.tri(pt(0,0,h),previous[j],previous[j+1],0xd1c0a8,91,0)
+ }
+ const bio=jwWorld(1002.965,411.261,-26.227,.965,-29.441)
+ court(...bio,-26.227,[[4.014,4.014,.064],[3.896,3.896,.075,0x9e8b77],
+   [3.454,3.454,.079,0xc6b99f],[1.408,1.408,.079,0xd8cdb9,0],[1.174,1.174,.083,0xb98a6f]])
+ court(356.5454545,839.7647059,-14.844,[[8.195,5.57,.064],[8.058,5.435,.066,0xb7a18a],
+   [7.415,5.223,.067,0xcabb9f],[3.615,2.606,.067,0xb9a48f,0],[3.433,2.413,.07,0x97816c]])
+}
