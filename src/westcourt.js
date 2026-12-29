@@ -107,6 +107,47 @@ function jwWestCourt(){
     overheadBar(-t,v,base+.183,-t+.329*sin(a),v+.349*cos(a),base+.019,.058,0x76513c)
    }
   }
+  // Bare soil under the first tree on the narrow grass island. Follow the
+  // existing root flare and leave the stone edging and the bike aisle clear.
+  const [rootT,rootV]=courtGrove[1]
+  at(-rootT,rootV,0,()=>{
+   const earth=[0x7d744b,0x847951,0x777342,0x796a48]
+   const mud=[0x5f4c37,0x594936,0x644d3b,0x564634,0x61513e]
+   const rows=[[-.17,.22],[-.32,.35],[-.39,.47],[-.47,.42],[-.43,.55],[-.53,.61],[-.56,.54],[-.5,.58],[-.4,.52],[-.26,.39],[-.12,.26]]
+   for(let [j,[a,b]] of rows.entries()){
+    const x=(a+b)/2,z=(j-4)*.121,w=b-a
+    B(x,z,.147,w,.121,.009,earth[(j*3)%4],77)
+    B(x+.039*sin(j*4),z,.155,w*.81,.121,.012,mud[(j*3)%5],77)
+    for(let s of duo){
+     const h=.018+.003*cos(j*5+s)
+     B(x+s*w*.329,z+.014*s,.155,.082+.019*sin(j+s),.072,h,mud[(j+2+s)%5],77)
+    }
+   }
+   for(let [x,z,w,d] of [[-.32,.805,.37,.18],[.18,.868,.49,.22],[-.23,1.055,.59,.23],[.216,1.116,.26,.147],[-.22,1.324,.43,.244],[.071,1.39,.14,.149],[-.132,1.57,.28,.126]]){
+    // Worn patches thin out toward the footpath, not full paving slabs.
+    const n=Math.ceil(w/.097)
+    for(let i=0;i<n;i++){
+     const u=x+w*((i+.5)/n-.5),a=53*u+37*z
+     if(sin(5*a)<-.57)continue
+     const shade=sin(a)>.28?0x6e7048:cos(a)>.05?0x637442:0x705d3d
+     B(u,z+.274*d*sin(3*a),.147,w/n*(.76+.19*cos(a)),d*(.35+.18*cos(a)),.004,shade,77,.19,.31*sin(a))
+     if(sin(2*a)>.18)B(u+.018,z-.404*d,.147,.047,.028,.003,0x907548,77,.21,.36*cos(a))
+    }
+   }
+   for(let [x,z,y,a] of [[.042,.734,.167,.37],[-.202,1.598,.153,-.42],[.304,1.462,.147,.72],[-.404,1.278,.153,1.84],[.487,-.681,.147,2.7]]){
+    B(x,z,y,.087,.042,.008,0xb5a044,77,.8,a)
+    B(x+.038*cos(a),z-.038*sin(a),y+.005,.039,.029,.005,0x94852e,77,.66,a)
+   }
+   // A low silver hood just inside the kerb, open towards the approach.
+   at(-.522,-.429,.23,()=>{
+    B(0,0,.147,.19,.161,.044,0x484841,77)
+    B(0,0,.188,.239,.208,.032,0x848585,77)
+    B(0,0,.219,.206,.178,.027,0xaaa9a3,77)
+    B(0,0,.245,.148,.127,.023,0xc3c0ba,77)
+    B(0,0,.267,.082,.073,.012,0xd0cec9,77)
+    for(let s of duo)B(.096*s,.067,.147,.033,.059,.052,0x85857d,77)
+   })
+  })
   courtParking((t,v,a,i,motor=true,cloth=-1,y=.071)=>parkJW(-t,v,y,-a*rad,i,motor,cloth,t<21||t>35))
   if(typeof jwCatCorner==='function')jwCatCorner()
  })

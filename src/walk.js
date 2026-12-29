@@ -186,10 +186,14 @@ function stepWalk(dt){
   let e=normAngle(desired-o.facing)
   if(abs(e)>.001){o.facing=normAngle(o.facing+e*(1-Math.exp(-dt*12)));dirty=true}
  }
- if(dirty||moving){placeEyes(dt);refreshHere()}
+ // The render loop consumes dirty in this same frame. Keep following
+ // the camera after a key release or a zero-delta foreground frame.
+ if(o.boomReturning)dirty=true
+ if(dirty||moving){placeEyes(dt,false,o.x-x,o.z-z);refreshHere()}
 }
-function placeEyes(dt,force=false){
+function placeEyes(dt,force=false,dx=0,dz=0){
  const o=walkState
+ o.boomReturning=false
  if(o.skyLook){setSkyCamera(o);return}
  if(o.shot){showStation(o);return}
  const fov=o.fov??62
@@ -200,14 +204,59 @@ function placeEyes(dt,force=false){
   // Push in towards the head when the orbit meets a wall, a stair or a low ceiling.
   const a=clamp(.284-o.pitch*.78,-.71,1.21)
   let b=4.08,c=cos(a),s=sin(a)
-  for(let k=.07;k<=4.13;k+=.096){
-   let u=o.x-sy*k*c,v=o.z+cy*k*c,h=y+s*k
-   if(h<jwGroundHeight(u,v)+.235||cameraBlock(u,v,h,.188)){b=max(0,k-.16);break}
+  const blocked=k=>{
+   const u=o.x-sy*k*c,v=o.z+cy*k*c,h=y+s*k
+   return h<jwGroundHeight(u,v)+.235||cameraBlock(u,v,h,.188)
+  }
+  for(let k=.07;k<=4.13;k+=.096)if(blocked(k)){
+   // Reduce the 9.6 cm probe steps near a wall without reducing clearance.
+   let lo=k-.096,hi=k
+   if(k>.16)for(let i=0;i<3;i++){
+    const mid=(lo+hi)*.5
+    if(blocked(mid))hi=mid
+    else lo=mid
+   }
+   b=max(0,hi-.16);break
+  }
+  // A nearby edge may cut across the line of sight in one frame.
+  // A coarse preview can shorten but never extend the safe distance.
+  const turn=normAngle(o.yaw-(o.orbitYaw??o.yaw)),rise=a-(o.orbitAngle??a)
+  o.orbitYaw=o.yaw;o.orbitAngle=a
+  let preview=false
+  if(!force&&dt>0&&b>1&&abs(dx)+abs(dz)+abs(turn)+abs(rise)>.00001&&abs(turn)+abs(rise)<dt*5){
+   const horizon=min(.22/dt,.82/hypot(dx,dz),.36/hypot(turn,rise))
+   // A narrow column may already be behind the farther probe.
+   for(let look=1;look>=0&&!preview;look--){
+    const ahead=look?horizon*.5:horizon
+    const u=o.x+dx*ahead,v=o.z+dz*ahead,q=o.yaw+turn*ahead,r=a+rise*ahead
+    const sx=sin(q)*cos(r),sz=cos(q)*cos(r),sh=sin(r)
+    if((dx||dz)&&landAt(u,v,o.y)==null)continue
+    for(let k=.07;k<b-.18;k+=k<1?.096:.192){
+     if(cameraBlock(u-sx*k,v+sz*k,y+sh*k,.219)){
+      // For distant predictions, leave a little room around the
+      // hide threshold. A short tap need not hide the whole avatar.
+      const slack=look?-.04:max(-.04,.337-.43*abs(k-1.88))
+      b=min(b,max(o.boom-dt*19,k+slack));preview=true;break
+     }
+    }
+   }
   }
   o.boom=force?b:min(b,o.boom+dt*6.2)
-  if(o.boom<b-.01)dirty=true
-  let l=o.boom>2.08?o.boom:0
-  target=l?clamp(-a-.069,-1.37,1.2):o.pitch
+  // The endpoint can graze a corner between two samples.
+  if(o.boom>0&&blocked(o.boom)){
+   do o.boom=max(0,o.boom-.024);while(o.boom>0&&blocked(o.boom))
+   b=o.boom
+  }
+  // Stay on the collision-tested ray even when the body is hidden.
+  // Blend only the pitch; the camera can never lag through a wall.
+  o.boomReturning=preview||o.boom<b
+  const l=o.boom,tilt=clamp(-a-.069,-1.37,1.2)
+  const blend=ease(min(1,l/2.08))
+  // A corner can collapse the safe distance in one frame. The lens can
+  // turn back toward eye level independently of this safety constraint.
+  o.orbitBlend=force?blend:max(blend,(o.orbitBlend??blend)-dt*4)
+  if(o.orbitBlend>blend)o.boomReturning=true
+  target=o.orbitBlend===1?tilt:lerp(o.pitch,tilt,o.orbitBlend)
   position.set(o.x-sy*l*c,y+s*l,o.z+cy*l*c)
  }else{
   o.boom=0
@@ -217,7 +266,7 @@ function placeEyes(dt,force=false){
  o.camTilt=target
  walkCam.lookAt(position.x+sy*cos(target),position.y+sin(target),position.z-cy*cos(target))
  walkCam.updateMatrixWorld()
- animateStudent(o)
+ animateStudent(o,force)
 }
 function refreshHere(force=false){
  let o=walkState

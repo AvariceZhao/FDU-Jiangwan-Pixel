@@ -246,4 +246,32 @@ run(async p=>{
   await send('touchEnd',[]);await touch.detach()
  }
  console.log('Zoom during flight and pinch handoff passed')
+ const motion=await p.evaluate(()=>{
+  const j=window.__jw
+  const paths=[['library',0,'KeyD'],['library',3,'ArrowLeft'],['teachA',1,'KeyS'],
+   ['teachA',2,'ArrowLeft'],['cross2',3,'KeyS']]
+  let peak=0,changes=0
+  for(const [id,level,code] of paths){
+   j.room(id,level);j.changePerson(true)
+   const pos=j.walkCam.position,prev=pos.clone(),{model,shadow}=j.current.student
+   let visible=model.visible,flips=0
+   document.dispatchEvent(new KeyboardEvent('keydown',{code}))
+   try{
+    for(let f=0;f<120;f++){
+     if(f===60)document.dispatchEvent(new KeyboardEvent('keyup',{code}))
+     j.stepWalk(1/60)
+     peak=Math.max(peak,prev.distanceTo(pos))
+     if(j.cameraBlock(pos.x,pos.z,pos.y,.188))throw Error('Camera inside wall '+id)
+     if(visible!==model.visible)flips++
+     if(model.visible!==shadow.visible)throw Error('Detached shadow '+id)
+     visible=model.visible;prev.copy(pos)
+    }
+    if(flips>1||j.walk.boomReturning)throw Error('Camera did not settle '+id+' '+level)
+    changes+=flips
+   }finally{document.dispatchEvent(new KeyboardEvent('keyup',{code}))}
+  }
+  return {peak,changes}
+ })
+ assert(motion.peak<.5&&motion.changes===5,JSON.stringify(motion))
+ console.log('Third-person clearance and release',motion)
 },{width:1390,height:856}).catch(e=>{console.error(e);process.exitCode=1})

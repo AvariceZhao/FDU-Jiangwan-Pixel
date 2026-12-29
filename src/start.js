@@ -104,7 +104,7 @@ function resizePage(){
   else if(focusId&&infoOpen)view=focusPose(focusId)
  }else{
   if(walkState.shot&&viewsJW[walkState.shot])walkState.fov=viewStation(walkState.shot).fov
-  placeEyes(0,true)
+  placeEyes(0)
  }
 }
 // GPU loss can also happen during the first upload, before the scene is ready.

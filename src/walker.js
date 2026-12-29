@@ -48,9 +48,11 @@ function makeWalker(){
  current.student={model,torso,head,legs,arms,shadow,normal:V(0,1,0),flat:V(0,0,1)}
  return current.student
 }
-function animateStudent(o){
+function animateStudent(o,force=false){
  let {model,head,arms,legs,shadow,normal,flat}=current.student
- model.visible=shadow.visible=o.third&&o.boom>2.08
+ // A small dead band keeps the student and shadow from flashing
+ // when an orbit brushes a corner. Never show them closer than before.
+ model.visible=shadow.visible=o.third&&o.boom>(force||model.visible?2.08:2.27)
  if(!model.visible)return
  let stride=sin(o.beat)*o.power,bob=abs(sin(o.beat))*o.power
  // Keep shoes on the grade, independently of camera smoothing.
