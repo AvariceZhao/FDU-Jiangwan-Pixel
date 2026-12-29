@@ -137,6 +137,14 @@ function jwGrass(x,z,pad=0){
  }
  return true
 }
+// Beyond the river bend the measured path turns up to the bridge.
+// The obsolete diagonal hit the railing and reappeared at the court fence.
+// Keep the original survey intact for placement, but grow turf here again.
+function jwOldPaving(){
+ const lanes=jwSurvey.old.slice(),[kind,width,line]=lanes[21]
+ lanes[21]=[kind,width,line.slice(0,-3)]
+ return lanes
+}
 // Use a dedicated plan mask for grass and water. This avoids a synchronous
 // readback of the large colour texture and keeps the soccer pitch clear.
 function jwClassify(extraPools){
@@ -161,7 +169,7 @@ function jwClassify(extraPools){
    g.stroke()
   }
  }
- lanes(jwSurvey.old)
+ lanes(jwOldPaving())
  for(let p of jwSurvey.clearings)poly(p,'#00ff00')
  lanes(jwSurvey.old.filter(p=>p[0]===2))
  for(let [kind,p] of jwSurvey.pads)poly(p,kind===3?'#00ff00':'#000')
@@ -549,7 +557,7 @@ function jwSurfacing(){
   polygon.forEach(([x,z],j)=>j?pen.lineTo(x,z):pen.moveTo(x,z))
   pen.closePath();pen.clip('evenodd')
  }
- jwRoadPaint(old.filter(r=>r[0]!==2),true)
+ jwRoadPaint(jwOldPaving().filter(r=>r[0]!==2),true)
  pen.restore()
  // A light stipple of chipped corners and changes in tile colour. Clipping
  // in each yard keeps it off lawns, paths and adjoining darker surfaces.
@@ -559,7 +567,7 @@ function jwSurfacing(){
   // The side court, covered passage and parking returns are modelled together.
   if(i===484||i===433||i===464||i===465||i===480)continue
   // The inset bays have asphalt footprints and a continuous sidewalk.
-  if(i===286||i===287||i===326||i===331||i===332||i===351)continue
+  if(i===286||i===287||i>=311&&i<=313||i===326||i===331||i===332||i===351)continue
   // A single paved walk now fronts the north dining hall. The old
   // strips crossed both lawns and ended in the grass by the ramp.
   if(i>=229&&i<=232)continue
@@ -2202,10 +2210,10 @@ const jwBallFields=[null,
  {paint:[23.02,52.224],frame:[23.432,52.593,3.955],color:0xb63b3e,inlay:'#378d72',gaps:{3:[[-1.923,3.846]]}},
  {paint:[30.68,27.12],frame:[31.533,27.922,3.755],color:0xc5564c,inlay:'#359688',gaps:{2:[[0,3.572]],3:[[0,2.606]]}}
 ]
-// Slatted court-side seat inside the fence, immediately north of the east gate.
-function jwVolleySeat(){
- const iron=0x344944,seat=0xa05b35
- at(11.26,-1.73,Math.PI/2,()=>{
+// Slatted timber seating inside the two riverside fences.
+function jwCourtBench(u,v,a,seat=0xa05b35){
+ const iron=0x344944
+ at(u,v,a,()=>{
   for(let k=0;k<5;k++)B(0,(k-2)*.092,.466,1.862,.081,.045,k%2?0x925033:seat,6)
   for(let k=0;k<4;k++)B(0,.227+.018*k,.567+.095*k,1.861,.045,.077,k%2?seat:0x914f34,6)
   for(let s of [-1,1]){
@@ -2221,6 +2229,9 @@ function jwVolleySeat(){
    overheadBar(x,-.121,.679,x,.202,.679,.038,iron)
   }
  })
+}
+function jwVolleySeat(){
+ jwCourtBench(11.26,-1.73,Math.PI/2)
  bush(12.471,-1.347,.908,0x699534)
  // Low leaves behind the west mesh stand in front of the riverside trees.
  for(let j=0;j<53;j++)bush(-12.462+.04*cos(7*j),-24.69+.946*j,1.048+.087*sin(4.71*j),j%4===1?0x48763b:0x527e43)
@@ -2535,9 +2546,8 @@ function jwSportTrim(){
    for(let s of [-1,1])for(let t of [-1,1])at(s*23.356,t*19.1165,s*PI/2,()=>jwGoal(true))
   }else if(j===1){
    fence(1)
-   // The south verge narrows to a point. Keep the shrubs clear of the gate.
-   for(const x of [-20.31,-17.39,-14.13,-11.22,-8.076,-.76,2.47,5.52,8.64,11.81])
-    bush(x,25.427-.004*x,.558-.006*x,x<0?0x60913a:0x6b953e)
+   // Backrests towards the canal. Leave both end lines and the lights clear.
+   for(const z of [-11.965,12.188])jwCourtBench(-21.773,z,-PI/2,0xb56c3c)
    for(let s of [-1,1])for(let k of [-1,0,1])flood(s*21.701,k*20.973,-s*PI/2)
   }else if(j===2){
    fence(2)

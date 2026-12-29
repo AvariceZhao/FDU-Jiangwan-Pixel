@@ -1130,6 +1130,23 @@ function jwChemistryApron(site){
  const xy=(x,z)=>pt(x,z).slice(0,2)
  const paver=0x696761,rose=0xd2b596,verge=0xa7c869,coping=0xcac4b5
  const R=9.573,cz=16.173,top=.052
+ // Follow the original 58 mm sidewalk around both curves. The short
+ // apron shares its world-space UVs with the long east pavement.
+ const returnEdge=[[1338.73,352.83],[1338.91,352.97],[1340.09,353.23],[1342.04,356.26],
+  [1341.29,359.82],[1341.1,359.95],[1340.95,360.23],[1334.58,389.8],[1334.61,390.13],
+  [1334.72,390.32],[1333.96,393.84],[1330.91,395.82],[1330.63,395.77],[1330.41,395.85],
+  [1330.27,396.08]].map(q=>q.map(Math.fround))
+ const arc=(z,start)=>Array.from({length:9},(_,i)=>{
+  const a=start+i*PI/16
+  return xy(47.529+3.516*sin(a),z+3.516*cos(a))
+ })
+ site.fill(returnEdge.concat([xy(48.443,.443),xy(48.443,.011),xy(47.51,.011)],
+  arc(-3.654,0),[xy(51.122,-3.77),xy(51.122,-39.69)],arc(-39.8,PI*.5),
+  [xy(47.5,-43.618)]),.058,0xc5bdae,91,0)
+ site.quad(pt(47.5,.011,.138),pt(48.443,.011,.138),pt(48.443,.011,.046),
+  pt(47.5,.011,.046),0xa79d87,89,1,false)
+ site.quad(pt(48.443,.011,.138),pt(48.443,3.823,.138),pt(48.443,3.823,.046),
+  pt(48.443,.011,.046),0xa79d87,89,1,false)
  const unit=(a,b)=>{const x=b[0]-a[0],z=b[1]-a[1],l=hypot(x,z)||1;return [x/l,z/l]}
  function tile(a,b,d,e,col,k=0,solid=true){site.quad(a,b,d,e,col,91,k,solid)}
  function sheet(u,v,x,z,y,col,k=0,Y=y){
@@ -2838,4 +2855,92 @@ function jwMathCourt(site){
   }
   seed=saved
  })
+}
+
+// The three outdoor lightwells have unequal clear widths. The east one
+// in particular has to stay behind the base of the narrower cross wing.
+function jwChemistryLightwells(site){
+ const {pt,edge,group}=jwPavedYard(site,1283,385.45,12.15)
+ const {sin,cos}=Math,mid=-21.727
+ const beds=[[-37.55,-21.3435],[-9.8765,9.8765],[21.3435,37.167]]
+ const centers=beds.map(([a,b])=>(a+b)/2)
+ const w=6.397,d=6.783,k=.41
+ for(let id=0;id<3;id++){
+  const [left,right]=beds[id],x=centers[id]
+  const rect=(u,v)=>[[x-u,mid-v],[x+u,mid-v],[x+u,mid+v],[x-u,mid+v]]
+  const cut=[[k-w,-d],[w-k,-d],[w,k-d],[w,d-k],[w-k,d],[k-w,d],[-w,d-k],[-w,k-d]]
+  const lawn=cut.map(([i,j])=>[x+i,mid+j,.829])
+  const area=rect((right-left)/2-.068,8.626)
+  const apron=rect((right-left)/2-.391,8.303)
+  const top=([u,v])=>pt(u,v,.058,u*.91,v*.91)
+  // Continuous channel at the projecting plinth. The paving is a ring
+  // with the bed cut out of it, so no flat slab continues under the soil.
+  for(let i=0;i<4;i++){
+   const j=(i+1)%4
+   site.quad(top(area[i]),top(area[j]),top(apron[j]),top(apron[i]),0xa29b8d,91,2)
+  }
+  const point=([u,v])=>new T.Vector2(u,v),all=apron.concat(lawn).map(top)
+  for(const [a,b,c] of T.ShapeUtils.triangulateShape(apron.map(point),[lawn.map(point)]))
+   site.tri(all[a],all[b],all[c],0xccc5b6,91,2)
+  edge(lawn,1,true,0)
+  // The 45-degree mitre uses the exact inside vertices of the edging.
+  const a=w-.166,b=d-.166,t=k-.166*(2-Math.SQRT2)
+  const coords=r=>[-r,...Array.from({length:9},(_,i)=>(r-t)*(i-4)/4),r]
+  const xs=coords(a),zs=coords(b)
+  const grass=(i,j)=>{
+   const u=xs[i],v=zs[j],f=(1-(u/a)**2)*(1-(v/b)**2)
+   const y=.011+.112*.829+f*(.116+.046*cos(.632*u-.49*v+id)+.026*sin(v*1.22+id))
+   return pt(x+u,mid+v,y)
+  }
+  for(let i=0;i<10;i++)for(let j=0;j<10;j++){
+   const ring=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]]
+    .filter(([u,v])=>u>0&&u<10||v>0&&v<10).map(([u,v])=>grass(u,v))
+   if(ring.length===3)site.tri(...ring,0x84b353,91,6)
+   else site.quad(...ring,0x84b353,91,6)
+  }
+ }
+ return ()=>{
+  // Leave the two existing deciduous trees in place. Their soil and
+  // buttresses use the regular terrain sampler and the seasonal tree tile.
+  for(const t of current.groveTrees){
+   if(t[0]<1250||t[0]>1326||t[1]<347||t[1]>381)continue
+   const [x,z]=jwLocal(t[0],t[1],1283,385.45,12.15)
+   if(Math.abs(z-mid)<5.5&&centers.some(c=>Math.abs(x-c)<5.2))t.soil=.77
+  }
+  group(()=>{
+   const pockets=[
+    [[-2.35,-4.39],[-1.04,2.71],[3.85,1.19],[2.34,-2.05],[.78,.41],[1.72,-4.55]],
+    [[-4.43,4.64],[-2.79,-5.33],[-4.32,3.59],[-3.08,.96],[-4.44,.24],[-.78,-2.76]],
+    [[1.12,-1.73],[-3.27,-5.08],[4.95,-2.19],[-2.74,3.74],[-4.7,-3.29],[4.09,2.93]]
+   ]
+   pockets.forEach((points,i)=>points.forEach(([u,v],j)=>{
+    const x=centers[i]+u,z=mid+v,m=1.01+.196*sin(x*2+z)
+    at(x,z,.62*sin(x),()=>bush(0,0,m,[0x659447,0x537f50,0x759f42][(i+j)%3]),site.level(...pt(x,z))-.049)
+   }))
+  })
+ }
+}
+
+// Staked tree at the existing stone well on the northeast corner.
+function jwChemistrySapling(site){
+ const {pt,group}=jwPavedYard(site,1283,385.45,12.15)
+ const x=53.023,z=-44.11,prior=seed
+ const pin=(u,v)=>site.level(...pt(x+u,z+v))
+ const sides=14,spoke=i=>2*Math.PI*i/sides
+ const root=pt(x,z,.098),rim=[]
+ for(let i=0;i<sides;i++){
+  const t=spoke(i),u=.843*cos(t),v=.583*sin(t)
+  rim.push(pt(x+u,z+v,pin(u,v)-.008))
+ }
+ for(let i=0;i<sides;i++)site.tri(root,rim[i],rim[(i+1)%sides],0x86ac52,91,6)
+ seed=582401
+ group(()=>at(x,z,0,()=>{
+  tree(0,0,4.853,.449,{planted:true,trunk:.257,crown:.412,soil:.351})
+  B(0,0,1.456,.151,.149,.073,0x554d40,6)
+  for(let j=0;j<3;j++){
+   const a=.14+j*2*Math.PI/3,c=cos(a),s=sin(a),u=.69*c,v=.558*s
+   overheadBar(u,v,pin(u,v)-.09,.054*c,.054*s,1.502,.052,0x9b7a4e)
+  }
+ },.057))
+ seed=prior
 }
