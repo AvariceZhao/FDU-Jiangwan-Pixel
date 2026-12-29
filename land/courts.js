@@ -622,9 +622,280 @@ function jwLibraryWalk(site){
   const [x,z]=point(a,r),[u,v]=point(b,r)
   reserve((x+u)/2,(z+v)/2,Math.hypot(u-x,v-z)+.76,w,Math.atan2(z-v,u-x))
  }
- // Pick up the far ramp, keeping the other bridge and path 230 independent.
- for(const side of [-1,1]){
-  band(123.386,127.295,s=>[0,H,side*2.838,H],asphalt,91,1)
-  band(123.386,127.295,s=>[side*2.838,s<125 ? .047:H,side*5.5,s<125 ? .047:H],0xbab3a4,91,2)
+}
+
+// Day Lake's north bridge. The old yellow trace 19 crosses the creek after
+// its first bend. Keep the short foot-worn end on land and pick up the
+// library terrace on the opposite side of the bridge, behind the trees.
+function jwBridgeWalk(site){
+ const [cx,cz,a,w,d]=jwSurvey.bridges[1],mouth=w/2+jwApproach(1),kerb=d*.258
+ const {sin,cos,hypot,min,max}=Math,stone=0xc9beac,grit=0xada18d,slate=0x877f74
+ const spot=(u,v)=>jwWorld(cx,cz,a,u,v)
+ const pt=(u,v,h,s=u,r=v)=>[...spot(u,v),h,s,r]
+ const quad=(p,q,r,s,c,k=91,v=0,solid=true)=>site.quad(pt(...p),pt(...q),pt(...r),pt(...s),c,k,v,solid)
+ const tri=(p,q,r,c,v=6,solid=true)=>site.tri(pt(...p),pt(...q),pt(...r),c,91,v,solid)
+ function fill(poly,c,v){
+  const vs=poly.map(([x,z])=>new T.Vector2(x,z))
+  for(const [i,j,k] of T.ShapeUtils.triangulateShape(vs,[]))tri(poly[i],poly[j],poly[k],c,v)
  }
+ // Raised head and bevel, then a vertical web. Normals on vertical faces
+ // must point out of the volume even where the slope faces the other way.
+ function web(p,q,h,y,sign,c,v=1){
+  const r=[...p],s=[...q];r[2]=h;s[2]=y
+  if(sign>0)quad(p,q,s,r,c,89,v,false)
+  else quad(q,p,r,s,c,89,v,false)
+ }
+ // Paired recessed iron grates on the library side, each set to the same
+ // fall as the ramp. Split the limestone at their rims rather than putting
+ // a dark second face just above it.
+ function drain(p,q,s){
+  const h=(t,v,dip)=>[p[0]+t*(q[0]-p[0]),Math.sign(p[1])*v,p[2]+t*(q[2]-p[2])-dip,p[3]+t*(q[3]-p[3]),v]
+  const band=(a,b,u,v,c,k=91,dip=0)=>quad(h(a,u,dip),h(b,u,dip),h(b,v,dip),h(a,v,dip),c,k,2,k===91||dip>0)
+  let near=p[4]
+  for(let v of [3.543,4.152]){
+   band(0,1,near,v,0xbeb6a6)
+   band(0,1,v,v+.508,0x373b39,6,.008)
+   for(let t of [0,.923])band(t,t+.077,v,v+.508,0x585956,6)
+   for(let j=0;j<=8;j++)band(.077,.923,v+.059*j,v+.059*j+.036,0x626460,6)
+   near=v+.508
+  }
+  band(0,1,near,s[4],0xbeb6a6)
+ }
+ // The ramp replaces the old six steps. Each inset channel and its coping
+ // share the deck break at 13.03 m; at the far end the coping eases around
+ // the corner into the transverse street. Do not disturb the 229 islands.
+ for(const end of [-1,1]){
+  const east=end>0,e=east?.012:.022,f=east?.031:.051
+  for(const side of [-1,1]){
+   const dir=side*end
+   const m=(x,v,h)=>[end*x,side*v,h,x,v]
+   let last
+   const rows=[w/2,13.663,14.201,14.79,mouth].map(x=>{
+    const t=(x-w/2)/(mouth-w/2),edge=east&&x>14.201?(x>14.79?5.19:5.383):d/2
+    return [x,kerb,edge,.138+t*(e-.138),.284+t*(f-.284)]
+   })
+   if(east)rows.push([15.51,2.934,4.871,.012,.023],[15.754,3.145,4.492,.012,.02],[15.84,3.493,4.014,.012,.017])
+   for(const [x,i,o,h,y] of rows){
+    const row=[m(x,0,h),m(x,i-.174,h),m(x,i,h-.002),m(x,i,max(h+.001,y-.014)),m(x,i+.018,y),m(x,i+.152,y),m(x,o,y)]
+    if(last){
+     for(let j=x>mouth?2:0;j<6;j++){
+      const v=[1,0,1,2,3,2][j],c=[0x696c72,slate,0x796e63,0xd7cabc,grit,0xbeb6a6][j]
+      const p=last[j],q=row[j],r=row[j+1],s=last[j+1]
+      if(j===2)web(s,r,p[2],q[2],dir,c)
+      else if(!east&&j===5&&x===14.201)drain(p,q,s)
+      else quad(p,q,r,s,c,j>0&&j<5?89:91,v)
+     }
+     web(last[6],row[6],-.007,-.007,-dir,grit,4)
+    }
+    last=row
+   }
+   if(east)web(last[3],last[6],0,0,dir,grit,4)
+  }
+ }
+ // The short north and south streets have different widths and different
+ // bearings. Lay one pan of asphalt against the projected ends of each.
+ for(let side of [-1,1]){
+  const north=side<0
+  const x=north?20.148:19.755,z=north?4.294:4.215,end=north?21.911:22.003,b=north?3.482:3.467
+  const start=north?13.4157:14.2115,stop=north?5.689:5.353
+  const p=(u,v,h=.009)=>[u,v*side,h]
+  const bend=[p(x,z,.003),p(x+.069,z-.282,.006),p(x+.312,b+.223),p(x+.629,b+.065),p(end-.502,b,.006),p(end,b,.003)]
+  fill([p(mouth,0,.012),p(mouth,kerb,.01),p(15.51,2.934,.01),p(15.754,3.145,.01),p(15.84,3.493,.01),
+    p(15.84,4.014),p(15.754,4.492),p(15.51,4.871),p(mouth,5.19),p(14.79,5.383),p(14.201,5.5),
+    ...(north?[p(start,5.5),p(start,stop,.003)]:[]),
+    p(start+.165,stop+.665,.003),p(x-.281,stop+.665,.003),
+    ...bend,p(end,0,.003)],0x908e86,1)
+  // Shallow fan of dressing stones between the two dropped kerbs.
+  const fan=p(end,z,.009)
+  for(let i=1;i<bend.length;i++){
+   const r=bend[i-1],s=bend[i]
+   tri(r,s,fan,grit,2)
+  }
+ }
+ // Offset the stone shoulders on the bisector. The line under the nose
+ // dips into a narrow slot, then grades back to the paving at the next joint.
+ function rim(line){
+  const unit=([x,z],[u,v])=>{const l=hypot(u-x,v-z);return [(u-x)/l,(v-z)/l]}
+  const lip=[]
+  let previous,dist=0
+  for(let i=0;i<line.length;i++){
+   const [x,z,h,y]=line[i],prev=line[i?i-1:0],next=line[min(i+1,line.length-1)]
+   const [u,v]=i?unit(prev,line[i]):unit(line[i],next)
+   const [p,q]=i===line.length-1?[u,v]:unit(line[i],next)
+   const den=-1/(1+u*p+v*q),dx=-(v+q)*den,dz=(u+p)*den
+   dist+=hypot(x-prev[0],z-prev[1])
+   const at=(r,t)=>[x+dx*r,z+dz*r,t,dist/.93,r]
+   const row=[at(0,h),at(.103,h-.003),at(.115,h-.016),at(.15,h-.016),at(.162,h-.003),at(.162,y-.015),
+    at(.178,y),at(.316,y),at(.316,y-.041)]
+   if(previous)for(let j=0;j<8;j++){
+    const c=[grit,slate,0x514d43,0x675e4e,0x9f9586,0xded3bf,stone,0x837563][j]
+    const s=previous[j],t=row[j],r=row[j+1],v=previous[j+1],k=[0,4,4,4,1,2,3,4][j]
+    quad(s,t,r,v,c,89,k,j!==4&&j!==7)
+   }
+   previous=row
+   lip.push(row[8].slice(0,3))
+  }
+  return lip
+ }
+ // The lakeside granite bypasses a gently domed planting bed. Its inboard
+ // corners touch the old library apron (.042) and the quay (.056).
+ const bank=[[-13.917,5.501,.066,.139],[-14.274,6.177,.064,.163],[-14.934,6.68,.059,.179],[-15.924,7.054,.058,.186],
+  [-16.771,7.645,.059,.182],[-17.233,8.51,.062,.175],[-17.303,9.441,.061,.181],[-17.021,10.34,.058,.184],
+  [-16.436,11.059,.054,.181],[-15.813,11.532,.05,.169],[-15.193,12.148,.047,.164],
+  [-14.986,12.874,.049,.161],[-15.011,13.577,.058,.167],[-15.038,14.206,.061,.173]]
+ const inside=rim(bank)
+ const junction=[[-20.839,7.721,.011],[-18.929,7.073,.018],[-17.069,6.399,.036],[-16.052,6.035,.041],[-15.159,5.697,.046],[-15.159,5.502,.051]]
+ const tower=[-20.839,10.664,.045]
+ const apron=[...junction,...bank.slice(0,12),tower]
+ fill(apron.map(([u,v,h])=>[u,v,h,u+108.229,v-.0033]),0xd6b49d,0)
+ // Share the exact cut line at the two survey angles. Compress the crest
+ // against the last railing post, where the planted strip tapers to zero.
+ const shore=v=>v<6.832?-10.666+(6.832-v)*.133084:-10.666-(v-6.832)*.53616
+ const edge=[[inside[0][0],5.502,.118],...inside,[-14.739,14.428,.08]]
+ edge.splice(3,0,[inside[1][0]+(inside[2][0]-inside[1][0])*.778,6.832,.134])
+ let last
+ for(const [u,v,h] of edge){
+  const x=shore(v),width=max(0,x-u),rise=min(1,width*.373)
+  const row=[[u,v,h],[u+width*.451,v,.089+rise*(.198+.027*sin(v*1.392))],[x,v,.067]]
+  if(last)for(let i=0;i<2;i++){
+   if(width>.005)quad(last[i],last[i+1],row[i+1],row[i],i?0x748e46:0x829a4a,91,6)
+   else tri(last[i],last[i+1],row[0],0x788d48)
+  }
+  last=row
+ }
+ // The return from the last chain post to the abutment is faced in
+ // grey ashlar. Carry the joints down the wall and recess its lower course.
+ let run=0,cap
+ for(const v of [5.502,6.832,14.407]){
+  const u=shore(v)
+  if(cap)run+=hypot(v-cap[0][1],u-cap[0][0])
+  const lip=(d,h)=>[u+d,v,h,run,-h-.102]
+  const row=[lip(0,.067),lip(.116,.067),lip(.131,.048),lip(.131,-.103),lip(.082,-.103),
+   lip(.082,-.898),lip(.101,-.898),lip(.101,-1.349)]
+  if(cap)for(let i=0;i<7;i++){
+   const c=[stone,0xd8c8ae,0xb8a990,0x766955,0x978b7b,0x797769,0x656955][i]
+   quad(cap[i],row[i],row[i+1],cap[i+1],c,91,2,false)
+  }
+  cap=row
+ }
+ // The foot-worn track broadens across the grass west of the bridge. The
+ // gravel apron ends in an irregular earth lip instead of a blunt paint cap.
+ const rows=[
+  [-16.966,-6.343,.067, -15.158,-5.5,.052, -13.371,-5.5,.235],
+  [-16.899,-6.799,.092, -15.069,-6.605,.097, -13.422,-6.546,.149],
+  [-16.691,-7.47,.107, -14.954,-7.454,.133, -13.371,-7.454,.122],
+  [-16.604,-8.214,.104, -14.942,-8.261,.128, -13.386,-8.242,.117],
+  [-16.638,-9.189,.097, -14.984,-9.234,.119, -13.551,-9.261,.096],
+  [-16.681,-10.667,.089, -15.109,-10.703,.116, -13.616,-10.751,.089],
+  [-16.826,-11.928,.074, -15.206,-11.968,.107, -13.747,-12.037,.081],
+  [-16.955,-12.681,.071, -15.227,-12.732,.098, -13.762,-12.72,.073],
+  [-16.959,-13.227,.066, -15.245,-13.337,.091, -13.876,-13.378,.069],
+  [-17.241,-13.744,.054, -15.372,-13.977,.082, -14.139,-13.868,.064],
+  [-17.596,-14.073,.049, -15.738,-14.47,.065, -14.572,-14.288,.059],
+  [-17.99,-14.335,.042, -16.405,-14.966,.052, -15.219,-14.654,.048],
+  [-18.529,-14.607,.029, -17.395,-15.451,.037, -16.116,-15.27,.031],
+  [-19.078,-15.176,.016, -18.612,-15.631,.024, -18.223,-15.926,.019],
+  [-19.738,-15.365,.003, -19.744,-15.558,.009, -19.538,-15.674,.003]
+ ]
+ function trail(i,side){
+  const row=rows[i],p=row.slice(side<0?0:6,side<0?3:9)
+  const turn=min(1.39,max(0,(i-9)*.29)),h=p[2],dx=cos(turn),dz=-sin(turn)
+  const along=(r,y)=>[p[0]+side*dx*r,p[1]+side*dz*r,y,i,r]
+  const crest=row.slice(3,6)
+  const crown=[(p[0]+crest[0])*.5,(p[1]+crest[1])*.5,.5*(h+crest[2])+.003]
+  const a=i<3?.083:i<7?.031:.008
+  const y=i===rows.length-1?.002:h+a
+  const start=i===0&&side<0
+  const roll=(x,t)=>start?[p[0]-x,p[1]-x*.364,t,0,x]:along(x,t)
+  return [crest,crown,p,roll(.079,max(.002,h-.003)),roll(.094,max(.002,y-.008)),roll(.24,y),
+   roll(.624,i===rows.length-1?.002:y+.012+.036*sin(i*.7)),roll(i<3?1.192:1.079,.001)]
+ }
+ for(const side of [-1,1]){
+  let last=trail(0,side)
+  for(let i=1;i<rows.length;i++){
+   const t=trail(i,side),mason=i<3
+   const crust=mason?0xbfb4a1:i<5?0xc4ab80:i<12?0xbc9f75:[0xb7a36a,0xb0a665,0xa3a55d][i-12]
+   for(let j=0;j<7;j++){
+    const stonework=mason&&j>1&&j<5
+    const c=j<2?crust:j===2?0x9f895f:j===3?0x88734d:stonework?stone:0xa89b65
+    const v=stonework?j-1:j>4||i>10&&j>1?6:mason&&j<2?2:5
+    quad(last[j],t[j],t[j+1],last[j+1],v===6?0x8eab59:c,stonework?89:91,v)
+   }
+   last=t
+  }
+ }
+ // Below the roadway the wet bank rises to a planted shoulder and rolls
+ // down again before meeting the back of the street kerbs.
+ for(const side of [-1,1]){
+  const north=side<0
+  const xs=north?[[5.502,9.689],[9.36,10.109],[17.652,10.757]]:[[5.502,8.355],[6.254,8.258],[19.902,6.389],[25.747,5.74]]
+  let last
+  for(let i=1;i<xs.length;i++){
+   const [v,x]=xs[i-1],[u,y]=xs[i],n=Math.ceil((u-v)/1.43)
+   for(let j=i===1?0:1;j<=n;j++){
+    const z=v+(u-v)*j/n,left=x+(y-x)*j/n,right=north?11.723-.00562*z:12.302+.0363*min(z,13.954)+.014*max(0,z-13.954)
+    const t=min(1,(xs[xs.length-1][0]-z)/3.7),h=.128+.052*sin(z*1.2)+.053*cos(z*.56)
+    const row=[[left-.025,.029],[left+.298,.086],[left+(right-left)*.452,h+.087],[right-.331,.117],[right,.002]]
+     .map(([x,y])=>[x,side*z,t*y+.001])
+    if(last)for(let k=0;k<4;k++)quad(last[k],row[k],row[k+1],last[k+1],k<1?0x718741:0x86a254,91,6)
+    last=row
+   }
+  }
+ }
+ // Keep the smaller leaves and the ochre reed heads in the campus
+ // seasonal materials. The planting plan doesn't advance the garden RNG.
+ const held=seed
+ seed=641912
+ function tuft(x,z,h,head){
+  const [u,v]=spot(x,z),y=site.level(u,v)-.013
+  for(let i=0;i<5;i++){
+   const t=2.4*i+x*3.87+z*.71,p=.173+.12*i,w=h*(.068+.008*i),l=h*(1.048-i*.1),r=.5*l*sin(p)
+   B(u+cos(t)*r,v-sin(t)*r,y-(1-cos(p))*l*.5,w,w*.68,l,i<3?0x729146:0x93ab61,38,-p,t)
+  }
+  if(head)B(u,v,y+h*.873,min(.066,h*.167),min(.067,h*.169),h*.292,0xad8641,38,-.11,z)
+ }
+ for(const [u,v,x,z,n] of [[-14.336,13.37,-10.841,6.767,13],[-9.523,-5.774,-8.333,-17.372,15],[10.05,-5.899,10.946,-17.077,24],[8.504,6.33,6.69,19.66,30],[6.69,19.66,5.995,25.161,13]]){
+  for(let i=0;i<n;i++){
+   const t=(i+.28+.263*cos(i*1.371))/n,r=sin(i*7.873+v)
+   tuft(u+(x-u)*t+r*.103,v+(z-v)*t,.481+.123*r+.178*cos(i*2.152),i%4===1)
+  }
+ }
+ // A few rooted grass clumps break through the thin ends of the worn path.
+ for(let i=0;i<29;i++){
+  const side=i%2?1:-1,k=i%5
+  const x=-16.358-i*.128+.126*sin(i*4.6),z=-15.012+(x+16.358)*.285+side*(.267+.601*(1-i/29))+.173*cos(i*2.433)
+  tuft(x,z,.091+.053*(1+cos(i*1.72)),!k)
+  if(k===2||k===3){
+   const [u,v]=spot(x+.132,z-side*.213)
+   B(u,v,site.level(u,v)-.007,.072,.043,.027,k===2?0x9d8557:0x9e8d6d,6,0,i*4.31)
+  }
+ }
+ for(const [u,v,r,h] of [[-14.259,7.261,.623,1.296],[-13.215,6.823,.872,1.414],[-15.894,8.611,.833,1.189],
+  [-15.839,9.827,.877,1.442],[-14.797,10.79,.612,.871],[-14.316,12.163,.583,.84],[-13.688,9.831,.783,1.137],
+  [-12.49,8.551,.978,1.246],[-12.271,-6.406,.837,1.296],[-11.649,-8.959,1.287,1.819],
+  [-10.423,-7.361,.681,.991],[-11.813,-11.248,.884,.983],[-10.611,-10.659,1.22,1.716],
+  [11.83,-6.643,.991,1.167],[11.408,-8.271,.875,1.113],[11.364,-9.403,.797,.815],
+  [12.212,6.344,.726,1.038],[10.947,7.101,1.108,1.482],[10.096,8.514,.923,1.102],[9.366,13.341,.973,1.043],
+  [10.565,15.044,.788,.817],[9.718,16.324,.686,1.053],[9.266,18.93,.708,1.103]]){
+  const [x,z]=spot(u,v)
+  jwBoxwood(x,z,site.level(x,z)-.097,r,h)
+ }
+ for(const [u,v,h,t] of [[-14.408,8.697,8.418,.192],[-11.187,-7.737,7.948,.228],[-20.512,-10.322,7.225,.313],[10.74,7.802,7.415,.246],[11.851,14.912,6.241,.198],[11.471,-7.525,6.436,.287]]){
+  const [x,z]=spot(u,v)
+  tree(x,z,h,t,{trunk:.54,crown:.978,planted:true})
+ }
+ // The worn patch beneath the lawn tree sits outside the general root pass.
+ const base=[-20.512,-10.322,.121],soil=[]
+ for(let i=0;i<9;i++){
+  const t=i*2*Math.PI/9,r=.652+.098*sin(i*2.354)
+  soil.push([base[0]+r*cos(t),base[1]+r*sin(t),.002])
+ }
+ for(let i=0;i<9;i++){
+  const p=soil[i],q=soil[(i+1)%9]
+  tri(base,p,q,0x826443,5)
+  if(i%3===1)overheadBar(...spot(base[0],base[1]),.181,...spot(p[0],p[1]),.019,.075,0x694830)
+ }
+ reserve(...spot(-15.656,-10.743),9.243,10.732,-a*jwDegree)
+ reserve(...spot(-15.341,9.542),10.342,7.829,-a*jwDegree)
+ seed=held
 }

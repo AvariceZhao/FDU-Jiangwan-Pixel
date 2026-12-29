@@ -78,6 +78,7 @@ function jwGroundHeight(x,z){
  if(i>=0){
   const [a,b,t,w,d]=jwSpans[i],[u,v]=jwLocal(x,z,a,b,t)
   const off=Math.max(0,Math.abs(u)-w/2),q=Math.max(0,1-off/jwApproach(i))
+  if(i===1&&off>0&&current.reliefLevel)return current.reliefLevel(x,z)
   if(i===0||i===1||i===5)return (.138+.146*(Math.abs(v)>d*.258))*q
   if(i===4)return (.158+.143*(Math.abs(v)>4.106))*q
   if(i<8)return .132*q
@@ -726,7 +727,7 @@ function jwBridgeSurface(j,w,d,stone,white){
  const road=stone?0x66686c:white?0x727477:0x908d83
  B(0,0,-.23,w,d,.23+y,road,6)
  for(let s of [-1,1]){
-  for(let k=0;k<6;k++){
+  for(let k=0;j!==1&&k<6;k++){
    const x=s*(half+len*(k+.5)/6),t=(6-k)/6
    B(x,0,-.115,len/6+.006,d,.115+t*y,k%2===0?road:tint(road,1.036),6)
    if(side)for(let b of [-1,1])B(x,b*(edge+side/2),.003,len/6+.003,side,t*top,0xbab2a1,6)

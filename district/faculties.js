@@ -905,7 +905,7 @@ function jiangwanFaculties(){
   }
   gallery(-19.581,7.643,9.622,8.363,'一号交叉学科楼',true)
   gallery(18.387,5.611,7.447,6.786,'一号楼',false)
-  B(0,0,.037,5.472,51.614,.08,0xd5be9d,12,-.775)
+  B(0,-2.306,.037,5.472,47.002,.08,0xd5be9d,12,-.775)
   for(let s of pair){
    garden(5.793*s,1.341,5.714,22.195,s)
    for(let j=0;j<3;j++)B(s*3.316,6.184-j*5.42,.158,1.013,3.281,.515,0xaf6945,6)
@@ -1449,12 +1449,6 @@ function jiangwanFaculties(){
    }
    condenser(-4.548,-6.811,h+.139,5,1.708)
    gate(false)
-   line(52,23.921,(x,w)=>{
-    let d=11.859*sqrt(1-(x/11.966)**2)
-    B(x,12.519-d*.5,.013,w+.001,d,.049,0x9e5c4b,12,-30)
-   })
-   for(let j=1;j<=3;j++)ring(0,12.422,.062,.136+3.281*j,.212,.013,0xcfb18a,6,14*j,Math.PI*.501,Math.PI*1.499)
-   B(0,16.741,.011,11.186,8.463,.042,0xd1bc9d,12,-1.76)
    reserve(...dot(0,9.771),17.3,19.23,A)
    for(let s of pair){
     courtTree(11.881*s,6.678,7.878,4,true)
@@ -1534,23 +1528,8 @@ function jiangwanFaculties(){
    bankBush(28.761,v)
    if(j!==1)bankBush(-20.449,v)
   }
-  // Segment the red-brick plaza on its surveyed outline. Raised stone
-  // inlays share the same centre as the semicircular planting bed.
-  const apron=[[-11.781,1.001],[11.301,.891],[15.848,3.111],[19.741,8.077],[20.632,12.532],[20.945,18.992],[13.65,18.666],[6.118,18.114],[-.74,17.791],[-10.961,16.943],[-19.382,16.241],[-19.411,11.324],[-18.626,7.708],[-15.117,3.476]]
-  line(108,40.339,(x,w,j)=>{
-   let e=[]
-   for(let i=0;i<apron.length;i++){
-    let [u,z]=apron[i],[v,t]=apron[(i+1)%apron.length]
-    if((u<=x)!==(v<=x))e.push(z+(t-z)*(x-u)/(v-u))
-   }
-   if(e.length===2)B(x,(e[0]+e[1])*.5,.011,w+.001,abs(e[0]-e[1]),.057,0x925345,12,-30)
-  },.769)
-  for(let i=0;i<apron.length;i++){
-   let [x,z]=apron[i],[u,v]=apron[(i+1)%apron.length]
-   stroke(x,z,u,v,.063,.181,.039,0xb8a78f,6,.034)
-  }
+  // Keep the masonry apron free of scattered trees.
   reserve(...dot(.774,10.019),40.379,17.737,A)
-  for(let j=1;j<=4;j++)ring(0,17.678,.068,.136+3.685*j,.218,.012,0xd6b890,6,14*j,Math.PI*.514,Math.PI*1.463)
   for(let s of pair){
    for(let j=0;j<3;j++){
     let x=(13.1+j*5.932)*s,z=5.036+.152*(abs(x)-10.482)+1.185*sin(7.661*j)
@@ -1562,56 +1541,11 @@ function jiangwanFaculties(){
     // The eastern corner pit and the second roadside tree share a root bed.
     if(j!==0||s<0)courtTree(x,z,6.317+.49*j,j+12,true)
    }
-   B(5.979*s,1.771,0,2.302,1.774,.901,0xb5a186,12)
-   B(5.979*s,1.771,.889,2.302,1.772,.021,0xe0cbb0,6)
-   const L=hypot(3.916,6.01),n=24
-   frame(s*6.625,1.604,-s*atan2(3.916,6.01)/D,()=>{
-    for(let j=0;j<n;j++){
-     let top=.914-.846*(j+.5)/n,z=L*(j+.5)/n
-     B(0,z,.007,2.164,L/n+.003,top-.007,j%2?0xdcc6af:0xdec9b0,12)
-     B(1.099*s,z,.043,.16,L/n+.016,top+.067,0xb59a83,12)
-    }
-    for(let t of pair){
-     overheadBar(t*1.122,0,1.023,t*1.122,L,.177,.163,0xb4977c)
-     overheadBar(t*1.122,0,1.127,t*1.122,L,.281,.086,0xe6d3b5)
-    }
-   })
   }
   // Four banks follow the bend of the street. Each car has a single
   // collision footprint so the wheel hubs and mirrors cannot snag a walker.
   const finishes=[0x303239,0xb3b9bc,0xefece5,0x485c71,0x4a4c55,0x909795,0xe5e0db,0x614940,0x303951]
-  function compactCar(paint,style){
-   const start=boxes.length,c=finishes[paint],tyre=0x252832,light=0xeee1bb
-   const high=style===1,glass=style===2?0x344451:0x394b57
-   const roofY=high?1.658:style===2?1.51:1.434
-   B(0,0,.277,1.591,4.132,.381,tyre)
-   B(0,0,.414,1.786,4.247,.461,c,6)
-   B(0,.058,.842,1.738,3.955,.178,tint(c,1.043),6)
-   B(0,-.268,1.012,1.631,high?3.022:2.763,roofY-1.007,glass)
-   B(0,-.285,1.186,1.561,high?2.814:2.254,roofY-1.061,glass)
-   B(0,-.329,roofY-.063,1.579,high?2.656:2.009,.229,c,6)
-   B(0,-.327,roofY+.161,1.408,high?2.456:1.796,.052,tint(c,1.069),6)
-   B(0,2.128,.503,.78,.049,.184,tyre)
-   B(0,2.154,.547,.409,.042,.136,style===2?0x82ba6e:0x315580,6)
-   B(0,-2.139,.561,.439,.043,.149,style===2?0x7bb290:0x315783,6)
-   for(let s of pair){
-    B(s*.579,2.135,.727,.474,.052,.107,light,6)
-    B(s*.617,-2.122,.697,.449,.071,.142,0xad382f,6)
-    B(s*.887,.855,1.031,.223,.178,.151,c,6)
-    B(s*.811,-.114,.998,.062,.133,roofY-1.015,tyre)
-    if(high)B(s*.617,-.321,roofY+.18,.049,2.073,.072,steel,6)
-    for(let t of pair){
-     B(s*.891,t*.75,.839,.031,.231,.045,tint(c,.741),6)
-     B(s*.843,t*1.338,.073,.211,.414,.594,tyre)
-     B(s*.843,t*1.338,.18,.214,.602,.371,tyre)
-     B(s*.953,t*1.338,.224,.057,.283,.286,0xb0b6b4,74)
-    }
-   }
-   soft(0,0,1.966,4.336,0,1.532)
-   const [x,z]=dot(0,0)
-   current.rideBounds??=new Map()
-   current.rideBounds.set(start,{end:boxes.length,o:{x,z,w:.962,d:2.167,c:cos(A),s:sin(A),top:roofY+.224,base:.098,kind:0,n:part}})
-  }
+  function compactCar(paint,style){jwCampusCar(finishes[paint],style)}
   function parking(x,z,angle,reverse,slots,key){
    const stride=2.581,width=stride*slots.length
    frame(x,z,angle,()=>{
@@ -1670,10 +1604,6 @@ function jiangwanFaculties(){
   frame(0,17.528,3.776,()=>{
    line(13,6.885,(x,w,j)=>{
     const length=3.509*sqrt(1-(x/3.446)**2)
-    B(x,-length/2,.044,w+.008,length,.141,0xb8a78c,12)
-    B(x,-length/2,.181,w+.008,length-.237,j%3?.049:.044,j%3?0x769341:0x81a146,10)
-    B(x,-length+.033,.182,w+.017,.153,.128,0x998163,6)
-    B(x,-.037,.182,w+.017,.173,.116,0x8a715b,6)
     for(let i=1;i<=5;i++){
      const z=-.173-(length-.351)*noise(j,i)
      B(x+.132*cos(j*3+i),z,.225,.122,.111,.053+.077*noise(i,j),i%2?0x8bae49:0x749235)
@@ -1895,7 +1825,49 @@ function jiangwanFaculties(){
    B(-.67,10.391,8.201,.116,.245,13.572,iron)
   })
   B(0,12.344,21.546,11.105,2.62,5.375,stone,12)
-  eye(0,13.727,23.928,1.923,glass,trim)
+  // Arched fanlight and the paired round windows above the projecting bay.
+  // Stepped glass sits behind the stone rim and the radial iron glazing bars.
+  const archGlass=0x587689
+  function fanlight(x,z,y,r,full){
+   const start=full?-PI/2:0,end=full?PI*1.5:PI,step=PI/14
+   if(!full){
+    B(x,z,y-r*1.027,r*1.95,.123,r*1.027,archGlass,15,.29)
+    for(const k of pair)B(x+k*r,z+.086,y-r*1.073,r*.153,.183,r*1.115,trim,6)
+   }
+   for(let i=0;i<(full?16:8);i++){
+    const v=i/8+(full?-1:0),w=r*Math.sqrt(1-(v+.0625)**2)
+    B(x,z,y+r*v,w*2,.124,r*.135,archGlass,15,.28)
+   }
+   for(let j=start;j<end-.014;j+=step){
+    const p=j+.5*step
+    for(const [b,thick,col] of [[1.052,.159,trim],[.938,.069,slate],[.677,.047,iron]]){
+     B(x+r*b*cos(p),z+.135,y+r*b*sin(p)-r*thick/2,r*b*step*1.044,.188,r*thick,col,overheadSteel,p+PI/2)
+    }
+   }
+   for(let j=0;j<5;j++){
+    const p=j*PI/4,d=r*.93
+    B(x+cos(p)*d/2,z+.237,y+sin(p)*d/2-r*.018,d+.02,.083,r*.036,iron,overheadSteel,p)
+   }
+   if(!full)for(let j=-2;j<=2;j++)B(x+.316*r*j,z+.217,y-r,.067,.093,r,ink)
+   else B(x,z+.216,y-r,.047,.084,r,ink)
+   B(x,z+.188,y-.024,1.95*r,.113,.063,ink)
+  }
+  fanlight(0,13.728,23.75,1.922,false)
+  for(const s of pair){
+   fanlight(s*7.986,11.53,22.317,.84,true)
+   B(s*7.986,11.214,8.137,2.729,.42,15.845,stone,12)
+   for(let k of pair){
+    B(s*7.986+k*.557,11.49,8.388,.944,.189,12.676,archGlass,15,.613)
+    B(s*7.986+k*1.17,11.542,8.326,.143,.197,12.984,trim)
+   }
+   for(let j=0;j<6;j++)B(s*7.986,11.629,8.381+j*2.527,2.354,.122,.118,slate)
+   B(s*6.675,11.877,.054,1.225,.287,8.009,raw,12)
+   B(s*6.675,11.841,7.91,1.43,.487,.287,stone,6)
+   B(s*6.675,11.799,8.241,1.399,.429,.177,trim,6)
+   B(s*6.675,11.754,8.441,.721,.437,17.567,trim,12)
+   for(let k=0;k<2;k++)B(s*16.117,9.784,22.344+k*.438,13.028,.519,.213,trim,6)
+  }
+  for(let k=0;k<3;k++)B(0,13.797,26.171+k*.216,10.348+k*.361,.174+.106*k,.109,tint(trim,.783+k*.077),6)
   B(0,12.248,26.873,15.174,3.316,.327,trim,6)
   B(0,11.314,.519,9.865,.482,7.513,glass,15,.572)
   door(0,11.594,6.489,.594,3.118)

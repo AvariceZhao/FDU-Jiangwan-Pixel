@@ -58,6 +58,7 @@ function jwKerbs(){
  }
  function allowed(id,x,z,nx,nz){
   if(!jwInside(jwRim,x,z)||jwGroundHeight(x,z)!==0||jwWater(x,z)||jwDeck(x,z,-.69)>=0)return false
+  if(current.courtOpenings?.get(id)?.some(test=>test(x,z)))return false
   if(blocked(x,z,id)||blocked(x+.687*nx,z+.687*nz,id))return false
   return true
  }
@@ -222,6 +223,7 @@ function jwKerbs(){
   if(i===179)continue
   for(let s of [-1,1])lay(i,w,p,s)
  }
+ current.courtOpenings=null
  current.kerbIndex=edgeIndex
 }
 

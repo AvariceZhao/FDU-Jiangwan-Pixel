@@ -223,3 +223,41 @@ function parkJW(x,z,y,angle,id,motor,cloth=-1,detail=true){
  current.rideBounds.set(start,{end:boxes.length,o:{x:u,z:v,w:motor?.779:.838,d:motor?.227:.148,c:cos(a),s:sin(a),top:y+(motor?1.121:1.051),base:y+.061,kind:0,n:part}})
  soft(x,z,1.511,motor?.394:.215,angle,1.63)
 }
+
+function jwCampusCar(c,style,detail=false){
+ const start=boxes.length,steel=0x91a4ab,tyre=0x252832,light=0xeee1bb
+ const high=style===1,glass=style===2?0x344451:0x394b57
+ const roofY=high?1.658:style===2?1.51:1.434
+ B(0,0,.277,1.591,4.132,.381,tyre)
+ B(0,0,.414,1.786,4.247,.461,c,6)
+ B(0,.058,.842,1.738,3.955,.178,tint(c,1.043),6)
+ B(0,-.268,1.012,1.631,high?3.022:2.763,roofY-1.007,glass)
+ B(0,-.285,1.186,1.561,high?2.814:2.254,roofY-1.061,glass)
+ B(0,-.329,roofY-.063,1.579,high?2.656:2.009,.229,c,6)
+ B(0,-.327,roofY+.161,1.408,high?2.456:1.796,.052,tint(c,1.069),6)
+ B(0,2.128,.503,.78,.049,.184,tyre)
+ B(0,2.154,.547,.409,.042,.136,style===2?0x82ba6e:0x315580,6)
+ B(0,-2.139,.561,.439,.043,.149,style===2?0x7bb290:0x315783,6)
+ for(let s of duo){
+  B(s*.579,2.135,.727,.474,.052,.107,light,6)
+  B(s*.617,-2.122,.697,.449,.071,.142,0xad382f,6)
+  B(s*.887,.855,1.031,.223,.178,.151,c,6)
+  B(s*.811,-.114,.998,.062,.133,roofY-1.015,tyre)
+  if(high)B(s*.617,-.321,roofY+.18,.049,2.073,.072,steel,6)
+  for(let t of duo){
+   B(s*.891,t*.75,.839,.031,.231,.045,tint(c,.741),6)
+   if(detail){
+    at(s*.857,t*1.338,PI/2,()=>jwWheel(0,.333,.197,0,true,false))
+    B(s*.818,t*1.338,.328,.201,.661,.328,tyre)
+    continue
+   }
+   B(s*.843,t*1.338,.073,.211,.414,.594,tyre)
+   B(s*.843,t*1.338,.18,.214,.602,.371,tyre)
+   B(s*.953,t*1.338,.224,.057,.283,.286,0xb0b6b4,74)
+  }
+ }
+ soft(0,0,1.966,4.336,0,1.532)
+ const [x,z]=dot(0,0)
+ current.rideBounds??=new Map()
+ current.rideBounds.set(start,{end:boxes.length,o:{x,z,w:.962,d:2.167,c:cos(A),s:sin(A),top:Y+roofY+.224,base:Y+.098,kind:0,n:part}})
+}

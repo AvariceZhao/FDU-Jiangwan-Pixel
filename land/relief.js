@@ -93,6 +93,10 @@ function jwRelief(){
  const site={tri,quad,fill,level,cover}
  // Reserve the planted medians before the general garden pass.
  jwLibraryWalk(site)
+ jwBridgeWalk(site)
+ jwFusionGround(site)
+ const plantBiology=jwBiologyGround(site)
+ const plantAprons=jwCampusAprons(site)
  const plantPhysics=jwEarthBeds(site)
  return function finishRelief(){
   if(current.libraryEdges){
@@ -102,6 +106,8 @@ function jwRelief(){
   }
   meadow=jwMeadows(site.cover)
   if(plantPhysics)plantPhysics()
+  if(plantBiology)plantBiology()
+  plantAprons()
   jwGroundFlora(site)
   current.reliefLevel=level
   f=null
