@@ -23,14 +23,16 @@ function buildJiangwan(){
  if(typeof jwForecourts==='function')jwPhase('forecourt',jwForecourts)
  if(typeof jwTownAprons==='function')jwTownAprons()
  if(typeof jwArchStreet==='function')jwPhase('archStreet',jwArchStreet)
+ const finishRelief=jwRelief()
  jwPhase('green',jwCrossGreen)
  if(typeof jwGarden==='function')jwPhase('garden',jwGarden)
  if(typeof jwPerimeter==='function')jwPhase('town',jwPerimeter)
  if(typeof jwWaymarks==='function')jwPhase('streetSigns',jwWaymarks)
  current.roads=roads;current.spots=spots;current.by=by;current.hot=hot
  jwPhase('cast',cast)
- jwStats.glyphs=glyphTable.size;jwStats.blocks=boxes.length/11;jwStats.trees=treeCount
  jwPhase('kerbs',jwKerbs)
+ jwPhase('relief',finishRelief)
+ jwStats.glyphs=glyphTable.size;jwStats.blocks=boxes.length/11;jwStats.trees=treeCount
  jwPhase('terrain',finishTerrain)
  jwPhase('batches',()=>buildWalkWorld(boxes))
  jwPhase('arrivals',resolveArrivals)

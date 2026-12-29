@@ -97,6 +97,7 @@ function jwGroundHeight(x,z){
   const [u,v]=jwLocal(x,z,918,642,71.824)
   if(v< -34.36&&v> -43.46&&Math.abs(u)<4.75)return .182
  }
+ if(current.reliefLevel)return current.reliefLevel(x,z)
  return current.kerbIndex?jwKerbLevel(x,z):0
 }
 function jwIndex(x,z){
@@ -561,7 +562,8 @@ function jwSurfacing(){
   }
   pen.restore()
  }
- jwRoadPaint(paths)
+ track(paths[229][2],paths[229][1],'#89898b')
+ jwRoadPaint(paths.filter((p,i)=>i!==74&&i!==75&&i!==229))
  for(const [k,p] of pads)if(k===3||k===10){
   track(jwClosed(p),k===10?.66:.44,k===10?'#ddc29c':'#809953')
   fill(p,colors[k])

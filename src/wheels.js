@@ -40,15 +40,29 @@ function jwBasket(x,y,w,d,c,deep=.21,wire=true){
  }
 }
 function jwBicycle(col=0,detail=true){
- const frame=cycleColours[col%6],charcoal=0x282932,al=0x778289
+ // Two surveyed bikes along the Cross II road have a white frame,
+ // blue inner rims, a sloping blue battery tube and a black wire basket.
+ const twoTone=col==='sky-white',frame=twoTone?0x39b4d7:cycleColours[col%6],charcoal=0x282932,al=0x778289
+ const fork=twoTone?0xe5e7dc:frame
  jwWheel(-.523,.334,.061,frame,false,detail)
  jwWheel(.53,.334,.061,0,false,detail)
- overheadBar(-.539,0,.342,-.245,0,.728,.038,frame)
- overheadBar(-.521,0,.335,-.036,0,.364,.081,tint(frame,.91))
+ if(twoTone){
+  for(const x of [-.523,.53])for(let i=0;i<8;i++){
+   let a=i*PI/4
+   B(x+sin(a)*.292,0,.323+cos(a)*.292,.25,.065,.022,frame,overheadSteel,-a)
+  }
+  overheadBar(-.056,0,.405,.305,0,.696,.088,frame)
+  overheadBar(-.539,0,.349,-.386,0,.78,.026,charcoal)
+  B(-.414,0,.757,.238,.168,.035,charcoal)
+  B(-.411,0,.727,.113,.18,.058,al)
+ }
+ overheadBar(-.539,0,.342,-.245,0,.728,.038,fork)
+ overheadBar(-.521,0,.335,-.036,0,.364,.081,tint(fork,.91))
  overheadBar(-.098,0,.339,-.259,0,.789,.069,frame)
- overheadBar(-.116,0,.352,.368,0,.562,.084,frame)
- overheadBar(.53,0,.331,.33,0,.775,.056,frame)
- overheadBar(.355,0,.683,.261,0,.989,.052,frame)
+ if(twoTone)overheadBar(-.088,0,.358,.361,0,.629,.089,fork)
+ else overheadBar(-.116,0,.352,.368,0,.562,.084,frame)
+ overheadBar(.53,0,.331,.33,0,.775,.056,fork)
+ overheadBar(.355,0,.683,.261,0,.989,.052,twoTone?charcoal:frame)
  overheadBar(-.259,0,.748,-.298,0,.893,.041,al)
  B(-.307,0,.861,.248,.17,.072,charcoal)
  B(-.384,0,.843,.155,.214,.096,0x37393e)
@@ -58,15 +72,17 @@ function jwBicycle(col=0,detail=true){
   B(-.096,s*.141,.34,.142,.081,.034,0x3a393e,overheadSteel,s*.65)
  }
  B(-.091,0,.297,.156,.206,.119,0x58616a)
- B(.504,0,.733,.363,.187,.052,tint(frame,.76))
- jwBasket(.539,.78,.309,.359,frame,.213,detail)
+ B(.504,0,.733,.363,.187,.052,twoTone?charcoal:tint(frame,.76))
+ jwBasket(.539,.78,.309,.359,twoTone?charcoal:frame,.213,detail)
  B(.674,0,.691,.061,.079,.064,0xf6e8c7)
  B(-.782,0,.555,.072,.086,.047,0xd65345)
  if(detail){
   // Front carrier stays, dark wheel lock and pale inventory plate.
   overheadBar(.53,0,.333,.661,0,.743,.021,al)
   B(-.344,0,.588,.106,.147,.108,al)
-  B(.091,0,.409,.171,.089,.047,0xf6efdf,overheadSteel,.409)
+  if(twoTone){
+   for(let s of duo)B(.159,s*.047,.491,.15,.008,.039,0x429bb4,overheadSteel,.542)
+  }else B(.091,0,.409,.171,.089,.047,0xf6efdf,overheadSteel,.409)
   overheadBar(-.28,.045,.35,-.342,.146,.012,.025,charcoal)
  }
 }

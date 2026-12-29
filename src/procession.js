@@ -140,6 +140,120 @@ function jwProcession(){
    panel(left[j-1],right[j-1],right[j],left[j],0x747579,4)
   }
  }
+ // Split-ring lamps observed on the lawn along both splayed wings.
+ function foreLamp(x,z,a){
+  at(x,z,a,()=>{
+   const steel=0x99a9a8,body=0xc9d2ce,rim=0x536260
+   B(0,0,0,.367,.367,.123,0x8f9088)
+   for(let i of duo)for(let j of duo)B(.139*i,.139*j,.121,.038,.038,.034,0x5b6265,6)
+   B(0,0,.122,.213,.213,.814,steel,6)
+   B(0,0,.932,.231,.231,.069,body,6)
+   B(0,0,.999,.164,.164,.055,steel,6)
+   B(0,0,1.05,.115,.115,2.653,body,6)
+   B(0,0,3.687,.148,.148,.131,rim,6)
+   for(let s of duo){
+    overheadBar(0,0,3.751,s*.264,0,4.048,.066,rim)
+    const mid=s*H
+    ring(0,0,4.052,.341,.129,.067,rim,6,6,mid-1.318,mid+1.318)
+    ring(0,0,4.033,.342,.096,.021,0xffebc9,4,6,mid-1.291,mid+1.291)
+   }
+   B(0,.116,.346,.098,.036,.22,0x7a8887,6)
+   const [u,v]=dot(0,0)
+   lamps.push([u,4.041,v,5.51])
+   soft(0,0,.59,.59)
+  })
+ }
+ function foreLawn(){
+  const saved=seed
+  seed=350775
+  // The mast is opposite the forked lamp, one vehicle length before
+  // the speed cushion. The projecting arm reaches over the near lane.
+  at(59.871,31.299,-.276,()=>{
+   const white=0xe5e8df,cap=0xb8c1bf
+   B(0,4.83,.022,.33,.32,.117,0x919895)
+   B(0,4.83,.128,.182,.184,3.278,white,6)
+   B(0,4.83,3.406,.147,.148,1.723,white,6)
+   B(0,4.83,5.127,.036,.036,.593,cap,6)
+   B(0,4.83,4.904,.207,.234,.209,0xd9dfdb,6)
+   B(0,3.051,4.972,.087,3.602,.091,white,6)
+   B(0,4.591,4.937,.141,.419,.136,cap,6)
+   for(let i of duo){
+    const z=i<0?1.31:1.941
+    B(0,z,4.937,.119,.078,.261,0x667070,6)
+    B(0,z,5.163,.332,.147,.144,i<0?0x39434b:cap,6)
+    B(i*.17,z,5.176,.039,.108,.109,0x2c353c,6)
+   }
+   soft(0,4.83,.47,.48)
+   parkJW(-.15,-3.49,.007,PI+.052,'sky-white',false)
+  })
+  parkJW(-3.765,28.992,.005,PI+.016,'sky-white',false)
+  // Keep the ground-floor glazing visible between slender trees.
+  function sapling(x,z,h,cv){
+   tree(x,z,h,cv,{trunk:.473,crown:.731,clearance:.09,planted:true})
+   // Short collars on the young trees along the road, with exposed bark
+   // above. The root flare sits in an uneven dome of disturbed earth.
+   const phase=x*1.67+z*2.35,sz=round(h*.084*4)*.25*.473
+   if(abs(x)>18){
+    const len=1.09+.227*sin(phase),width=sz+.016
+    B(x,z,.063,width,width,len,0xb7b4a6,87,-1)
+    for(let f of [.086,.886])B(x,z,.063+f*len,width+.008,width+.008,.022,0x716954,6)
+   }
+   const [u,v]=dot(x,z),f=facets,N=13,start=f.p.length/3
+   function point(a,r,y,n,col){
+    const s=sin(a),c=cos(a),shade=rgb(col)
+    f.p.push(u+c*r,y,v+s*r)
+    f.n.push(c*n,1,s*n)
+    f.c.push(...shade,88)
+    f.code.push(0,0)
+    f.uv.push(0,0)
+   }
+   point(0,0,.132,0,0x614636)
+   for(let i=0;i<N;i++){
+    const a=phase+i*TAU/N,r=.491+.053*sin(4*a+z)+.044*cos(7*a*x)
+    const k=start+1+2*i,l=start+1+2*((i+1)%N)
+    point(a,r*.467,.081+.018*sin(i*2.183),.31,i%3?0x70513e:0x674e3e)
+    point(a,r,.006,.21,i%4?0x947252:0x856246)
+    f.i.push(start,l,k,k,l,l+1,k,l+1,k+1)
+   }
+   for(let j=0;j<4;j++){
+    const a=j*H+phase*.172
+    overheadBar(x+cos(a)*sz*.47,z+sin(a)*sz*.47,.196,x+cos(a)*.31,z+sin(a)*.31,.058,.057,0x644431)
+   }
+  }
+  for(let s of duo){
+   reserve(...dot(34.27*s,20.154),44.51,10.53,A-.133*s)
+   for(let i=0;i<21;i++){
+    const z=11.291+i*.439,u=12.966*s,h=vary(.28,.395)
+    B(u,z,0,.941,.512,h+.046,0x5f742c,2)
+    B(u+s*.035,z,h,.955,.495,vary(.125,.204),i%3?0x8fa43d:0x839b39,2,0,sin(i)*.051)
+    B(u-s*.403,z+.048,h-.043,.251,.336,.156,0xadc04a,2)
+    if(i<17)B(13.91*s,z,0,.905,.514,vary(.494,.644),i%3?0x684343:0x65383b,2)
+   }
+   sapling(14.539*s,13.513,5.184,.212)
+   sapling(14.433*s,17.203,5.63,.153)
+   // Local peg, height of the loop centreline on plan, tree height.
+   for(let [u,left,right,h,cv] of [[20.612,26.13,25.96,6.88,.77],[27.241,26.81,26.32,7.3,.215],
+     [33.438,27.56,26.86,6.74,.336],[39.886,28.57,27.44,7.61,.28],
+     [46.125,29.91,28.22,6.88,.731],[52.393,31.64,29.38,6.611,.18]]){
+    sapling(u*s,(s>0?right:left)-6.328,h+.15*s,cv)
+   }
+   foreLamp(16.971*s,20.924,-.034*s)
+   foreLamp(35.472*s,s>0?22.086:22.952,-.124*s)
+  }
+  // Leave an open patch in front of the sculpture and the blue bicycle.
+  reserve(...dot(60.768,24.091),11.367,5.207,A-.276)
+  sapling(63.113,25.415,6.296,.212)
+  foreLamp(58.92,25.982,-.276)
+  // Clipped dark red border along the plinth, stopping before the corner.
+  for(let s of duo)at(33.488*s,13.337,-.14*s,()=>{
+   for(let j=-16;j<=16;j++){
+    const h=vary(.412,.51)
+    B(j*.807,0,0,.845,.813,h+.019,j%3?0x593a3a:0x693f39,2)
+    B(j*.807,.02,h,.823,.793,.128,0x714646,2)
+   }
+  })
+  seed=saved
+ }
  function eastApproach(){
   // Looking east towards Chemistry, just before the junction. Opposing
   // lanes have different markings. Keep both ends of the cushion open.
@@ -211,55 +325,108 @@ function jwProcession(){
   at(-3.171,11.341,82*rad,cargo)
  }
 
- function florets(x,z,y,w,d,n,flowers){
+ function florets(x,z,y,w,d,n,flowers,meadow=false){
   for(let j=0;j<n;j++){
    let a=j*2.4,r=sqrt((j+.47)/n),u=x+w*.5*r*cos(a),v=z+d*.5*r*sin(a),h=vary(.121,.24),l=vary(.102,.164)
-   B(u,v,y,l*1.434,l*1.332,h,pick([0x5e792f,0x507135,0x799e44,0x456d38]),2,0,a)
-   B(u+.016,v,y+h-.028,l,l*.938,.072,pick(flowers),6,0,a)
+   const leaf=pick([0x5e792f,0x507135,0x799e44,0x456d38]),bloom=pick(flowers)
+   if(meadow){
+    B(u,v,y,l*2.167,l*2.061,h*.697,leaf,77,.88,a)
+    B(u+.016,v,y+h*.697-.012,l*.691,l*.642,.048,bloom,38,0,a)
+    if(j%2)B(u-l*.668*cos(a),v+l*.668*sin(a),y+h*.697-.015,l*.49,l*.46,.038,0xfff0ce,39,0,a)
+   }else{
+    B(u,v,y,l*1.434,l*1.332,h,leaf,2,0,a)
+    B(u+.016,v,y+h-.028,l,l*.938,.072,bloom,6,0,a)
+   }
   }
  }
  function cafe(){
   reserve(...dot(0,8),18,16,A)
   reserve(...dot(0,17.7),9.6,8.5,A)
-  B(0,6.644,.012,17.865,13.624,.05,0xc2ad9b,6)
-  B(-.076,17.208,.011,9.657,7.506,.051,0xc0ad99,6)
-  B(-12.319,10.787,.011,6.774,12.421,.051,0xbfac9b,6)
-  for(let j=-8;j<=8;j++){
-   const d=abs(j)>4?13.148:20.184
-   B(j*.972,d*.5+.307,.062,.014,d,.005,0x9b8277,6)
+  B(0,6.644,.012,17.865,13.624,.05,0xc6a592,12,-25)
+  B(-12.319,10.787,.011,6.774,12.421,.051,0xbda597,12,-25)
+  // Cut the apron back to the diagonal street edge, including its inlays.
+  const end=x=>19.665-.44*x
+  for(let j=0;j<22;j++){
+   const x=-4.9045+9.657*(j+.5)/22,d=end(x)-13.456
+   B(x,13.456+d*.5,.011,9.657/22,d,.051,0xc6a592,12,-25)
   }
-  for(let k=0;k<19;k++)B(0,.62+1.071*k,.062,k<12?17.59:9.173,.016,.007,0x9c8376,6)
+  stroke(-4.9,end(-4.9),4.75,end(4.75),.004,.277,.071,0xb8aba1,6)
+  for(let j=-8;j<=8;j++){
+   const x=j*.972,d=abs(j)>4?13.148:end(x)-.452
+   B(x,d*.5+.307,.062,.014,d,.005,0x9b8277,6)
+  }
+  for(let k=0;k<20;k++){
+   const z=.62+1.071*k,l=k<12?-8.795:-4.586,r=min(-l,(end(0)-z-.145)/.44)
+   B((r+l)*.5,z,.062,r-l,.016,.007,0x9c8376,6)
+  }
+  // The cross-joint and a flush dark cover are visible just off the door axis.
+  stroke(-3.57,20.789,5.82,3.455,.071,.09,.006,0xd5cdc1,6)
+  disc(3.17,5.604,.068,.327,.011,0x62584f,6,12)
+  disc(3.17,5.604,.079,.286,.007,0x48443e,6,10)
+  for(let s of duo)B(3.17+s*.199,5.604,.086,.032,.091,.003,0x2f302d)
+  // Flat, striped stanchions. The flower-bed row fans out towards the steps.
   for(let s of duo){
-   const x=s*3.714
-   B(4.173*s,10.943,.062,.127,19.54,.011,0xead7c2,6)
-   for(let j=0;j<7;j++){
-    let z=4.341+j*2.177
-    cone(x,z,.064,0x253e72)
-    if(j<6)for(let i=0;i<5;i++){
-     let a=PI*i/5,b=PI*(i+1)/5
-     overheadBar(x,z+2.177*i/5,.698-.2*sin(a),x,z+2.177*(i+1)/5,.698-.2*sin(b),.027,0xe4dbc6)
+   const d=end(4.173*s)-2.346,spacing=s>0?2.045:2.177
+   B(4.173*s,2.173+d*.5,.062,.117,d,.011,0xd8cdc0,6)
+   const row=s>0?[6.47,5.93,5.31,4.73,4.08,3.91,3.89]:[-3.69,-3.87,-3.99,-4.08,-4.18,-4.23,-4.27]
+   for(let j=0;j<row.length;j++){
+    const x=row[j],z=(s>0?4.962:4.341)+spacing*j
+    B(x,z,.064,.413,.374,.059,0x292b33)
+    B(x,z,.123,.326,.312,.039,0x404149)
+    for(let k=0;k<5;k++)B(x,z,.162+.107*k,.262-.034*k,.165,.107,0x223764)
+    for(let side of duo)B(x+side*.106,z,.418,.541,.182,.022,0x252b36,-1,PI*.5+side*.142)
+    for(let side of duo)for(let k=0;k<3;k++)
+     B(x,z+.088*side,.221+.138*k,.248-.041*k,.012,.054,0xe2e8e5,-1,-.531*side)
+    B(x,z,.697,.066,.073,.064,0x333139)
+    soft(x,z,.532,.509)
+    if(j+1===row.length)continue
+    const dx=row[j+1]-x
+    for(let i=0;i<5;i++){
+     const a=i/5,b=(i+1)/5
+     overheadBar(x+dx*a,z+spacing*a,.729-.122*sin(PI*a),x+dx*b,z+spacing*b,.729-.122*sin(PI*b),.03,0xf0e9d6)
     }
    }
   }
-  for(let [x,z,r] of [[-5.088,4.345,.943],[-5.729,7.82,1.176],[6.495,9.811,1.134]]){
-   disc(x,z,.062,r+.08,.366,0xaa9b8c,0,10)
-   disc(x,z,.428,r+.11,.095,0xd3c8b3,6,10)
-   disc(x,z,.523,r,.035,0x58493b,0,10)
-   bush(x,z,.55,r*1.468,r*1.465,r+.291,0x587d34)
+  for(let [x,z] of [[-5.52,11.454],[-4.846,5.985]]){
+   B(x,z,.062,.266,.246,.044,0x757e84,6)
+   B(x,z,.106,.215,.204,.661,0x63707c,6)
+   B(x,z,.767,.207,.194,1.163,0xf3f3e6,4)
+   for(let s of duo)for(let t of duo)B(x+s*.102,z+t*.096,.762,.017,.016,1.17,0x899299,6)
+   B(x,z,1.93,.224,.213,.057,0x515e6a,6)
+   soft(x,z,.51,.47)
+  }
+  for(let [x,z,r] of [[-5.17,4.345,.943],[-5.729,7.82,1.176],[8.166,6.358,1.134]]){
+   const y=x<0 ? .401 : .188,h=x<0 ? 1.516 : .765
+   if(x<0){
+    disc(x,z,.062,r+.08,.267,0x97958e,0,10)
+    disc(x,z,.329,r+.11,.047,0xb9b6ac,6,10)
+    disc(x,z,.376,r,.025,0x58493b,0,10)
+   }
+   bush(x,z,y,r*1.235,r*1.223,r*h,0x537935)
    for(let j=0;j<11;j++){
     const a=j*TAU/11
-    B(x+r*.686*cos(a),z+r*.686*sin(a),.59,r*.469,r*.424,r*vary(.477,.969),tint(0x577b32,vary(.88,1.22)),2,0,-a)
+    B(x+r*.667*cos(a),z+r*.667*sin(a),y+r*h*.117,r*.509,r*.512,r*h*vary(.483,.703),tint(0x517931,vary(.81,1.17)),2,0,-a)
+    B(x+r*.413*cos(a),z+r*.413*sin(a),y+r*h*.472,r*.512,r*.509,r*h*(.426+.043*sin(j*4.32)),tint(0x547b33,1.018+.088*cos(j*8.322)),2,0,-a)
    }
    soft(x,z,r*2.31,r*2.31)
   }
-  const flowers=[0xbf699b,0xe896bc,0xc087c7,0xe3a6cf,0xf0b5cb,0x976ebb]
-  for(let [x,z,w,d] of [[7.12,5.896,2.272,2.257],[7.135,7.86,2.3,1.445],[8.167,9.865,.672,2.258],[6.347,11.64,2.953,.746]]){
-   B(x,z,.056,w,d,.218,0xa59e8d)
-   B(x,z,.273,w+.044,d+.053,.075,0xc6bbac,6)
-   B(x,z,.348,w-.122,d-.122,.172,0x577237,2)
-   florets(x,z,.452,w-.225,d-.247,ceil(w*d*9),flowers)
+  // The grass and pale kerb run continuously from the trees to the street.
+  function border(x,z,a,w,d,n){
+   at(x,z,a,()=>{
+    B(w*.5,d*.5,.049,w,d,a ? .139 : .132,0x76984c,10)
+    B(0,d*.5,.028,.216,d,.201,0x878984)
+    for(let i=0;i<n;i++)
+     B(0,d*(i+.5)/n,.219,.238,d/n-.012,.047,i%3===1?0xb2b3ad:0xbdbdb5,6)
+   })
   }
-  for(let t=1;t<=3;t++)at(6.596+t*.833,12.373+t*1.819,68*rad,()=>bush(0,0,.031,3.166,1.977,.628,0x4c753c))
+  border(7.28,4.72,-.285,4.39,9.083,9)
+  border(4.726,13.447,0,2.7,3.145,3)
+  const flowers=[0xd789a6,0xf6ddd6,0xf1ce5c,0xf1b0c0,0xfff4df,0xecd777]
+  at(7.28,4.72,-.285,()=>{
+   for(let [x,z,w,d,n] of [[2.35,3.12,2.27,1.77,47],[2.47,4.77,2.28,1.78,30],[2.57,6.19,1.82,1.36,14],[2.59,7.44,1.52,1.67,20]])
+    florets(x,z,.183,w,d,n,flowers,true)
+  })
+  for(let t=0;t<3;t++)at(7.31+t*1.7,15.2-t*.87,24*rad,()=>bush(0,0,.031,3.166,1.977,.628,0x4c753c))
   at(10.172,8.31,64*rad,()=>bush(0,0,.052,6.17,1.853,.927,0x4b743c))
   for(let [x,z] of [[10.427,8.113],[15.924,9.017]])tree(x,z,9.737,.31,{planted:true,trunk:.59,crown:.8,clearance:.45})
   // Leave a gap by the tower and set the line back from the round planter.
@@ -397,6 +564,7 @@ function jwProcession(){
   at(746.47,717.34,154*rad,cafe)
   at(1038.295,485.641,25.8*rad,physics)
   at(1193.728,451.954,.81*rad,terrace)
+  at(1142.45,358.41,7*rad,foreLawn)
  }finally{seed=keep}
 }
 

@@ -116,7 +116,10 @@ function jwGroveMeshes(put){
  for(const trees of tiles.values()){
   const bins=Array.from({length:11},()=>[]),extra=[[],[],[]]
   const town=!!trees[0][9],id=town?-1:0
-  for(const [x,z,y,h,r,s,bark,v,groundY,level,wall] of trees){
+  const ground=[]
+  let groundCount=0
+  for(const [x,z,y,h,r,s,bark,v,groundY,level,wall,roots] of trees){
+   if(roots){ground.push(roots);groundCount+=roots.length/11}
    if(town){
     const conifer=v<.124,H=conifer?h*.61:level===2?h*.812:h*.412
     bins[0].push(x,z,H/2,s,s,H,bark,87,0,0,id)
@@ -195,7 +198,7 @@ function jwGroveMeshes(put){
    const fork=point(phi,0,.396),knee=point(phi,.104,.656),top=point(phi+.736,.13,.91)
    branch(fork,knee,s*.666,-2,dark)
    branch(knee,top,s*.32,deciduous?-2:0,bark,deciduous)
-   if(!town&&h>7.5)for(let i=0;i<3;i++){
+   if(!town&&!roots&&h>7.5)for(let i=0;i<3;i++){
     const a=phi+i*2.0944
     branch([x,z,groundY+.72*s],[x+s*cos(a)*1.08,z+s*sin(a)*1.08,groundY+.025*s],s*.33,1,dark)
    }
@@ -247,12 +250,15 @@ function jwGroveMeshes(put){
      length+=extra[i].length
     }
     count.push(length/11)
+    // Draw roots and seasonal grass only in the closest range, before
+    // the fine twigs hidden by the summer crown. Reuse this tile's buffer.
+    if(i===3&&groundCount){parts.push(...ground);length+=groundCount*11}
    }
    if(length){
     const arr=[].concat(...parts)
     const mesh=put(base?4:0,arr,30)
     mesh.userData.grove=base?[count[0],count[2],count[4],count[5],count[5]]:count
-    if(!base){bounds=mesh.boundingBox;mesh.userData.groveCoarse=coarse}
+    if(!base){bounds=mesh.boundingBox;mesh.userData.groveCoarse=coarse;mesh.userData.groveGround=groundCount}
     else {
      mesh.userData.groveSummer=[count[1],count[3],count[5]]
      mesh.userData.groveBounds=bounds
@@ -283,8 +289,8 @@ function jwGroveDetail(mesh,cam,shadowPass){
  // Far summer crowns hide thin branches. Keep the frame of every bare
  // tree visible on the winter map, even at the full campus extent.
  if(season===3)detail=max(detail,2)
- if(season===1&&detail===4)detail=3
- if(deciduous&&season===1)mesh.count=mesh.userData.groveSummer[min(detail,2)]
+ if(season===1&&detail===4&&!deciduous)mesh.count=grove[3]+mesh.userData.groveGround
+ else if(deciduous&&season===1)mesh.count=mesh.userData.groveSummer[min(detail,2)]
  else if(!deciduous&&detail<3&&(season===1||season===3))mesh.count=mesh.userData.groveCoarse[detail]
  else mesh.count=grove[detail]
  mesh.visible=mesh.count>0

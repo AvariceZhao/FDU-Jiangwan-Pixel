@@ -486,6 +486,20 @@ float jwGrassSnow(inout vec3 c){
 }
 // Base turf, raised lawns and dry tree beds follow one seasonal palette.
 float jwTurf(inout vec3 c){
+ if(roaming>.5){
+   // At grazing angles a whole metre of cut grass should not resolve as
+   // a single bright square. Blend three sizes of small, irregular tufts.
+   float d=distance(wp,cameraPosition);
+   float m=1.-smoothstep(14.,72.,d);
+   vec2 field=wp.xz+vec2(.36,.817)*wp.y;
+   float pitch=length(fwidth(field));
+   float tuftCell=hash(floor(field*1.14))-.5;
+   float tip=hash(floor(field*vec2(17.,19.)))-.5;
+   float leaf=hash(floor(field*vec2(7.36,5.92)))-.5;
+   float scatter=(.144*tip+.102*leaf)*(1.-smoothstep(.052,.267,pitch));
+   float textureAmt=1.+scatter+.041*tuftCell;
+   c*=mix(vec3(1.),vec3(.832,.896,.837)*textureAmt,m);
+ }
  if(quarter<.5)c*=vec3(.962,1.09,1.16);
  else if(quarter<1.5)c*=vec3(.801,.99,1.12);
  else if(quarter>2.5)c=mix(c,vec3(1.052,.891,.625)*(.77*c.g+.184),.785);
@@ -509,9 +523,10 @@ void main(){
  #ifdef LANDING
  // Both sides of the surveyed outline receive the same season, wetness,
  // lighting, grass detail and water glints, right up to the shared edge.
- if(k==20.||k==80.||k==90.){
+ if(k==20.||k==80.||k==90.||k==92.){
    vec4 val=k==80.?jwTownSurface(st):texture2D(tLand,st);
    c=val.rgb;
+   if(k==92.)c*=1.+.096*smoothstep(0.,.29,wp.y);
    if(k==90.&&(c.g<c.r*1.048||c.g<c.b*1.103))c=vec3(.66,.783,.438);
    float snowCover=.36*ice;
    bool court=false;
@@ -550,6 +565,45 @@ void main(){
    if(quarter>1.5&&quarter<2.5&&!court&&water<.5)jwLitter(c,snowCover);
    if(wet>0.)jwRainFinish(c,lawn);
 
+ }else if(k==91.){
+   // The masonry is laid out in metres on each face. Keep joints narrow
+   // across the returns and fade the aggregate before it starts to shimmer.
+   vec2 fw=fwidth(st);
+   float footprint=max(fw.x,fw.y);
+   float detail=1.-smoothstep(.028,.19,footprint);
+   float fleck=hash(floor(st*25.))-.5;
+   float mottle=hash(floor(st*6.1))-.5;
+   if(v>5.5){
+     lawn=true;
+     float cover=jwTurf(c);
+     c*=1.+(.124*mottle+.107*fleck)*detail+.064*(hash(floor(st*2.4))-.5)*(1.-smoothstep(.18,.76,footprint));
+     if(quarter>1.5&&quarter<2.5)jwLitter(c,cover);
+   }else{
+     if(v>4.5){
+       c*=1.+(.27*fleck+.203*mottle)*detail+.171*(hash(floor(st*1.4))-.5)*(1.-smoothstep(.2,1.2,footprint));
+       c+=vec3(.132,.095,.044)*smoothstep(.42,.49,fleck)*detail;
+     }else if(v>.5&&v<1.5){
+       c*=1.+(.167*fleck+.081*mottle)*detail+.068*(hash(floor(st*1.43))-.5)*(1.-smoothstep(.23,1.12,footprint));
+     }else{
+       bool brick=v>2.5&&v<3.5;
+       vec2 size=v<.5?vec2(.87,.58):v<2.5?vec2(1.18,.40):brick?vec2(.248,.12):vec2(1.2);
+       vec2 unit=st/size;
+       // Measure the horizontal derivative before offsetting alternate rows.
+       float row=joint(unit.y,(brick?.0038:.0047)/size.y);
+       float even=joint(unit.x,.0047/size.x);
+       float odd=joint(unit.x+.5,.0047/size.x);
+       float shift=brick?mod(floor(unit.y),2.):0.;
+       float line=max(row,mix(even,odd,shift));
+       float bed=hash(floor(unit+vec2(.5*shift,0.)))-.5;
+       float keep=1.-smoothstep(.15,.88,max(fw.x/size.x,fw.y/size.y));
+       c*=1.+(brick?.268:.132)*bed*keep+(.108*fleck+.087*mottle)*detail;
+       if(brick)c=mix(c,vec3(.441,.363,.317),.59*line);
+       else c*=1.-.318*line;
+     }
+     sn=ice*top*(v>.5&&v<1.5?.434:.697);
+     if(top>.89&&quarter>1.5&&quarter<2.5)jwLitter(c,sn);
+   }
+   if(wet>0.)jwRainFinish(c,lawn);
  }else if(k==89.){
    // One saw cut runs over the top, chamfer and front face. The flat
    // channel has staggered joints and a band of grit at the foot of the kerb.
@@ -602,6 +656,11 @@ void main(){
    float ridge=hash(vec2(floor(q.x),floor(q.y*.37)));
    float grain=hash(floor(q*vec2(1.97,1.32)));
    c*=mix(.785,1.,smoothstep(.0,.21,st.y))+closeUp*((ridge-.5)*.25+(grain-.5)*.168);
+   if(v<-.5&&top<.5){
+     float strand=wp.y*21.3+st.x*.29;
+     float twine=1.-smoothstep(.08,.55,fwidth(strand));
+     c*=.97+(.13*hash(floor(q*vec2(1.,3.3)))-.172*joint(strand,.097))*twine;
+   }
    sn=ice*(top*.875+.024);
  }else if(k==1.||k==2.){
    if(k==1.)c=foliage(v)*c;
@@ -959,7 +1018,7 @@ void main(){
    float amount=glow*night*level;
    light+=vec3(1.,.784,.447)*(.936+.093*n.y)*amount*(1.-.26*step(1110.,wp.x)*step(wp.x,1127.)*step(wp.z,358.)*step(337.,wp.z));
    if(k==74.||k==75.)light+=vec3(1.,.952,.825)*(.11+.168*glow)*night;
-   if((k==20.||k==80.)&&water<.5){
+   if((k==20.||k==80.||k==92.||k==91.&&!lawn)&&water<.5){
      float hx=hash(floor(wp.xz*vec2(8.,5.)))-.49;
      float shine=amount*amount*(1.+wet*1.8)*(.823+.253*hx);
      c+=vec3(.18,.138,.073)*shine;

@@ -101,17 +101,19 @@ function jwKerbs(){
     }else f.uv.push(k.m/1.016,s)
    }
    end(p,u,y);end(p,v,h);end(q,v,h);end(q,u,y)
-   if(side===1)f.i.push(base,base+1,base+2,base,base+2,base+3)
-   else f.i.push(base+2,base+1,base,base+3,base+2,base)
+   // A taper can end with a single point on a riser. Only emit its
+   // non-collapsed half, even at the zero-height end of a crossing.
+   if(w||p.h)side===1?f.i.push(base,base+1,base+2):f.i.push(base+2,base+1,base)
+   if(w||q.h)side===1?f.i.push(base,base+2,base+3):f.i.push(base+3,base+2,base)
   }
  }
  // Cut to the arch returns at the station on the survey centre line.
  // The two radii at Cross II terminate on the kerb face itself.
  function trim(row,id,side,w){
-  const arch=id===10||id===11
-  if(!arch&&!(id===1&&side===-1))return [row]
-  const [start,end]=id===10?[-48,30.84]:arch?[-12,12]:[-13.3,13.3]
-  const station=p=>arch?jwLocal(p.x-p.rx*w/2,p.z-p.rz*w/2,793.194,662.402,21.099)[id===10?1:0]:jwLocal(p.x,p.z,1142.45,358.41,-7)[0]
+  const arch=id===10||id===11,physics=(id===73||id===2)&&side===1
+  if(!arch&&!physics&&!(id===1&&side===-1))return [row]
+  const [start,end]=physics?(id===73?[19.42,32.448]:[-32.448,-19.42]):id===10?[-48,30.84]:arch?[-12,12]:[-13.3,13.3]
+  const station=p=>physics?(id===73?-1:1)*jwLocal(p.x,p.z,1038.295,485.641,id===73?-35.821:-15.779)[1]:arch?jwLocal(p.x-p.rx*w/2,p.z-p.rz*w/2,793.194,662.402,21.099)[id===10?1:0]:jwLocal(p.x,p.z,1142.45,358.41,-7)[0]
   const groups=[]
   for(let s of [-1,1]){
    const limit=s<0?start:end
@@ -139,6 +141,12 @@ function jwKerbs(){
   return [...ps.slice(0,a+1),...arc,...ps.slice(b+1)]
  }
  function lay(id,w,ps,side){
+  // The two source centre lines split at the library. The north kerb
+  // follows the older alignment and the south one follows survey 120.
+  if(id===120&&side===-1){
+   ps=[...ps.slice(0,5),...jwSurvey.old[11][2].slice(8,12)]
+   w=6.5
+  }
   if(side===1){
    if(id===48)ps=bend(ps,0,5,4.57)
    if(id===186)ps=bend(ps,6,12,5.28)
@@ -162,14 +170,20 @@ function jwKerbs(){
    const a=corner(j),b=corner(j+1),{nx,nz}=dirs[j]
    const l=hypot(b.x-a.x,b.z-a.z),n=ceil(l/.483)
    if(l<.01)continue
+   if(id===120&&j>6)break
    for(let k=0;k<=n;k++){
-    if(k===n&&j!==dirs.length-1)continue
+    const end=id===120&&j===6&&k===n
+    if(k===n&&j!==dirs.length-1&&!end)continue
     const t=k/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t
     const rx=a.rx+(b.rx-a.rx)*t,rz=a.rz+(b.rz-a.rz)*t
     const ok=k+1+j>1&&(j!==dirs.length-1||k!==n)&&allowed(id,x,z,nx,nz)
-    row.push({x,z,rx,rz,m:m+l*t,h:ok?1:0,grass:jwGrass(x+nx*1.59,z+nz*1.59),bend:k===0})
+    row.push({x,z,rx,rz,m:m+l*t,h:ok?1:0,grass:jwGrass(x+nx*1.59,z+nz*1.59),bend:k===0||end})
    }
    m+=l
+  }
+  if(id===120){
+   for(let q of row)if(row[row.length-1].m-q.m<1.62)q.h=1
+   ;(current.libraryEdges??=[]).push(row.filter(q=>q.bend).map(q=>[q.x,q.z]))
   }
   for(const section of trim(row,id,side,w))build(section,side)
  }

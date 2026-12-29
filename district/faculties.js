@@ -250,7 +250,46 @@ function jiangwanFaculties(){
  // 二叉。以门廊弧线的内侧切线为基准，前后四翼各自绕翼根展开。
  place('cross2',1142.45,358.41,-7,[1145.314,381.735,1143.352,365.755],()=>{
   const h=25.92,b=5.36,ash=0x8a6350,stone=0xf2e6d3,tan=0xcca780
-  function doubleBays(s,inside){
+  // The street level has a single deep reveal below each pair of
+  // offices. The narrower paired sashes continue on the courtyard side.
+  function southWindow(x,j,s){
+   const dark=0x383638,trim=0x817063,bronze=0x4f4944
+   const n=noise(j,s,.718),light=n>.75?.68:.125+.237*n
+   B(x,.142,.067,5.559,.144,4.976,tint(0x796359,.958+n*.079),12)
+   B(x,.221,.62,3.758,.121,3.937,0x655448,12)
+   B(x,.276,.783,3.048,.099,3.294,dark)
+   B(x,.332,.876,2.842,.027,3.111,n<.4?0x486071:0x526b79,3,light)
+   for(let k of pair){
+    B(x+k*1.689,.315,.728,.34,.237,3.663,trim,12)
+    B(x+k*1.496,.384,.826,.072,.148,3.21,bronze,6)
+    B(x+k*1.95,.229,.455,.13,.126,4.134,0x705d53,12)
+    B(x+k*.836,.359,.871,.058,.061,3.115,dark,6)
+   }
+   for(let y of [2.859,3.56])B(x,.367,y,2.914,.067,.069,dark,6)
+   B(x,.33,4.041,3.124,.188,.064,0x54463d,6)
+   B(x,.346,4.106,3.718,.211,.303,trim,12)
+   B(x,.334,.759,3.224,.397,.098,0x9a8472,6)
+   B(x,.291,.696,3.357,.312,.064,0x5f514a)
+  }
+  // Tall narrow sashes return around the chamfer. On the attic storey
+  // the paired lights give way to three slits and a round mullioned eye.
+  function slit(x,z,y,w,h,key){
+   B(x,z,y,w,.089,h,0x423c3b)
+   B(x,z+.05,y+.058,w-.091,.026,h-.111,0x5c7585,3,.17+.354*noise(x,y,key))
+   B(x,z+.066,y+h*.71,w-.035,.038,.052,0x393539,6)
+   if(h>2.5)B(x,z+.067,y+h*.287,w-.034,.036,.054,0x373638,6)
+  }
+  function endSashes(s){
+   slit(0,1.159,.326,.696,4.132,s)
+   for(let j=0;j<5;j++)slit(0,1.169,b+.245+j*3.251,.61,2.744,j+s)
+   for(const [y,w,d,h,c] of [[4.914,3.334,2.296,.106,0x584940],[5.02,3.39,2.362,.194,0x917b6c],
+    [5.214,3.469,2.401,.156,0x7c6759],[21.651,3.359,2.332,.153,0xa79177],
+    [21.804,3.494,2.483,.274,stone],[22.077,3.568,2.526,.094,cream],[25.229,3.421,2.355,.123,0xbda98f]])
+    B(0,0,y,w,d,h,c,6)
+   eye(0,1.179,23.67,.544,0x7192a7,0x574c45)
+   for(let v of pair)B(1.36*v,1.129,b+.02,.124,.073,16.227,0xe2d2ba,12)
+  }
+  function doubleBays(s,inside,street=false){
    const f=inside?0xe2dacc:stone
    for(let j=-2;j<=2;j++){
     let u=j*5.584-s*1.095
@@ -262,23 +301,38 @@ function jiangwanFaculties(){
       panes(x,.238,y,1.886,2.223,glass,55,j*7+v)
       B(x,.281,y-.189,2.121,.379,.184,cream,6)
      }
-     B(x,.284,.91,1.805,.232,3.518,0x4d6876,14,noise(x,1))
-     B(x,.356,.772,2.105,.41,.147,tan,6)
+     if(!street){
+      B(x,.284,.91,1.805,.232,3.518,0x4d6876,14,noise(x,1))
+      B(x,.356,.772,2.105,.41,.147,tan,6)
+     }
     }
+    if(street)southWindow(u,j,s)
     B(u+2.785,.095,b,.343,.632,h-b-.536,cream,12)
     B(u,.259,21.851,5.474,.483,.226,tan,6)
     lancet(u,.149,22.672,3.976,2.034,glass,1.002,cream,4)
    }
    let u=14.675*s
-   for(let i=0;i<6;i++)panes(u,.22,6.126+i*3.177,1.396,2.326,glass,55,i)
-   B(u,.277,.76,1.623,.163,3.411,glass,14,.222)
-   B(u,.162,5.2,3.271,.366,.153,tan,6)
+   if(street){
+    for(let i=0;i<5;i++)for(let v of pair)slit(u+v*.525,.111,b+.245+3.251*i,.479,2.744,i)
+    for(let v of [-1,0,1])slit(u+.809*v,.119,22.619,.427,2.202,v)
+    B(u,.129,21.652,3.582,.404,.148,0xa79177,6)
+    B(u,.162,21.801,3.684,.416,.317,stone,6)
+    B(u,.182,.636,.791,.158,3.764,0x4a403b)
+    B(u,.276,.69,.628,.061,3.618,glass,3,.203)
+    for(let y of [2.759,3.63])B(u,.318,y,.696,.068,.051,0x473f39,6)
+    for(let [y,h,d,c] of [[4.914,.106,.404,0x584940],[5.02,.194,.478,0x917b6c],[5.214,.156,.514,0x7c6759]])
+     B(0,.231,y,33.688,d,h,c,6)
+   }else{
+    for(let i=0;i<6;i++)panes(u,.22,6.126+i*3.177,1.396,2.326,glass,55,i)
+    B(u,.277,.76,1.623,.163,3.411,glass,14,.222)
+    B(u,.162,5.2,3.271,.366,.153,tan,6)
+   }
   }
   for(let rear of [false,true])frame(0,rear?-37.019:0,rear?180:0,()=>{
    for(let s of pair)frame(s*17.43,.51,(rear?-1:1)*s*8.018,()=>{
     frame(s*16.905,0,0,()=>{
      mass(33.81,14.031,h-.034,b,{base:ash,stone,deck:0xa6b0ab,recess:!rear&&s<0?1.085:0})
-     frame(0,7.015,0,()=>doubleBays(s,false))
+     frame(0,7.015,0,()=>doubleBays(s,false,!rear))
      frame(0,-7.015,180,()=>doubleBays(-s,true))
      frame(s*16.905,0,-90*s,()=>{
       for(let v of pair){
@@ -299,9 +353,10 @@ function jiangwanFaculties(){
      frame(s*17.214,6.225,-s*45,()=>{
       B(0,0,0,3.251,2.244,b,ash,12)
       B(0,0,b,3.26,2.238,h-b,stone,12)
-      for(let j=0;j<6;j++)panes(0,1.206,6.141+j*3.177,1.513,2.227,glass,14,j)
+      if(!rear)endSashes(s)
+      else for(let j=0;j<6;j++)panes(0,1.206,6.141+j*3.177,1.513,2.227,glass,14,j)
       B(0,0,h-.314,3.685,2.501,.593,cream,6)
-      B(0,0,b-.264,3.699,2.362,.29,tan,6)
+      if(rear)B(0,0,b-.264,3.699,2.362,.29,tan,6)
      })
     })
    })
@@ -391,6 +446,13 @@ function jiangwanFaculties(){
      for(let k=0;k<3;k++)quatrefoil(x,2.518,1.199+k*1.171,.193,0x8e7464)
     }
     B(0,2.212,4.593,6.938,.539,1.688,0x74594d,12)
+    // Narrow clerestory slots in the two flanking tower heads.
+    for(const x of [-1.617,-.539,.539,1.617]){
+     B(x,2.491,4.853,.417,.068,1.096,0x3e3835)
+     B(x,2.532,4.911,.273,.021,.968,0x566875,3,.284)
+     B(x,2.563,4.815,.479,.124,.084,0x917a6a,6)
+    }
+    B(0,2.487,5.958,5.165,.142,.106,0x58463c,6)
     B(0,2.319,4.557,7.013,.451,.133,coffee,6)
     B(0,2.309,6.132,6.981,.531,.053,0x584643,6)
     B(0,2.342,6.29,7.044,.637,.226,0xb29a82,6)
@@ -1005,7 +1067,6 @@ function jiangwanFaculties(){
    })
    bridge(9.467*s,-12.974,9.467*s,-38.342,2.462,7.472,3.159)
    bridge(10.532*s,-29.344,6.027*s,-29.344,2.194,4.61,2.995)
-   garden(s*23.484,-23.501,7.661,17.871,s)
    for(let t of pair)B(s*9.547+t*1.114,-23.568,10.711,.263,19.716,.359,bone,6)
   }
   for(let [z,w,d,t] of [[-35.723,16.492,10.637,h],[-45.58,12.414,11.981,h+.203],[-19.465,12.901,20.388,15.927],[-8.63,14.72,11.883,h-.238]]){

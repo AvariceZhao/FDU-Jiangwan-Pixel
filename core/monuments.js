@@ -1173,6 +1173,138 @@ function jiangwanMonuments(){
   turn(-55.947,2.081,180,lectureHall)
   roofVault(-29.106,-6.525,.14,16.5,4.217)
  }
+ // Outside skin of the lantern above the teaching arcade. The previous
+ // roof lining still spans the oculus, clear of the two end galleries.
+ function arcadeLantern(){
+  const base=6.396,crest=3.012,eave=17.378,ridge=20.404
+  const white=0xf2f2e7,edge=0xbecdd2,gasket=0x85999e
+  for(const a of axes)turn(0,0,a,()=>{
+   const front=a%180===0
+   const run=base-crest,rise=ridge-eave,l=hypot(run,rise)
+   const normal=[bb*rise/l,run/l,aa*rise/l]
+   function pane(u,t){
+    const r=lerp(base,crest,t),[x,z]=dot(u*r,r)
+    return [x,Y+lerp(eave,ridge,t),z]
+   }
+   // Each pane has a real inclination. The cross rails meet the hip
+   // rafters on both edges, including the four corner seams.
+   for(let j=0;j<3;j++){
+    const t=j/3,k=t+1/3
+    for(let i=-4;i<4;i++){
+     let u=i/4,v=u+.25
+     face([pane(u,t),pane(v,t),pane(v,k),pane(u,k)],normal,
+      [0x98b8c7,0xa3c1cd,0xacc8d2,0xa2bcc7][(i+j*3+4)%4],3)
+    }
+    let r=lerp(base,crest,t)
+    cap(0,r,eave+t*rise-.009,r*2,.076,.069,j?gasket:edge)
+   }
+   for(let i=-4;i<4;i++){
+    let u=i/4
+    overheadBar(u*base,base,eave+.065,u*crest,crest,ridge+.065,i===-4?.145:.092,white)
+   }
+   cap(0,base-.021,eave-.114,base*2+.11,.178,.143,white)
+   cap(0,crest-.081,ridge-.085,crest*2+.123,.202,.352,0xb3bab9)
+   cap(0,crest-.083,ridge+.254,crest*2+.188,.264,.079,white)
+   if(front){
+    // A lead gutter and white fascia let the roof bed directly into the cornice.
+    cap(0,6.426,17.191,13.209,.594,.089,0x7b8788)
+    cap(0,6.596,17.265,13.351,.222,.089,0xd2d3c8)
+    for(let s of pair)cap(6.485*s,0,17.198,.179,12.912,.113,0xaab4b1)
+   }else{
+    // Tuck the end flashing behind each barrel's first outer rib.
+    const east=a===270,r=east?4.457:4.217,z=east?-.05:.14,h=east?16.89:16.5
+    for(let s of pair){
+     let w=6.61-r-s*z
+     rectBlock((6.61*s+z+r*s)/2,6.473,17.054,w,.326,.247,ash)
+     cap((6.61*s+z+r*s)/2,6.548,17.283,w,.247,.084,flash)
+    }
+    for(let j=0;j<8;j++){
+     const w=r*sqrt(1-j*j/64),y=h+j*r/8
+     B(z,6.492,y,2*w,.094,r/8+.006,0x7ea3b3,45)
+    }
+    for(let s of pair)for(let j=0;j<6;j++){
+     let b=j*PI/12,c=b+PI/12
+     overheadBar(z+s*r*cos(b),6.395,h+r*sin(b),z+s*r*cos(c),6.395,h+r*sin(c),.147,white)
+    }
+   }
+  })
+  B(0,0,ridge-.053,5.972,5.973,.119,0x9ca8a9,49)
+  for(let a of [0,90])turn(0,0,a,()=>{
+   for(let s of pair)cap(s*2.803,0,ridge+.053,.068,5.659,.051,0x718286)
+  })
+ }
+ // Stone reveals on the outer face only. The arch opening and both
+ // porticoes retain the same clear widths, stairs and internal passages.
+ function arcadeStone(){
+  const stone=0xd3b996,reveal=0xb4977e,taupe=0x796459
+  // Five concentric bands, with nineteen radial stone joints.
+  const n=19,da=PI/n
+  for(let j=0;j<n;j++){
+   const a=(j+.5)*da,dx=cos(a),dy=sin(a)
+   for(let [r,w,z,c] of [[3.631,.109,6.982,0xd3bda1],[3.75,.112,6.957,reveal],
+       [3.877,.171,7.021,0xeed9b8],[4.056,.342,6.976,stone],[4.412,.158,7.023,0xe4c9a5]]){
+    const d=r+w*.5
+    B(d*dx,z,5.177+d*dy-w*.5,2*r*Math.tan(da/2)-.009,.169,w,tint(c,1+.024*sin(19.12*j+r)),overheadSteel,a-H)
+   }
+  }
+  for(let t of pair){
+   // Dark granite blocks separated by shadow gaps and dressed ledges.
+   const p=t*4.202
+   cap(p,6.953,0,1.155,.246,5.17,0x554339)
+   for(let k=0;k<7;k++){
+    let y=.542+k*.606
+    rectBlock(p,7.013,y,1.132,.222,.583,[0x79645c,0x766059,0x806b61,0x745f54][k%4])
+    cap(p,7.126,y+.014,1.114,.032,.03,0x958075)
+   }
+   for(let [y,w,h,c] of [[0,1.331,.377,0x57453e],[.377,1.244,.095,0x927e6c],
+        [.472,1.177,.071,0x65534d],[4.782,1.214,.11,taupe],[4.892,1.393,.129,0xa18977],
+        [5.021,1.421,.182,0xcbb294],[5.203,1.332,.086,0xdfc5a3]])cap(t*max(4.202,3.619+w*.5),6.992,y,w,.383,h,c)
+   cap(4.908*t,6.729,5.162,.379,.247,5.293,stone)
+   cap(4.91*t,6.883,5.272,.103,.094,5.22,ash)
+   for(let y of [2.276,2.517,2.713,10.461,10.675,15.948]){
+    cap(5.802*t,6.975,y,1.46,.294,.069,y<3?0x60483e:reveal)
+    cap(5.802*t,7.003,y+.07,1.456,.19,.043,y<3?0xa38569:creamEdge)
+   }
+   for(let d of pair){
+    cap(5.357*t+.616*d,6.975,12.978,.078,.109,1.397,stone)
+    cap(5.357*t,6.975,13.682+.695*d,1.364,.132,.07,ash)
+   }
+   // Raised central tongue and sloping bevels on the keystone.
+   overheadBar(.248*t,7.246,9.49,.524*t,7.246,10.633,.103,stone)
+   overheadBar(.113*t,7.314,9.55,.231*t,7.314,10.578,.065,ash)
+   cap(7.898*t,8.889,6.617,.312,.112,3.211,stone)
+   for(let y of [6.247,9.936]){
+    cap(7.896*t,8.764,y,3.353,.364,.077,reveal)
+    cap(7.896*t,8.79,y+.073,3.421,.38,.061,ash)
+   }
+   for(let s of pair){
+    cap(7.896*t+.579*s,6.716,12.208,.717,.181,.465,0xb69a84)
+    cap(7.896*t+.579*s,6.823,12.338,.649,.074,.233,0x564e46)
+   }
+  }
+  for(let j=-1;j<=1;j++){
+   let u=j*2.819
+   cap(u,6.311,11.523,.058,.087,4.081,0x3e403f)
+   cap(u,6.317,14.306,2.091,.096,.066,0x454340)
+   for(let s of pair){
+    cap(u+s*1.041,6.342,11.488,.062,.185,4.133,0x635949)
+    cap(u+s*1.086,6.416,11.488,.06,.187,4.136,0xb49b7e)
+   }
+   cap(u,6.512,11.389,2.171,.566,.127,0x9d8468)
+   cap(u,6.546,11.498,2.192,.583,.047,ash)
+  }
+  for(let i=-1.5;i<=1.5;i++){
+   let u=i*2.819
+   cap(u,6.953,11.486,.403,.188,4.013,0xe5cba7)
+   for(let s of pair)B(u+.224*s,6.938,11.486,.155,.144,4.011,ash,trim,0,s*.59)
+   for(let y of [11.386,15.473])cap(u,6.964,y,.698,.334,.115,stone)
+  }
+  cap(0,7.273,9.491,.206,.121,1.219,stone)
+  cap(0,7.214,10.689,1.068,.294,.232,ash)
+  cap(0,7.244,10.921,1.186,.316,.075,creamEdge)
+  cap(0,7.032,16.312,13.303,.097,.081,reveal)
+  cap(0,7.011,16.643,13.475,.149,.059,stone)
+ }
  function underpass(){
   for(const s of pair){
    for(const t of pair){
@@ -1252,7 +1384,7 @@ function jiangwanMonuments(){
     }
     for(const [r,g,z,c] of [[3.616,.198,6.716,ash],[3.817,.324,6.692,joint],[4.221,.386,6.739,creamEdge],
                              [3.481,.174,4.199,shade],[3.72,.184,4.078,ash]])
-     moulding(0,z,5.177,r,g,.395,c,10)
+     moulding(0,z,5.177,r,g,.395,c,z>6?23:10)
     for(const y of [10.783,11.135,15.661,16.434,16.764])line(0,6.593,y,13.432,.192,.923,y===16.434?joint:creamEdge)
     rectBlock(0,6.841,9.448,.715,.617,1.477,ash)
     cap(0,7.049,9.696,.27,.307,1.235,joint)
@@ -1260,20 +1392,14 @@ function jiangwanMonuments(){
      const w=.477+j*.139
      cap(0,7.088,9.547+.246*j,w,.472,.248,j===4?creamEdge:shade)
     }
-    for(let j=0;j<=16;j++){
-     const a=j*PI/16
-     overheadBar(cos(a)*3.886,6.966,5.177+sin(a)*3.886,cos(a)*4.556,6.966,5.177+sin(a)*4.556,.046,shade)
-    }
+    // The recessed joints are represented by the individual facing stones.
     // Fan of short radial ribs immediately inside the first arch.
     B(0,3.976,7.235,5.998,.088,.112,joint)
     for(let j=-4;j<=4;j++){
      let a=j*.241
      overheadBar(.311*j,3.985,7.257,3.438*sin(a),3.985,5.19+3.432*cos(a),.069,shade)
     }
-    for(let j=-2;j<=2;j++){
-     const x=1.953*j
-     B(x,6.706,11.514,.05,.061,4.081,0x514539)
-    }
+    arcadeStone()
     cap(0,6.783,10.606,10.837,.433,.119,shade)
     turn(0,0,90,()=>{
      soffit(0,5.031,5.165,3.046,2.871,faceStone,9)
@@ -1310,14 +1436,19 @@ function jiangwanMonuments(){
   }
   for(let k=0;k<7;k++){
    const u=(k-3)*1.947,h=16.882+(3-Math.abs(k))*.508
-   B(u,0,h,1.953,12.976,.188,0x83abba,45)
+   // Keep the oculus lining and the eaves under the two walkways.
+   // The old west sheet projected beyond the fascia and above the new hip.
+   const level=k===0?17.114:h,limit=6.396-(level+.267-17.378)*3.384/3.026
+   const x=k===0?-5.615:u,w=k===0?1.508:1.953
+   B(x,0,level,w,min(12.976,2*limit),.188,0x83abba,45)
    for(const s of pair){
-    if(k!==3)B(u+.948*s,0,h-.356,.128,12.998,.571,flash)
-    rectBlock(u,s*6.412,16.752,1.954,.456,h-16.536,ash)
+    if(k!==3)B(x+(k===0?.726:.948)*s,0,level-.356,.128,min(12.998,2*limit),.571,flash)
+    rectBlock(u,s*6.412,16.752,1.954,.456,min(.476,h-16.536),ash)
    }
   }
   cap(0,0,18.516,5.837,8.833,.356,ash)
   cap(0,0,18.856,6.164,9.055,.116)
+  arcadeLantern()
  }
  const views={
   library:[0,-10.62,0,-47], law:[0,-10.64,0,-45], teachA:[76,.05,46,.05],

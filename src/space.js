@@ -122,6 +122,7 @@ function trimWorld(cam){
  }
 }
 function lodView(cam,shadowPass=false){
+ if(current.meadow)current.meadow(cam,shadowPass)
  const visibleTrim=walkState||view.span/D<.53,visibleMid=walkState||view.span/D<1.45
  // Panning and orbiting do not change map detail. Restore the full list
  // before the reflection, then clip against the new camera as usual.
