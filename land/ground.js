@@ -354,6 +354,8 @@ function jwStreetDetails(){
   const width=outside?4.436:3.346,length=outside?w-1.277:w-.594
   const count=n||max(6,round(length/(outside?.905:.792)))
   rect(0,0,width+1.053,length+.086,outside?'#858883':'#99978f')
+  // The crossing on the bridge ramp follows the actual deck grade.
+  if(jwDeck(x,z)===4){pen.restore();return}
   for(let j=0;j<count;j++){
    const dz=(j+.5-count/2)*length/count
    B(...jwWorld(x,z,a,0,dz),.006,width,.542*length/count,.011,j%2?0xf3efdd:0xf7f1d6,6,-48,-a*jwDegree)
@@ -552,6 +554,8 @@ function jwSurfacing(){
  // A light stipple of chipped corners and changes in tile colour. Clipping
  // in each yard keeps it off lawns, paths and adjoining darker surfaces.
  for(const [i,[k,pad]] of pads.entries()){
+  // The inset bays have asphalt footprints and a continuous sidewalk.
+  if(i===286||i===287||i===331||i===332||i===351)continue
   // Keep pad 593 on the planted verge before its turn past the hall.
   let p=pad
   if(i===593)p=pad.map(([x,z])=>[x,min(z,866.31)])
@@ -803,7 +807,7 @@ function jwBridgeSurface(j,w,d,stone,white){
    }
   }
  }
- if(white)for(let i=-2;i<=2;i++)B(i*4.51,0,y,2.303,.119,.014,0xd2b074,6)
+ if(white)for(let i=-1;i<=2;i++)B(i*4.51,0,y,2.303,.119,.014,0xd2b074,6)
  if(!white)for(let i of stone?[-1,1]:[-1,-.4,.4,1])B((half-.675)*i,0,y+.001,.073,edge*2,.011,0x554e46,6)
 }
 function jwMasonrySpan(j,w,d){
@@ -2215,7 +2219,6 @@ function jwStadiumMast(x,z,r,road){
    const u=r-(road?.471:.623)
    B(u,0,.354,.751,.796,.397+.051*cos(j*15),j%3===0?0x729448:0x5b813e,2)
    B(u*.65,0,.349,.774,.782,.362,0x507332,2)
-   if(road)B(r+.493,0,.013,.093,(r+.508)*.177,.021,0xf1e4d5)
   })
   B(0,0,.351,.515,.515,h*.83,pole)
   B(0,0,.136,.663,.661,4.165,pole)

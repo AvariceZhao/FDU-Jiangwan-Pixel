@@ -140,9 +140,13 @@ function jwRelief(){
  jwQuayPaving(site)
  jwLibraryApron(site)
  jwSpanAprons(site)
+ jwSpanReturns(site)
  jwRingVerge(site)
+ jwMathSeats(site)
  current.gardenCover=site.cover
  return function finishRelief(){
+  // The asphalt reaches the rounded nose below the mirror by Cross II.
+  fill([[1078.3,401.4],[1077.92,400.279],[1079.273,400.687]],.004,0x8a8b8a,91,1)
   // Close the paved nose at the fork of the north drives.
   fill([[970.795,251.445],[973.42,253.183],[973.16,253.581],[970.701,252.356],[970.914,251.935]],.005,0x89898b,91,1)
   if(current.libraryEdges){
@@ -768,13 +772,16 @@ function jwShoreGrades(site){
  const {min,max,hypot,abs,sin}=Math
  for(let j=0;j<2;j++){
   const loop=current.jwBanks[j],depth=j?jwLotusY:jwLakeY
-  const active=(x,z)=>j||x>555&&x<908&&z>936&&z<1078||x>1001&&x<1210&&z>547&&z<748
-  const live=(x,z)=>active(x,z)&&!jwBridge(x,z,-1.4)
+  // The two sports bridges share a narrow canal. Sample its short
+  // remaining bank between the posts and end the rim close to the rail.
+  const returns=(x,z)=>x>464&&x<540&&z>892&&z<990||x>546&&x<591&&z>917&&z<964
+  const active=(x,z)=>j||returns(x,z)||x>555&&x<908&&z>936&&z<1078||x>1001&&x<1210&&z>547&&z<748
+  const live=(x,z)=>active(x,z)&&!jwBridge(x,z,returns(x,z)?1.23:-1.4)
   const ring=[]
   for(let i=0;i<loop.length;i++){
    const [x,z]=loop[i],[u,v]=loop[(i+1)%loop.length],l=hypot(u-x,v-z)
    if(l<.018)continue
-   const n=active(x,z)||active(u,v)?Math.ceil(l/3.46):1
+   const n=returns(x,z)||returns(u,v)?Math.ceil(l/1.074):active(x,z)||active(u,v)?Math.ceil(l/3.46):1
    for(let k=0;k<n;k++)ring.push([x+(u-x)*k/n,z+(v-z)*k/n])
   }
   const size=ring.length
@@ -792,12 +799,22 @@ function jwShoreGrades(site){
    const nx=-(sz+tz)*m/den,nz=(sx+tx)*m/den
    const deck=hypot(x-765.019,z-975.693)<7.07
    const quay=x>999&&x<1036&&z>579&&z<681||x>1066&&x<1107&&z>700
-   const pivot=end||deck||quay||jwBridge(x,z,-3.11)
+   const crossing=returns(x,z)&&jwDeck(x,z,-4.348)>=0
+   const pivot=end||deck||quay||jwBridge(x,z,crossing?-.696:-3.11)
    const open=t=>site.cover(x-t*nx,z-t*nz)>=0
-   const soft=!pivot&&open(.32)&&open(.93)&&jwGrass(x-1.38*nx,z-1.38*nz)
+   const soft=!pivot&&open(.32)&&open(.93)&&(crossing||jwGrass(x-1.38*nx,z-1.38*nz))
    const scale=j?.71:1
    const crest=.096+.022*sin(x*.697-z*.523)+.013*sin(station*.42)
-   const width=soft?scale*(1.132+.161*sin(station*.137)+.093*sin(x*.835)):end?.059:.167
+   let blend=1
+   if(soft&&crossing){
+    // Taper each shoulder over the last three metres, not in one abrupt
+    // mesh segment. A short stone return continues beneath the masonry.
+    for(const id of [3,6,7]){
+     const [cx,cz,a,w,d]=jwSurvey.bridges[id],[u,v]=jwLocal(x,z,cx,cz,a)
+     blend=min(blend,max(0,(max(abs(u)-w/2,abs(v)-d/2)-.37)/3.37))
+    }
+   }
+   const width=soft?.167+blend*(scale*(1.132+.161*sin(station*.137)+.093*sin(x*.835))-.167):end?.059:.167
    const rise=soft?crest:end?.007:.032
    const ledge=soft?max(depth+.213,depth*(.758+.082*sin(station*.219)+.058*sin(z*.7-x*.62))):depth*.667
    const land=soft&&open(1.42)?1.376:soft?.927:end?.025:.069
@@ -896,6 +913,304 @@ function jwQuayLawns(site){
     site.quad(p(x,a),p(z,a),p(z,a,-.91),p(x,a,-.91),0xb2a894,91,2,false)
     site.quad(p(z,b),p(x,b),p(x,b,-.91),p(z,b,-.91),0xb2a894,91,2,false)
    }
+  }
+ })
+}
+
+
+// The shelter by the west moat looks onto two separate spans and one
+// shared asphalt court. Align the drops with the baked bridge returns.
+function jwSpanReturns(site){
+ for(const [id,i,lo,hi] of [[45,5,2.056,4.251],[205,3,1.691,3.943],[205,6,1.682,4.051],[207,7,2.024,4.252]]){
+  const [x,z,a,w]=jwSurvey.bridges[i],end=i===3?-1:1
+  const [u,v]=jwWorld(x,z,a,w*.5*end,0)
+  jwPavedYard(site,u,v,a).mouth(id,end<0?-hi:lo,end<0?-lo:hi,-4.81,4.81)
+ }
+ // On the arched bridge the stone walkway is higher than the asphalt.
+ // Run the original nosing around the quarter turn to meet the kerb cut.
+ for(const s of [-1,1]){
+  const [x,z,a,w,d]=jwSurvey.bridges[5],u=jwApproach(5),edge=d*.258
+  const point=(t,v,h)=>[...jwWorld(x,z,a,w/2+t,v*s),h,t,v]
+  const v=4.216,origin=point(u,v,.021)
+  let last
+  for(let j=0;j<=6;j++){
+   const t=PI*j/12,h=.021-.013*sin(t)
+   const p=(r,y)=>point(u+(1.94-r)*sin(t),v-(v-edge-r)*cos(t),y)
+   const row=[p(0,-.003),p(0,h-.006),p(.021,h),p(.144,h)]
+   if(last){
+    const q=(i,c,k,m=89,walk=true)=>{
+     let a=last[i],b=row[i],d=last[i+1],e=row[i+1]
+     if(s<0)site.quad(b,a,d,e,c,m,k,walk)
+     else site.quad(a,b,e,d,c,m,k,walk)
+    }
+    q(0,0x80786c,1,89,false)
+    q(1,0xd0c4b3,2)
+    q(2,0x827c72,3)
+    site.tri(last[3],row[3],origin,0xbeb6a6,91,2)
+   }
+   last=row
+  }
+ }
+ const [x,z,a,w]=jwSurvey.bridges[6]
+ const [u,v]=jwWorld(x,z,a,w/2,0),apron=jwPavedYard(site,u,v,a)
+ for(const id of [205,207])apron.mouth(id,-.94,15.68,1.32,11.94)
+ // A single cut stone sill holds the short panel of turf between the
+ // inner parapets. It also seals the old survey paint at the slab ends.
+ const lawn=(x,z,h)=>apron.pt(x,z,h).slice(0,3)
+ let row
+ for(const [m,h] of [[-2.71,-.022],[-2.242,.044],[-1.52,.069],[-.79,.087],[-.05,.094]]){
+  const next=[lawn(m,4.498,h),lawn(m,6.934,h+.017),lawn(m,9.49,h)]
+  if(row)for(let j=0;j<2;j++)site.quad(row[j],next[j],next[j+1],row[j+1],0x81a54d,91,6)
+  row=next
+ }
+ row=null
+ for(const [m,h] of [[-.05,-.016],[-.05,.122],[.119,.122],[.145,.096],[.145,-.013]]){
+  const next=[apron.pt(m,4.494,h,0,h),apron.pt(m,9.494,h,5,h)]
+  if(row)site.quad(row[0],next[0],next[1],row[1],h===.122?0xbdb7a9:0x958e83,89,3)
+  row=next
+ }
+ // The low panel beside Gate 6 rests on two turf returns, beside the
+ // cream stone footway. Follow its exact edge without projecting through
+ // the gate pier or repeating the earlier survey pad through the fence.
+ const gate=jwPavedYard(site,477.131,929.028,119.366)
+ row=null
+ for(const [z,grade] of [[-6.72,-.31],[-5.91,.61],[-5.317,1],[-1.931,1],[1.31,1],[5.3,1],[5.901,.59],[6.612,-.31]]){
+  const point=(x,y)=>gate.pt(x,z,y*grade).slice(0,3)
+  const next=[point(6.064,.054),point(6.525,.096),point(7.512,.128),point(8.243,.042),gate.pt(8.66,z,-.028).slice(0,3)]
+  if(row)for(let j=0;j<4;j++)site.quad(row[j],next[j],next[j+1],row[j+1],0x80a94e,91,6)
+  row=next
+ }
+ const [px,pz]=jwWorld(x,z,a,w/2+18.842,6.213)
+ const pole=jwPavedYard(site,px,pz,a)
+ for(const id of [205,207,208])pole.mouth(id,-6.93,6.71,-6.37,5.82)
+ // White paint sits on the aggregate. It is neither a kerb nor a collider.
+ const ivory=0xeee9d9
+ function mark(p,q,r,s,c=ivory){site.quad(p,q,r,s,c,6,0,false)}
+ // The Xuede crossing spans the end of the deck and the inclined
+ // carriageway. Break every stripe at the joint and leave the seal bare.
+ const stripe=current.kerbCuts.find(([x,z])=>jwDeck(x,z)===4)
+ if(stripe){
+  const [x,z,a,width]=stripe,[cx,cz,,w]=jwSurvey.bridges[4],run=jwApproach(4)
+  const turn=jwPavedYard(site,...jwWorld(cx,cz,a,-w/2,0),a+180)
+  turn.mouth(149,7.81,13.658,1.345,4.225)
+  turn.mouth(150,12.43,13.647,1.417,8.982)
+  // Ten shared radial stations match the survey fillet. Lower both ends
+  // before the transverse walks. The second bevel closes the back face.
+  const curve=[]
+  let previous
+  for(let i=0;i<10;i++){
+   const theta=-1.853+1.846*i/9,x=cos(theta),z=sin(theta),h=.647*sin(PI*i/9)
+   const point=r=>[10.678+r*x,5.386+r*z]
+   curve.push([...point(2.621),h])
+   const row=[turn.pt(...point(2.458),.012+.115*h),turn.pt(...point(2.458),-.003)]
+   if(previous)site.quad(previous[0],previous[1],row[1],row[0],0x958d81,89,2,false)
+   previous=row
+  }
+  turn.edge(curve,1,false,0)
+  const end=jwLocal(cx,cz,x,z,a)[0]-w/2,span=width-.594,n=Math.round(span/.792)
+  const pt=(u,v)=>[...jwWorld(x,z,a,u,v),.169-.151*Math.min(1,Math.max(0,(end-u)/run))]
+  function bar(l,r,v,d,color){
+   mark(pt(l,v-d),pt(r,v-d),pt(r,v+d),pt(l,v+d),color)
+  }
+  for(let j=0;j<n;j++){
+   const v=(j+.5-n/2)*span/n,d=.271*span/n,c=j%2?0xf3efdd:0xf7f1d6
+   bar(-1.673,end-.125,v,d,c)
+   bar(end-.076,end,v,d,c)
+   bar(end,1.673,v,d,c)
+  }
+  for(const s of [-1,1])bar(s*2.963-.1185,s*2.963+.1185,-s*span*.25,span*.24,0xf4f0db)
+ }
+ function band(p,q,t,color=ivory){
+  const x=q[0]-p[0],z=q[1]-p[1],h=t*.5/Math.hypot(x,z),a=-z*h,b=x*h
+  mark([p[0]+a,p[1]+b,.011],[q[0]+a,q[1]+b,.011],[q[0]-a,q[1]-b,.011],[p[0]-a,p[1]-b,.011],color)
+ }
+ function paintRing(x,z,r,t,n){
+  const point=(i,s)=>pole.pt(x+(r+s*t*.5)*cos(TAU*i/n),z+(r+s*t*.5)*sin(TAU*i/n),.011)
+  for(let i=0;i<n;i++)mark(point(i,-1),point(i+1,-1),point(i+1,1),point(i,1))
+ }
+ paintRing(0,0,5.626,.107,60)
+ // The small bicycle stencil faces traffic coming from the courts.
+ for(const z of [1.426,2.372])paintRing(4.33,z,.225,.051,10)
+ const p=(x,z)=>pole.pt(x,z)
+ const rear=p(4.33,1.426),crank=p(4.421,1.902),post=p(4.682,1.756)
+ const head=p(4.657,2.215)
+ for(const [m,n] of [[rear,crank],[crank,post],[post,rear],[crank,head],[head,post],[p(4.76,2.17),p(4.33,2.372)],[p(4.682,1.66),p(4.682,1.801)]])band(m,n,.051)
+ band(p(6.366,-7.817),p(6.024,7.226),.22,0xb59455)
+ // A thin margin on the outside of the wider span continues around the bend.
+ const path=[[4.847,-4.141],[12.711,-4.149],[14.048,-4.518],[15.131,-5.221],[16.456,-6.55],[19.861,-10.848]]
+ for(let i=1;i<path.length;i++)band(apron.pt(...path[i-1]),apron.pt(...path[i]),.111)
+ pole.group(()=>{
+  // Keep the strip in front of the three stone bollards clear.
+  for(const [a,r,y,id,motor] of [
+   [.658,4.518,-.21,'graphite'],[.835,4.647,-.16,'graphite'],[1.007,4.598,-.237,'graphite'],
+   [1.182,4.573,-.142,'graphite'],[1.358,4.502,-.287,'graphite'],
+   [.082,4.595,.087,100,true],[-.498,4.606,.934,94,true],[-.818,4.626,-.091,91,true]]){
+   parkJW(r*cos(a),r*sin(a),.003,PI-a+y,id,!!motor,-1,motor||a<.7)
+  }
+ })
+}
+
+// Measure the markings and parking centres along the rear kerb, so the
+// same stations work both on the curved street and on the two short drives.
+function jwInsetParking(site,car){
+ const {hypot,atan2,PI}=Math
+ const cols=[0xe9e7e2,0x41506a,0xe4e4df,0x30353e,0xa5adb4,0x353c43,0xd7dcdb,0x884039]
+ const paint=0xe7e5d8
+ for(const [id,s,b,,depth,n,lip] of jwParkingPockets){
+  const short=n===7,stall=id===95?depth-.68*s:depth
+  const order=id===95?(s>0?[0,-1,3,-1,2,7,6]:[3,1,4,0,6,3,-1]):id===106?[4,3,-1,2,1,-1,0]:n===4?[6,5,-1,0]:b<30?[3]:[2]
+  const rear=lip.slice(5,-5)
+  const legs=[]
+  let length=0
+  for(let i=1;i<rear.length;i++){
+   const [x,z]=rear[i-1],[u,v]=rear[i],d=hypot(u-x,v-z)
+   legs.push([x,z,(u-x)/d,(v-z)/d,d])
+   length+=d
+  }
+  function place(m,fn){
+   for(const [x,z,u,v,l] of legs){
+    if(m>l+.0001){m-=l;continue}
+    at(x+u*m,z+v*m,-atan2(v,u),fn,.003)
+    return
+   }
+  }
+  const pitch=length/n
+  for(let i=0;i<=n;i++)place(i*pitch,()=>{
+   const line=stall-.437
+   B(0,-s*(.246+line/2),.0006,.081,line,.009,paint,6)
+   const y=short?.335:.451
+   if(i)B(-y*.5,-s*(stall-.191),.0006,y-.081,.081,.009,paint,6)
+   if(i<n)B(y*.5,-s*(stall-.191),.0006,y-.081,.081,.009,paint,6)
+  })
+  for(let j=0;j<n;j++)place((j+.5)*pitch,()=>{
+   if(short)for(let v of duo){
+    const x=v*.749,z=-s*.438
+    B(x,z,.001,.529,.154,.091,0x373a3c,6)
+    for(let a of duo)B(x+a*.121,z,.047,.086,.16,.05,0xd4a73e,6)
+   }
+   if(order[j]<0)return
+   const shift=short?((j%3)-1)*.055:0
+   at(shift,-s*(stall/2+(short?.038:0)),short?(s<0?0:PI):PI/2,()=>{
+    car(cols[order[j]],(order[j]+j)%3)
+   })
+  })
+ }
+ // The narrow strip of trees separates the parking lane from the benches.
+ const saved=seed
+ seed=72504
+ for(const [x,z,h] of [[1025.848,526.597,9.4],[1043.089,515.692,10.7],[1049.324,512.511,9.8],[1054.669,509.785,10.4],[1060.014,507.058,9.5],[1065.293,504.525,10.8],[1071.666,501.632,9.7]]){
+  at(x,z,0,()=>tree(0,0,h,.501,{planted:true,trunk:.513,crown:.843,clearance:.346}),site.level(x,z)-.052)
+ }
+ seed=saved
+}
+
+// The north lawn of the Shanghai Center for Mathematical Sciences.
+// The seat backs face the lawn, with bare earth by the front feet.
+function jwMathSeats(site){
+ const {cos,sin,PI}=Math
+ const dark=0x204136,edge=0x31594c,bolt=0x839485
+ const boards=[0xd69a6b,0xd29564,0xdca472,0xca8959,0xd69869]
+ function soil(seat){
+  const point=(x,z,h)=>[...dot(x,z),h,x,z]
+  // A short fan worn into the grass starts behind the actual back edge
+  // of the stones. Keep the turf under the seat, and bury the perimeter.
+  const chain=[]
+  for(let i=0;i<=10;i++){
+   const u=i/10,r=u*2-1
+   const x=.847*r+.038*sin(3.169*i+2.656*seat)
+   let a=.305,b=1.39
+   for(let k=0;k<9;k++){
+    const z=(a+b)/2
+    if(site.cover(...dot(x,z))<0)b=z;else a=z
+   }
+   const toe=.099+.157*r**4+.034*sin(i*1.932+seat)
+   const lip=a-.027-.142*r**6-.014*cos(2.68*i+seat)
+   chain.push([0,.138,.46,.748,.932,1].map((t,j)=>{
+    const z=toe+(lip-toe)*t
+    const y=site.level(...dot(x,z))
+    const d=(i===0||i===10||j===0||j===5)?-.003:.009+.005*sin(4.589*i+2*j+seat)
+    return point(x,z,y+d)
+   }))
+  }
+  for(let i=1;i<chain.length;i++){
+   const a=chain[i-1],b=chain[i]
+   for(let j=1;j<a.length;j++){
+    const c=j===1?0x876650:j===5||i===1||i===10?0x99765e:(i+j+seat)%3?0xb5967b:0xab8970
+    site.quad(a[j-1],a[j],b[j],b[j-1],c,91,(j===1||i===10)?5:1)
+   }
+  }
+ }
+ function bench(seat){
+  cover(0,-.036,1.926,.731,0,.68)
+  soil(seat)
+  // Five separate slats, with the four back slats stepped backwards.
+  for(let i=0;i<5;i++){
+   const z=(i-2)*.106
+   B(0,z,.431,1.844,.094,.051,boards[i],6)
+   B(0,z+.045,.472,1.839,.009,.014,0xeab487,6)
+  }
+  for(let i=0;i<4;i++){
+   const z=-.246-.022*i,y=.542+.112*i
+   B(0,z,y,1.844,.053,.099,boards[(i+2)%5],6)
+   B(0,z+.026,y+.083,1.837,.013,.014,0xe9ae84,6)
+  }
+  for(const s of [-1,1]){
+   const x=s*.928
+   const line=(z,y,Z,Y,d=.044,col=dark)=>overheadBar(x,z,y,x,Z,Y,d,col)
+   // A lower arch and its shallow reverse support the timber stretcher.
+   for(let k of [-1,1]){
+    const landing=k*.291,h=site.level(...dot(x,landing))
+    B(x,landing,-.014,.136,.168,h+.036,0x555f54,6)
+    line(landing,h+.023,k*.224,.149,.052)
+    line(k*.224,.149,k*.112,.238,.052)
+    line(k*.112,.238,0,.27,.052)
+    line(0,.264,k*.17,.303,.046,edge)
+    line(k*.17,.303,k*.246,.378,.046)
+    B(x+s*.036,k*.205,.382,.021,.046,.036,bolt,6)
+   }
+   B(x,.002,.359,.065,.57,.094,dark,6)
+   line(-.254,.407,-.276,.683,.062)
+   line(-.276,.683,-.332,.98,.062)
+   for(let k=0;k<4;k++)B(x+s*.032,-.271-k*.021,.58+k*.111,.011,.031,.032,bolt,6)
+   // The arm rises from the back brace, curls round and meets the seat rail.
+   let last=[-.267,.615]
+   for(let k=1;k<=8;k++){
+    const a=.83*PI*k/8
+    const tip=[-.055-.217*cos(a)+.076*k/8,.612+.103*sin(a)]
+    line(...last,...tip,.038,k<6?edge:dark)
+    last=tip
+   }
+   line(...last,.204,.55,.039)
+   line(.204,.55,.162,.442,.039)
+  }
+ }
+ at(1050.05148,509.948307,25.8*jwDegree,()=>{
+  let n=0
+  for(const [x,z] of [[-6,5.95],[2.05,5.65],[16.65,5.52],[31.69,6.25]])
+   at(x,z,PI,()=>bench(n++))
+ })
+ // Individual channel letters with white faces and exposed navy edges.
+ // This angle keeps the S clear of the diagonal path behind it.
+ at(1040.073,540.854,-204*jwDegree,()=>{
+  cover(.133,-.023,4.344,.57,0,.65)
+  B(.133,-.023,-.028,4.285,.527,.299,0x555e54,6)
+  B(.133,-.023,.27,4.344,.566,.039,0x747d72,6)
+  const S=[[2,13,8,2],[1,12,1,2],[0,9,3,3],[2,12,2,1],[1,8,5,1],[2,7,7,1],[5,6,6,1],[8,5,4,1],[9,3,3,2],[8,2,3,1],[1,0,9,2],[10,1,1,1],[0,1,1,2],[1,2,1,1],[10,12,1,2],[9,12,1,1]]
+  const C=[[3,13,8,2],[1,11,2,3],[3,11,1,2],[0,4,3,7],[1,1,2,3],[3,2,1,2],[3,0,8,2],[11,12,1,2],[11,1,1,2]]
+  const M=[[0,0,3,15],[12,0,3,15],[3,10,1,5],[11,10,1,5],[4,7,1,7],[10,7,1,7],[5,4,1,7],[9,4,1,7],[6,0,1,8],[8,0,1,8],[7,0,1,6]]
+  for(const [x,g,w] of [[-1.793,S,.064],[-.891,C,.067],[.071,M,.075],[1.417,S,.064]])
+   for(const [u,v,l,h] of g){
+    const y=.309+.071*v,t=x+(u+l*.5)*w
+    B(t,-.027,y,l*w,.491,h*.071,0x18357c,6)
+    for(const s of [-1,1])B(t,-.027+s*.255,y,l*w,.019,h*.071,0xf4f5ed,6)
+   }
+  // A low clipped border at the foot of the blue channels.
+  soft(.133,.478,4.58,.403,0,.55)
+  for(let i=0;i<13;i++){
+   const x=-1.967+.35*i,z=.476+.012*cos(3.3*i),h=.222+.016*sin(2*i)
+   B(x,z,-.013,.363,.397,h,0x56823c,64,.21*i)
+   B(x+.024,z+.027*cos(i),.162,.359,.341,h-.117,i%3?0x85ad4f:0x76a345,64,.237*i)
+   B(x-.062,z+.142,.138,.20+.033*sin(i*3),.141,h-.14+.032*cos(i),0x729c4d,64,.69*i)
   }
  })
 }

@@ -51,7 +51,8 @@ function jwPavedYard(site,x,z,a){
    }
    if(!loop&&(i===0||i===n-1)){
     const raw=[...verts.slice(0,4),pt(u+dx*.166,v+dz*.166,-.009,m/1.016,.166)]
-    if((i===0)===(side===1))raw.reverse()
+    // Fan from the front foot on both ends, including a lowered arris.
+    if((i===0)===(side===1))raw.splice(1,4,...raw.slice(1).reverse())
     for(let j=2;j<raw.length;j++)site.tri(raw[0],raw[j-1],raw[j],0x998e7e,89,1,false)
    }
    prev=verts
@@ -373,7 +374,7 @@ function jwBiologyGround(site){
   fill([...rim,...breaks(inner[0][0],rim[rim.length-1][0]),...inner,...breaks(rim[0][0],inner[inner.length-1][0])],h,flank)
   // A continuous skirt follows the perimeter of the brickwork. The
   // neighbouring lawn rises behind the stone and rolls off at the roots.
-  function verge(ps,wide,offset=.184){
+  function verge(ps,wide,offset=.184,fade=false){
    let m=0,prev
    const normal=j=>{
     const [x,z]=ps[j],[u,v]=ps[j+1],l=hypot(u-x,v-z)
@@ -385,7 +386,7 @@ function jwBiologyGround(site){
     const q=1+a*c+b*d,dx=(a+c)/q,dz=(b+d)/q
     const at=(r,y)=>pt(x+r*dx,z+r*dz,y,m/1.016,r)
     const scale=min(1,i,ps.length-1-i)
-    const tip=grade+.013+(south?.041:.083)*scale
+    const tip=grade+(fade&& !scale?0:.013)+(south?.041:.083)*scale
     const row=[at(0,grade),at(.009,tip-.012),at(.021,tip),at(offset,tip),at(offset+.009,tip-.013),
                at(offset+.014,grade*.66),at(offset+.149,(south?.076:.127)*scale-.003),
                at(offset+wide*.53,(.147+.029*sin(m*.76))*scale-.003),at(offset+wide,-.004)]
@@ -402,12 +403,20 @@ function jwBiologyGround(site){
   else{
    // The flagstone walk (320) runs all the way to the gutter. Return
    // the verge around both re-entrant corners without overlapping stones.
-   const side=x=>[[x,front(x)],[x,15.733],[x,19.278],[x,road(x)-walk],[x,road(x)-.244,.036]]
-   verge([...side(left).reverse(),...rim,...side(right)],1.29)
+   // Open the two returns to the public walk. Both shoulders dip to
+   // the walk level, with the same kerb section on either side.
+   const gate=x=>x<0?[18.88,21.32]:[18.4,20.85]
+   const side=x=>[[x,front(x)],[x,15.733],[x,gate(x)[0]-.68],[x,gate(x)[0],.058]]
+   verge([...side(left).reverse(),...rim,...side(right)],1.29,.184,true)
+   for(const x of [left,right]){
+    const [a,b]=gate(x)
+    const edge=[[x,b,.058],[x,b+.53],[x,road(x)-walk],[x,road(x)-.244,.036]]
+    verge(x<0?edge.reverse():edge,1.29,.184,true)
+    site.quad(pt(x,a,h),pt(x,b,h),pt(x,b,.046),pt(x,a,.046),riser,89,1,false)
+   }
    fill([[left,front(left)],[right,front(right)],[right,road(right)-walk],[left,road(left)-walk]],h,0xd0bfa4,0)
-   // Path 88 passes under the link beside the eastern entry. Its first
-   // 2.5 m are shared with 87. Taper to the preceding slab at that end,
-   // and carry the raised edge around the circular end by the trees.
+   // The courtyard path shares its west edge with the footway and
+   // keeps the surveyed round head by the trees at its east end.
    const [,w,path]=jwSurvey.paths[88],half=w/2,way=path.map(p=>jwLocal(...p,...base))
    const join=jwSurvey.paths[87][2]
    way[0]=jwLocal(...join[join.length-1],...base)
@@ -427,16 +436,22 @@ function jwBiologyGround(site){
     }
    }
    const link=[...rightEdge,...leftEdge]
-   fill(link,h,0xd4c8b4,0)
-   verge(link,.435,.133)
-   const [a,b]=norm(0),[x,z]=jwLocal(...path[0],...base)
-   site.quad(pt(...link[0],h),pt(...link[link.length-1],h),
-             pt(x-half*a,z-half*b,.006),pt(x+half*a,z+half*b,.006),0xd4c8b4,91,0)
+   site.fill(link.map(p=>jwWorld(...base,...p)),h,0xc5bdae,91,0)
+   // Hold the shared four vertices of the driveway at its actual 58 mm.
+   // The old approach fell to 6 mm here, leaving a step across the path.
+   const joinery=[[1018.85,388.58],[1018.97,388.84],[1019.04,390.44],[1019.22,390.47]]
+   const fit=([x,z])=>[...jwLocal(x,z,...base),.058]
+   verge([fit(joinery[0]),...link,fit(joinery[3])],.435,.133,true)
+   const centre=[1020.24,389.361,.061]
+   const edge=[...joinery.map(([x,z])=>[Math.fround(x),Math.fround(z),.058]),
+      [...jwWorld(...base,...link[link.length-1]),h],[...jwWorld(...base,...link[0]),h]]
+   for(let j=0;j<edge.length;j++)site.tri(centre,edge[j],edge[(j+1)%edge.length],0xc5bdae,91,0)
    // Two short rows of trees flank the approach below the portico.
    for(let s of [-1,1])for(let j of [2,3]){
     const u=s*(10.91+.971*cos(j*4.26)),v=6.678+4.509*j
     const [x,z]=jwWorld(...base,u,v)
-    const radius=j===2?1.574:2.153
+    if(j===3&&s<0)continue
+    const radius=j===2?1.574:.791
     if(!jwGrass(x,z,radius)||site.cover(x,z,radius)!==0)continue
     const peak=pt(u,v,.192)
     let last
@@ -1113,7 +1128,12 @@ function jwChemistryApron(site){
    const dist=abs(p[0]),merge=dist>10.2&&p[1]>11
    const y=merge?.013:.041,H=merge?.141:.158
    const section=[[-.22,y-.002],[0,y],[0,H-.017],[.017,H],[.192,H],[.192,.106]]
-   if(bank)section.push([.519,.137],[.946,.105],[1.348,-.004])
+   const seam=i===row.length-1
+   if(seam)section.splice(0,6,[-.275,.009],[0,.011],[0,.122],[.016,.138],[.18,.138],[.18,.112])
+   if(bank){
+    if(seam)section.push([1.06,.088],[1.39,.043],[1.72,-.002])
+    else section.push([.519,.137],[.946,.105],[1.348,-.004])
+   }
    const q=section.map(([r,h])=>pt(p[0]+x*r,p[1]+z*r,h,len/1.016,r))
    inside.push(q[5].slice(0,2))
    if(prev)for(let k=0;k<section.length-1;k++){
@@ -1158,14 +1178,15 @@ function jwChemistryApron(site){
    const a=t+((side>0?PI:0)-t)*i/8
    row.push([cx-sign*rad*sin(a),cy+rad*cos(a)])
   }
-  for(const x of [11.36,12.431,13.074])row.push([sign*x,street(sign*x)-side*.008])
+  for(const x of [11.07,11.36])row.push([sign*x,street(sign*x)])
   const inside=stones(row,sign*side,side>0)
   if(side<0){
    const a=sign*22.843
+   if(sign<0)inside.push(xy(-17.203,north(-17.203)-.179))
    site.fill(inside,.112,verge,91,6)
    // A shallow, offset crest makes the two strips planted beds.
-   const peak=pt(15.77*sign,10.735,.209)
-   for(const [x,z,u,v] of [[11.64,9.744,22.8,9.744],[22.8,9.744,22.8,north(a)-.21],[22.8,north(a)-.21,11.64,north(sign*11.64)-.23],[11.64,north(sign*11.64)-.23,11.64,9.744]])
+   const peak=pt(15.77*sign,10.735,.184)
+   for(const [x,z,u,v] of [[11.64,9.744,22.8,9.744],[22.8,9.744,22.8,north(a)-.595],[22.8,north(a)-.595,11.64,north(sign*11.64)-.595],[11.64,north(sign*11.64)-.595,11.64,9.744]])
     site.tri(peak,pt(sign*x,z,.107),pt(sign*u,v,.107),verge,91,6)
   }
   const throat=row.filter(([x,z])=>abs(x)<11.99&&(side>0?abs(x)>8.5:z>9.52&&abs(x)>7.4))
@@ -1185,7 +1206,8 @@ function jwChemistryApron(site){
    tile(pt(sign*8.89,6.82,.028),pt(sign*9.72,6.82,.071),pt(sign*9.72,9.52,.052),pt(sign*8.89,9.52,.028),0xb9ac98)
    sheet(sign*9.72,6.82,sign*22.843,9.52,.071,0xb9ac98,0,.052)
    sheet(sign*22.843,.087,sign*29.212,9.52,.068,0xc7bca9)
-   sheet(sign*22.843,9.52,sign*29.212,north(sign*26)-.207,.068,0xc7bca9,0,.127)
+   const from=sign*22.843,to=sign*29.212
+   tile(pt(from,9.52,.068),pt(to,9.52,.068),pt(to,north(to)-.171,.108),pt(from,north(from)-.171,.108),0xc7bca9)
    sheet(sign*29.212,3.744,sign*30.346,6.831,.069,0xbcb19f)
    // Deflect the eastern edge around two existing street trees. The
    // western walk narrows at the marked crossing instead of blocking it.
@@ -1286,17 +1308,21 @@ function jwChemistryApron(site){
   }
   // The 12 existing cycles stand on their own pad. Lay a flush connection
   // between its southern lip, the retained end of path 43 and the zebra.
-  const [,V,P]=jwSurvey.paths[43][2].slice(0,3).map(([x,z])=>jwLocal(x,z,X,Z,12.15))
-  const [tu,tv]=unit(V,P)
-  const join=d=>pt(P[0]-tv*d,P[1]+tu*d,.058)
-  const a=join(-1.563),b=join(1.563),pad=-47.257
+  // Follow the centimetre stations shared by path 43 and the
+  // bicycle pad. Lower the outer stones towards the crossing; the
+  // upstream blocks drain at the same grade as the back of the kerb.
+  const station=(x,z,h)=>pt(...jwLocal(x,z,X,Z,12.15),h)
+  const a=station(1229.13,379.52,.058),b=station(1228.20,382.35,.058),pad=-47.257
   const k=pt(pad,6.82,.066),r=pt(pad,9.418,.049)
-  const cut=pt(-50.749,9.139,.058)
+  const cut=pt(-50.669,9.146,.058),foot=station(1227.86,383.91,.058)
   tile(a,pt(pad,4.071,.064),k,b,0xb7ab9e)
   site.tri(pt(a[3],4.071,.064),pt(pad,4.071,.064),a,0xb7ab9e,91)
   tile(b,k,r,cut,0xb7ab9e)
-  tile(b,cut,pt(-50.749,north(-50.749)-.245,.007),pt(b[3],north(b[3])-.293,.027),0xb7ab9e)
-  tile(cut,r,pt(pad,north(pad)+.063,.004),pt(-50.749,north(-50.749)+.063,.004),0xc4b69d)
+  const join=pt(-52.10,north(-52.10)-.171,.104)
+  tile(b,cut,join,foot,0xb7ab9e)
+  const low=pt(cut[3],north(cut[3])+.063,.004)
+  site.tri(cut,low,join,0xb7ab9e,91)
+  tile(cut,r,pt(pad,north(pad)+.063,.004),low,0xc4b69d)
   sheet(pad,4.071,-40.21,6.82,.064,0xb7ab9e,0,.066)
   B(-43.326,4.157,.058,6.158,.145,.071,0xc6c2ac,6)
  })
@@ -1449,7 +1475,7 @@ function jwNorthApron(site){
   [33.848,20.5,.009],[34.437,18.644,.009],[34.617,17.422,.009],
   [34.063,17.422,.006],[30.471,17.422,.026],[29.1715,17.422,.053],[26.872,17.422,.049]],road,1)
  pave([[34.063,-17.199,.004],[34.1665,-17.199,.005],[34.1665,-9.113,.006],[34.829,-9.113,.003],
-  [34.83,-7.736,.009],[34.83,-6.289,.002],[34.861,-1.956,.002],[34.88,-.513,.009],
+  [34.83,-7.736,.009],[34.83,-6.289,.002],[34.861,-1.956,.002],[34.873,-.513,.009],
   [34.899,.93,.002],[35.2525,.952,.008],[35.2525,9.1,.008],[35.005,9.105,.002],
   [35.03,11.029,.009],[35.049,12.472,.009],[34.898,15.509,.009],[34.617,17.422,.009],
   [34.063,17.422,.006],[34.063,-13.245,.006]],road,1)
@@ -2014,6 +2040,7 @@ function jwWestParking(site){
    })
   }
  }
+ jwInsetParking(site,car)
  seed=saved
 }
 

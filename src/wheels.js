@@ -42,7 +42,7 @@ function jwBasket(x,y,w,d,c,deep=.21,wire=true){
 function jwBicycle(col=0,detail=true){
  // Two surveyed bikes along the Cross II road have a white frame,
  // blue inner rims, a sloping blue battery tube and a black wire basket.
- const twoTone=col==='sky-white',frame=twoTone?0x39b4d7:cycleColours[col%6],charcoal=0x282932,al=0x778289
+ const twoTone=col==='sky-white',frame=twoTone?0x39b4d7:col==='graphite'?0x393e47:cycleColours[col%6],charcoal=0x282932,al=0x778289
  const fork=twoTone?0xe5e7dc:frame
  jwWheel(-.523,.334,.061,frame,false,detail)
  jwWheel(.53,.334,.061,0,false,detail)

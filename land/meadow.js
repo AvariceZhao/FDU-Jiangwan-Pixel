@@ -3,7 +3,11 @@
 // vertex of the same triangular surface used by the renderer and walker.
 function jwMeadows(cover){
  const {floor,ceil,min,max,cos,sin,abs,hypot}=Math
- const {n,k,ox,oz,grass}=jwAtlas,stride=5,metres=stride/k,N=ceil(n/stride)
+ const {n,k,ox,oz,grass,wet}=jwAtlas,stride=5,metres=stride/k,N=ceil(n/stride)
+ // An open vertex supports six triangles. Across a bank the buried
+ // vertices sit above the lake, so test all six spokes plus half a metre
+ // before emitting the meadow or sampling its walkable height.
+ const reach=stride+1,row=reach*n,diag=row-reach
  const open=new Uint8Array(N*N),heights=new Float32Array(N*N)
  const x0=ox+.5/k,z0=oz+.5/k
  heights.fill(-.067)
@@ -16,6 +20,7 @@ function jwMeadows(cover){
   for(let t=q-3*n;t<=q+3*n;t+=n){
    if(!(grass[t-3]&grass[t-2]&grass[t-1]&grass[t]&grass[t+1]&grass[t+2]&grass[t+3])){ok=0;break}
   }
+  if(ok&&(wet[q-reach]|wet[q+reach]|wet[q-row]|wet[q+row]|wet[q-diag]|wet[q+diag]))continue
   open[i+j*N]=ok
  }
  function exclude(x,z,w,d,c,s){

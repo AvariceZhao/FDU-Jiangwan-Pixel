@@ -133,10 +133,10 @@ function jwCrossGreen(){
   B(x,467.039-.017*(x-1198),.006,.498,.209,.042,i%3?0xc6b9a5:0xb6a999,12)
   B(x,461.782-.01414*(i-4)*.505,.045,.498,.22,.041,0xc4b6a1,12,0,.01414)
  }
- // Worn crossing strip with interlocking rubber sections on the west arm.
- at(1214.325,461.956,-3.474*rad,()=>{
-  B(0,0,.016,7.511,.31,.014,0x555650)
-  for(let j=-25;j<=25;j++)B(j*.144,0,.026,.098,.291,.016,j%2?0x82817a:0x787771)
+ // Interlocking rubber sections sit between the last dash and the stop bar.
+ at(1214.499,457.23,-3.542*rad,()=>{
+  B(0,0,.002,7.046,.31,.014,0x555650)
+  for(let j=-24;j<=24;j++)B(j*.144,0,.015,.098,.291,.016,j%2?0x82817a:0x787771)
  })
  at(1205.66,471.44,2.618*rad,()=>{
   B(0,0,.002,.466,7.399,.043,0x3f3e3b)
