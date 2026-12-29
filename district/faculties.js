@@ -2003,10 +2003,31 @@ function jiangwanFaculties(){
   frame(22.873,9.337,0,()=>{
    mass(14.168,19.238,8.172,.843,{...p,deck:0x87974e})
    sides(14.168,19.238,(w,i)=>{
-    line(i?5:4,w-1.296,(u,l)=>{
-     lancet(u,.095,1.446,l*.718,5.742,glass,1.141,bone,5)
-     B(u,.343,3.581,l*.717,.143,.169,iron)
+    if(i){
+     line(5,w-1.296,(u,l)=>{
+      lancet(u,.095,1.446,l*.718,5.742,glass,1.141,bone,5)
+      B(u,.343,3.581,l*.717,.143,.169,iron)
+     })
+     return
+    }
+    // Four recessed arched bays overlooking the grass at the bend.
+    B(0,.239,.043,w+.125,.411,1.132,0xbb9e80,12)
+    B(0,.307,1.155,w+.181,.527,.111,0xe0c6aa,6)
+    line(4,w-1.296,u=>{
+     lancet(u,.095,1.377,1.673,5.811,glass,.889,bone,7)
+     for(let s of pair)B(u+.542*s,.313,1.382,.046,.085,4.847,iron,6)
+     for(let y of [2.783,4.687])B(u,.334,y,1.708,.078,.075,iron,6)
+     for(let s of pair)B(u+.534*s,.281,1.392,.461,.038,.868,0x44443e,6)
+     for(let k=0;k<4;k++)B(u,.304,1.473+.222*k,1.644,.042,.037,0x656257,6)
     })
+    for(let j=-2;j<=2;j++){
+     const x=j*(w-1.296)/4
+     B(x,.233,1.197,.679,.479,6.59,p.stone,12)
+     B(x,.255,1.205,.743,.503,3.069,0xbc9f84,12)
+     B(x,.338,4.193,.81,.489,.132,bone,6)
+     B(x,.326,7.448,.794,.501,.257,bone,6)
+     for(let t=-1;t<=1;t++)B(x+t*.092,.51,1.692,.033,.018,1.714,0x876c58,6)
+    }
    },11)
    for(let j of [-1,0,1])for(let s of pair){
     B(4.266*s,4.622*j,8.31,.491,.491,.48,cement,6)
@@ -2019,6 +2040,37 @@ function jiangwanFaculties(){
    canopy(0,.147,5.253,3.746,1.927,iron)
    board(0,2.139,3.386,'实验动物中心',4.673,.805,ink,brass)
    stair(0,.376,4.018,.318,1.876,3)
+  })
+  // The low service wing across the fenced lane. Keep the measured
+  // rear wall and stop the semicircle short of the diagonal pavement.
+  frame(46.596,8.69,0,()=>{
+   const r=4.192,d=33.11,h=5.232,buff=0xead8b3,cap=0xb9b1a0
+   function arc(y,outer,t,height,color,material=6){
+    ring(0,0,y,outer-t/2,t,height,color,material,27,-90*D,90*D)
+   }
+   B(0,-d/2,0,r*2,d,h-.09,buff,12)
+   arc(0,r,.368,h-.088,buff,12)
+   for(const [y,w,t,m,c] of [[.017,.043,.225,.25,0xa38f75],[h-.39,.06,.237,.077,cap],
+    [h-.11,.1,.249,.117,cap],[h+.006,.129,.241,.055,0x757775]]){
+    arc(y,r+w,t,m,c)
+    for(const s of pair)B(s*(r+w-t/2),-d/2,y,t,d,m,c,6)
+    B(0,-d-w+.062,y,2*r+2*w,.124,m,c,6)
+   }
+   B(0,-d/2,h-.118,2*r-.19,d-.108,.103,0xa7a89e,49)
+   disc(0,0,h-.149,r-.253,.124,0xa7a89e,49,18)
+   arc(h-.156,r-.091,.726,.133,0xa7a89e,49)
+   // Narrow recessed windows track the curve, then run down both sides.
+   function slit(j){
+    B(0,r+.02,.498,.864,.094,3.679,0xb59e7f,6)
+    B(0,r+.078,.559,.721,.042,3.545,j%2?0x30454b:0x415357,15,.139)
+    B(0,r+.108,3.49,.732,.046,.061,0x2b3435,6)
+    for(const s of pair)B(s*.369,r+.082,.542,.046,.06,3.582,0x574d41,6)
+   }
+   for(let j=-4;j<=4;j++)frame(0,0,20*j,()=>slit(j))
+   for(const s of pair)for(let j=0;j<9;j++)
+    frame(0,-30.02+3.521*j,-90*s,()=>slit(j))
+   cover(0,-d/2,2*r,d)
+   soft(0,0,2*r,2*r)
   })
  })
  // 融合创新二号楼。六层水平窗跨过四角，中间留一道向内退的落地玻璃。
@@ -3853,7 +3905,18 @@ function jiangwanFaculties(){
    ix.sort((a,b)=>a-b)
    for(let i=0;i+1<ix.length;i+=2){
     let l=ix[i+1]-ix[i],x=ix[i]+l*.5
-    B(x,z,.039,l+.054,.522,.114,0xe2d0b5,12,-.886)
+    // The two hall slabs already reach the lobby. Stop at their exact
+    // returns and split only the two courses straddling a corner.
+    const course=(v,t)=>{
+     const lo=v>=-6.555?max(ix[i],-10.767):ix[i]
+     const hi=t<=-10.767?min(ix[i+1],-6.555):ix[i+1]
+     B((lo+hi)*.5,(v+t)*.5,.039,hi-lo,t-v,.114,0xe2d0b5,12,-.886)
+    }
+    let low=z-.25
+    for(const stop of [-10.767,-6.555]){
+     if(low<stop&&z+.25>stop){course(low,stop);low=stop}
+    }
+    course(low,z+.25)
     B(x,z,11.742,l+.248,.544,.456,0xb6ae9e,49)
     let lo=ix[i],hi=ix[i+1]
     for(let y of [hallL,hallU]){
@@ -3877,24 +3940,72 @@ function jiangwanFaculties(){
     B(0,-r,11.732,l+.239,1.331,.457,cream,6)
     B(0,-r,12.18,l+.211,.527,.671,iron,18)
     if(!gap){
-     B(0,-r,.019,l+.089,.457,.837,bronze,12)
-     B(0,-r,.819,l+.081,.271,9.641,0x4e8093,15,noise(j,r))
-     for(let y of [3.006,6.625,7.853,10.127])B(0,-r,y,l+.133,.417,.199,iron,6)
-     B(0,-r,7.99,l+.063,.372,.953,0x566678,18)
+     // The tall bays have a dark metal reveal, paired lights at the top
+     // and a pale stone spandrel. Keep the opening behind each mullion.
+     const w=l-1.025
+     B(0,-r,.019,l+.054,.488,.772,0x695650,12)
+     B(0,-r,.792,l+.043,.292,9.71,0x3e6073,15,noise(j,r))
+     for(const side of pair){
+      B(side*(l-.57)/2,-r+.176,.792,.593,.422,9.658,bone,12)
+      B(side*(w-.104)/2,-r+.233,.829,.081,.169,9.394,0x2e3d47,6)
+      B(side*w*.242,-r+.221,.873,.051,.132,6.949,0x344452,6)
+     }
+     B(0,-r+.174,.774,w+.198,.491,.123,0xbcad9a,6)
+     for(const h of [.889,2.601,3.517,5.734,6.394,7.794,10.21])
+      B(0,-r+.236,h,w,.172,.105,0x2e3e4b,6)
+     B(0,-r+.212,.894,.084,.166,6.93,0x273844,6)
+     B(0,-r+.2,3.619,w,.097,.613,0x38424b,18)
+     B(0,-r+.141,7.811,w+.088,.441,.798,0xd4c8b8,12)
+     B(0,-r+.217,8.526,w+.235,.493,.112,cream,6)
+     B(0,-r+.159,8.545,.26,.442,1.859,bone,12)
+     B(0,-r+.143,10.273,w+.155,.43,.189,bone,6)
     }else{
      B(0,-r,4.027,l+.183,.26,6.421,sky,15,.894)
-     B(0,-r+.239,4.054,l+.251,1.946,.364,cream,6)
+     B(0,-r+.206,4.066,l+.251,.559,.294,bone,6)
+     for(const h of [4.372,5.379,7.752,8.555,10.226])
+      B(0,-r+.167,h,l+.083,.178,.109,0x2b3942,6)
+     for(const s of pair)B(s*l*.25,-r+.208,4.387,.088,.149,5.987,0x293b4a,6)
+     B(0,-r+.214,7.854,l+.043,.432,.725,bone,12)
     }
-    if(j!==n/2)post(-l/2,-r,.643,.026,10.691,bone,cream,.522)
+    if(j!==n/2){
+     post(-l/2,-r+.096,.701,.026,10.691,bone,cream,.522)
+     B(-l/2,-r+.464,.524,.433,.053,9.731,0xe3d7c3,6)
+     B(-l/2,-r+.3,10.005,.899,.539,.143,cream,6)
+     B(-l/2,-r+.165,.489,.98,.751,.107,0xc4b6a3,6)
+    }else B(-l/2,-r+.2,4.32,.118,.172,6.041,0x2b3942,6)
    })
    frame(0,-r,0,()=>{
-    board(0,.377,4.566,s===1?'综合体育馆':'游泳馆',7.594,1.11,s>0?bronze:0x235f79,cream)
-    for(let t of pair){
-     B(t*2.954,-.159,.115,.218,.511,4.132,iron)
-     panes(t*2.317,.154,.153,1.176,3.773,sky,15,t)
-     B(t*1.723,.189,.121,.108,.154,3.918,iron)
+    // Suspended metal canopy, with open sides and the centre pair of
+    // doors clear. The sign is on the nose so it can be read from below.
+    const cap=0x34424c
+    B(0,1.314,4.011,7.937,2.869,.144,cap,6)
+    B(0,1.315,4.152,7.643,2.665,.072,0x6b8894,31)
+    for(const t of pair){
+     B(t*3.926,1.345,3.862,.156,2.913,.401,cap,6)
+     B(t*3.457,1.257,3.919,.093,2.694,.138,iron,6)
+     B(t*3.571,2.732,3.819,.493,.386,.511,cap)
+     overheadBar(t*3.583,.19,5.851,t*3.583,2.528,4.194,.058,0x48555f)
+     B(t*3.583,.185,5.72,.178,.175,.243,iron,6)
     }
-    B(0,.911,.041,7.331,3.246,.112,pave,12,-.694)
+    for(let i=-4;i<=4;i++){
+     const u=i*.819
+     B(u,1.322,3.958,.083,2.685,.065,0x526571,6)
+     if(i%2===0)B(u,1.324,3.925,.292,.281,.036,0xffe6b4,4)
+    }
+    B(0,2.714,3.688,7.983,.268,.631,cap,6)
+    B(0,2.79,4.294,8.038,.194,.059,steel,6)
+    board(0,2.86,3.704,s===1?'综合体育馆':'游泳馆',4.28,.594,cap,0xf8e9c9)
+    for(const t of pair){
+     B(t*2.954,-.159,.164,.218,.511,3.957,iron)
+     panes(t*2.317,.154,.163,1.176,3.776,sky,15,t)
+     B(t*1.723,.189,.163,.108,.154,3.87,iron)
+     B(t*2.296,.247,.202,1.165,.088,.105,iron)
+     B(t*2.296,.243,1.294,1.143,.059,.093,steel)
+     B(t*2.296,.266,3.037,1.144,.087,.086,ink)
+    }
+    B(0,.166,3.108,3.407,.091,.786,glass,15,.67)
+    for(const y of [3.055,3.856])B(0,.247,y,5.891,.101,.098,ink)
+    for(const u of [-.818,0,.818])B(u,.199,3.119,.064,.132,.763,iron)
    })
   })
   for(let [x,z,a,w] of [[30.662,-4.789,-90,12.019],[-4.789,30.662,0,12.019],[-35.823,-10.76,90,8.541],[-10.76,-35.823,180,8.541]]){
@@ -3915,8 +4026,83 @@ function jiangwanFaculties(){
   atriumStair()
   exerciseGallery()
   gymFoyer()
-  condenser(12.257,-4.247,12.233,5)
-  frame(-4.247,12.257,90,()=>condenser(0,0,12.233,5))
+  // On the track side, equipment stands on rails over the low roof.
+  // Two service rows follow the flat tops of the two adjoining wings.
+  function roofPlant(u,v,a,count){
+   frame(u,v,a,()=>{
+    const w=count*1.69
+    for(const t of pair){
+     B(0,.536*t,12.187,w+.44,.19,.201,iron,6)
+     B(0,-1.118+t*.092,12.516,w+.91,.128,.128,steel,6)
+    }
+    for(let i=0;i<count;i++){
+     const x=(i-(count-1)*.5)*1.69
+     B(x,0,12.385,1.519,1.76,1.135,0xd5d7d3,19)
+     B(x,0,13.52,1.552,1.804,.083,0xedefe7,6)
+     B(x,0,13.603,1.211,1.188,.036,0x45525b,18)
+     B(x,0,13.639,.253,.246,.048,0x8c9595,6)
+     B(x,-.952,12.546,.158,.329,.179,0x949d99,6)
+     for(const t of pair)B(x+.713*t,.895,12.384,.069,.07,1.102,0xb2b5af,6)
+    }
+   })
+  }
+  roofPlant(-12.786,-8.113,0,5)
+  roofPlant(-22.49,-8.113,0,4)
+  roofPlant(-7.992,-20.991,90,6)
+  roofPlant(-5.073,-11.058,90,4)
+  // Service boxes and their feeder ducts turn back toward the raised
+  // centre of the two wings. Keep the strip in front of each unit open.
+  roofPlant(-14.465,-14.336,0,4)
+  roofPlant(-20.588,-12.249,0,3)
+  roofPlant(-11.949,-22.008,90,3)
+  for(const [x,z,a,w,d] of [[-11.226,-10.866,0,2.47,3.224],[-6.638,-4.364,90,2.541,3.002],[-12.395,-5.344,0,4.273,1.896]]){
+   frame(x,z,a,()=>{
+    B(0,0,12.186,w+.26,d+.261,.239,0x767776,6)
+    B(0,0,12.425,w,d,1.379,0xcccac2,12)
+    B(0,0,13.804,w+.079,d+.126,.089,0xe1dfd6,6)
+    for(const s of pair){
+     B(0,s*(d/2+.04),12.739,w-.378,.104,.741,0x535c60,18)
+     B(s*(w*.5-.25),0,13.893,.068,d,.042,0x898d92,6)
+    }
+   })
+  }
+  // Low ductwork with standing seams between the rows of compressors.
+  for(const [x,z,a,n] of [[-15.427,-10.227,0,8],[-9.979,-18.71,90,9],[-15.038,-16.116,0,6]]){
+   frame(x,z,a,()=>{
+    const l=n*1.064
+    B(0,0,12.313,l,.413,.367,0xa9aba7,6)
+    for(let i=0;i<=n;i++){
+     B(-l/2+i*1.064,0,12.297,.048,.455,.407,0x818d92,6)
+     if(!(i%3))B(-l/2+i*1.064,0,12.193,.23,.685,.127,0x646863,6)
+    }
+   })
+  }
+  for(const turn of [false,true]){
+   const x=turn?-8.464:-28.429,z=turn?-28.429:-8.464
+   frame(x,z,turn?-90:0,()=>{
+    // Open lattice supports at the ends of the service lanes.
+    for(const t of pair){
+     for(const q of pair)B(.745*t,.718*q,12.191,.093,.098,5.208,steel,6)
+     for(let i=0;i<3;i++){
+      const h=12.232+i*1.681,k=1-i%2*2
+      B(0,t*.718,h,1.536,.098,.077,steel,6)
+      B(t*.745,0,h,.096,1.486,.077,steel,6)
+      overheadBar(-.745*k,t*.718,h,.745*k,t*.718,h+1.68,.076,steel)
+      overheadBar(t*.745,.718*k,h,t*.745,-.718*k,h+1.68,.076,steel)
+     }
+    }
+    B(0,0,17.304,1.716,1.677,.137,iron,6)
+    B(0,0,17.426,1.56,1.518,.114,0xb7c3c0,6)
+   })
+  }
+  attic(-2.067,-2.118,12.185,7.438,7.737,4.972,0xd2c4b3)
+  for(const s of pair)B(-2.067+s*1.639,-6.029,15.155,1.273,.106,1.026,ink,18)
+  for(const [x,z,w,d] of [[-15.554,-5.696,21.347,.328],[-5.967,-20.326,.294,12.283]]){
+   B(x,z,12.203,w,d,.437,0x8a8b84,6)
+   B(x,z,12.624,w+.071,d+.072,.119,0xb8b8ad,6)
+  }
+  condenser(12.257,-4.247,12.192,5)
+  frame(-4.247,12.257,90,()=>condenser(0,0,12.192,5))
   cover(0,0,23.484,23.464,-45*D)
   for(let j of [0,1]){
    cover(j?-10.52:-20.27,j?-20.27:-10.52,j?9.692:31.616,j?31.616:9.692)
@@ -5588,7 +5774,7 @@ function jiangwanFaculties(){
    B(j*.906,1.162,b-.386,.031,2.236,.066,0x6d655f)
    if(j%2)B(j*.906,1.623,b-.416,.141,.137,.038,0xffedce,4)
   }
-  B(0,.932,0,6.723,1.984,.119,0xb6b2a6,12,-.776)
+  B(0,i?.932:.9635,0,6.723,i?1.984:1.921,.119,0xb6b2a6,12,-.776)
   B(0,2.331,.019,6.777,.937,.058,0xc9c5b9,12)
   B(0,1.197,.119,3.698,.914,.013,0x534f45)
   frame(i===2?5.026:-5.026,2.324,0,()=>{

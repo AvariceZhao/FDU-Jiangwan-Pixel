@@ -2130,39 +2130,53 @@ function jwLawGarden(){
  }))
 }
 
+// The short goals have triangular braces. On the main pitch the net
+// hangs from a cord between a second pair of dark uprights (b818–833).
 function jwGoal(small){
- const w=small?1.926:3.186,h=small?1.727:2.216,d=small?1.21:1.698
- const y=.075,H=y+h,r=small?.089:.123,white=0xfaf8ee,top=small?.544:d-.077
- B(0,0,H-r*.5,2*w+r,r,r,white,6)
- B(0,d,y,2*w,.064,.064,white,6)
+ const w=small?1.926:3.186,d=small?1.21:1.698,top=small?.544:d
+ const y=.024,H=y+(small?1.727:2.216),r=small?.089:.123,white=0xfaf8ee
+ const lip=y+.034,front=H-r*.5,back=small?H-.103:H+.084
+ B(0,0,H-r,2*w+r,r,r,white,6)
+ B(0,d,y,2*w,.068,.068,white,6)
  for(let s of [-1,1]){
-  const u=s*w
-  B(u,0,.014,r,r,H,white,6)
-  B(u,d/2,y,.071,d,.074,white,6)
-  B(u,d-.038,y,.108,.179,.126,0x484947)
-  if(small){
-   overheadBar(u,0,H,u,top,H-.103,.06,white)
-   overheadBar(u,top,H-.103,u,d,y,.057,white)
-  }else{
-   B(u,d,y,.087,.091,2.468,0x303832)
-   overheadBar(u,0,H,u,d,H+.143,.037,0xebebe0)
-  }
-  B(u,d*.5,y,.024,d,H-y-.168,0xe8e7ce,35,-1)
+  const x=s*w
+  B(x,0,y,r,r,H-r-y,white,6)
+  B(x,d/2,y,.069,d,.068,white,6)
+  B(x,d,y,.108,.179,.126,0x484947)
+  if(small)overheadBar(x,top,back,x,d,lip,.057,white)
+  else B(x,d,y,.082,.082,2.412,0x303832)
+  overheadBar(x,0,front,x,top,back,small?.059:.025,white)
  }
- // The rear line drops toward the middle so the square mesh sags with it.
- const bow=k=>H-.085-(small?.076:.216)*sin(PI*k/12)
- for(let k=0;k<12;k++){
-  const a=w*(k/6-1),b=w*((k+1)/6-1),e=bow(k),f=bow(k+1)
-  overheadBar(a,top,e,b,top,f,.026,white)
-  overheadBar(a,0,H,a,top,e,.021,white)
-  if(small){
-   for(let j=0;j<4;j++){
-    const t=(j+.5)/4
-    B((a+b)*.5,d+(top-d)*t,y+(e-y)*j/4,b-a,.018,(e-y)/4,0xe0e1c8,35,-1)
+ // Keep this in the existing terrain mesh. Each panel shares its seams
+ // with the adjacent panel; UV coordinates count knots, including the sag.
+ const nx=small?26:42,ny=small?12:15,nz=small?4:11
+ function net(cols,rows,normal,pos){
+  const f=facets,stride=cols+1
+  const [x,y,z]=normal,n=[aa*x+bb*z,y,aa*z-bb*x]
+  for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){
+   const [u,v,h,a,b]=pos(j/cols,i/rows)
+   const [px,pz]=dot(u,v),e=f.p.length/3
+   f.p.push(px,Y+h,pz);f.c.push(.953,.948,.868,35)
+   f.n.push(...n);f.code.push(part,0);f.uv.push(a,b)
+   if(i&&j){
+    const a=e-stride-1,b=a+1,c=e-1
+    f.i.push(a,b,e,e,c,a,a,e,b,e,a,c)
    }
-  }else B((a+b)*.5,d-.058,y,b-a,.019,(e+f)/2-y,0xe5e5ce,35,-1)
+  }
  }
- for(let j=1;j<6;j++)B(0,top*j/6,H-.155*j/6,2*w,.026,.027,0xe9e9d6,6)
+ const cord=t=>back-(small?.087:.437)*sin(PI*t)
+ const count=small?6:10
+ for(let k=0;k<count;k++)overheadBar(w*(2*k/count-1),top,cord(k/count),w*(2*(k+1)/count-1),top,cord((k+1)/count),.025,white)
+ net(count,3,[0,1,0],(t,s)=>[
+  w*(2*t-1),top*s,front+s*(cord(t)-front)-(small?.035:.146)*sin(PI*t)*sin(PI*s),nx*t,nz*s
+ ])
+ net(count,3,[0,0,1],(t,s)=>[
+  w*(2*t-1),d+s*(top-d)+(small?.081:.105)*sin(PI*t)*sin(PI*s),lip+s*(cord(t)-lip),nx*t,ny*s
+ ])
+ for(let side of [-1,1])net(3,3,[side,0,0],(t,s)=>{
+  const z=t*(d+s*(top-d))
+  return [w*side,z,lip+s*(front+t*(back-front)-lip),nz*z/top,ny*s]
+ })
 }
 // Paint dimensions, outer fence, opening centre and clear span in survey metres.
 const jwBallFields=[null,

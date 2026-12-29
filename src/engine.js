@@ -643,6 +643,11 @@ void main(){
     if(top>.93)jwRainFinish(c,false);
     else c*=1.-.213*wet;
    }
+ }else if(k==35.){
+   // Football netting. Fade distant strands independently on either axis.
+   vec2 width=fwidth(st);
+   vec2 strand=clamp(.48*width,.025,.145)*(1.-smoothstep(vec2(.185),vec2(.36),width));
+   if(all(greaterThanEqual(abs(fract(st+.5)-.5),strand)))discard;
  }else if(k==88.){
    // Exposed soil stays dark. Break up the crust at two scales, fading
    // the finer crumbs before they become sub-pixel in the wide view.

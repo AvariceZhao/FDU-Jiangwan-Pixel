@@ -435,26 +435,77 @@ function jwLibraryWalk(site){
  // the row of six cylindrical posts.
  const verge=s=>s<13.63 ? 15.633+(s-9.1)*.149 : 16.308+(s-13.63)*.083
  const left=s=>s<9.1?-9.18-(s-5.43)*.789:-12.08-(s-9.1)*.399
+ // The library forecourt ends on a radial joint. Solve the intersection
+ // in the frame of the curving drive, so each course meets it only once.
+ const theta=(71.824-34.36)*jwDegree,ct=Math.cos(theta),st=Math.sin(theta)
+ function radial(s){
+  const [x,z]=point(s,0),[a,b]=point(s,1)
+  return ((918-x)*ct+(642-z)*st)/((a-x)*ct+(b-z)*st)
+ }
+ function endAt(radius){
+  let s=radius-24
+  for(let i=0;i<5;i++){
+   const [x,z]=point(s,radial(s))
+   s+=radius-((x-918)*st-(z-642)*ct)
+  }
+  return s
+ }
+ // Keep a continuous cut-stone course down the diagonal. Adjacent pavers
+ // share the very same vertices, including the change of grade at the posts.
+ const start=endAt(29.958),lastStone=endAt(46.75),fillet=.182
+ const finish=s=>beam(s,radial(s),s>lastStone?.061:.022)
  let last
  for(let i=0;i<=20;i++){
-  const r=-12.08+27.713*i/20
+  const t=i/20,r=-12.08+(radial(start)-fillet+12.08)*t
   let s=4
   for(let k=0;k<5;k++){
    const [x,z]=point(s,r)
    s+=29.958-Math.hypot(x-918,z-642)
   }
-  const a=beam(s,r,.003),b=beam(9.1,r,.017)
+  const a=beam(s,r,.003+.017*Math.max(0,12*t-11)),b=beam(9.1,-12.08+(radial(9.1)-fillet+12.08)*t,.017)
   if(last)site.quad(last[0],last[1],b,a,0xc8bcaa,91,4)
   last=[a,b]
  }
- band(9.1,13.63,s=>[left(s),.017,verge(s),.017],0xc8bcaa,91,4)
- band(12.91,13.16,s=>[left(s)+.18,.022,verge(s)-.18,.022],0xad9d89,91,2,false)
+ site.quad(last[0],finish(start),finish(9.1),last[1],0xb4a392,91,2)
+ const row=s=>beam(s,radial(s)-fillet,.017)
+ last=null
+ for(const s of [9.1,12.18,12.91,13.16,13.63]){
+  const a=beam(s,left(s),.017),b=beam(s,left(s)+.18,.017),c=row(s),d=finish(s)
+  if(last){
+   const strip=s===13.16
+   site.quad(last[0],a,b,last[1],0xc8bcaa,91,4)
+   site.quad(last[1],b,c,last[2],strip?0xad9d89:0xc8bcaa,91,strip?2:4)
+   site.quad(last[2],c,d,last[3],0xb4a392,91,2)
+  }
+  last=[a,b,c,d]
+ }
  band(13.63,15.32,s=>[-edge,s<15 ? .017:H,edge,s<15 ? .017:H],0xc3b9a8,91,2)
- // The two aprons beyond the bollards flank the main carriageway.
  band(13.63,18.12,s=>[-edge,.013,left(s),.029],0xc1b39d,91,4)
- band(13.63,23.5,s=>[edge,s<14 ? .017:.121,verge(s),s<14 ? .017:.121],peach)
+ // Flare the apron around the outer chord of the last row of radial
+ // paving. The crossfall ends at the stone joint, clear of the pink tiles.
+ last=null
+ for(const s of [13.63,15.32,18.12,20.5,lastStone,23.5]){
+  const h=s===13.63?.017:.121,y=s===23.5?.061:.017
+  const a=beam(s,edge,h),b=beam(s,radial(s)-1.92,h),c=beam(s,radial(s)-fillet,y),d=finish(s)
+  if(last){
+   site.quad(last[0],a,b,last[1],peach,91)
+   site.quad(last[1],b,c,last[2],peach,91)
+   site.quad(last[2],c,d,last[3],0xb4a392,91,2)
+  }
+  last=[a,b,c,d]
+ }
+ const fa=beam(23.5,16.124,.061),fb=beam(23.5,verge(23.5),.061)
+ const phi=theta+(34.36-28.18)/3*jwDegree
+ const fe=[918+46.75*Math.sin(phi),642-46.75*Math.cos(phi),.022,lastStone,verge(lastStone)]
+ site.quad(finish(lastStone),last[3],fa,fe,peach,91)
+ site.tri(fe,fa,fb,peach,91)
+ site.quad(fe,fb,[fb[0],fb[1],0],[fe[0],fe[1],0],0x988676,91,2,false)
+ const shoulder=beam(25.24,16.124,.121),innerApron=beam(25.24,edge,.011)
+ site.tri(last[0],innerApron,last[1],peach,91)
+ site.quad(last[1],innerApron,shoulder,last[2],peach,91)
+ site.tri(last[2],shoulder,last[3],peach,91)
+ site.tri(last[3],shoulder,fa,peach,91)
  for(const i of [0,1,2])stripe(6.12,12.86,-6.5+i*6.17,.107,0xe1d6bf,.022)
- band(13.63,23.5,s=>[verge(s),s<14 ? .017:.121,verge(s)+.483,.006],0xb39785,91,2)
  // South bridge approach. The two pedestrian shoulders meet their own
  // existing stone ramps; neither curb protrudes onto the deck.
  const merge=s=>Math.min(1,Math.max(0,(s-84.6)/8.47))
@@ -514,10 +565,9 @@ function jwLibraryWalk(site){
    s<35.61 ? 19.073+(s-27.31)*.174:s<46.4 ? 20.517+(s-35.61)*.05:
    s<55.4 ? 21.057-(s-46.4)*.069:s<62.6 ? 20.436-(s-55.4)*.557:
    s<73 ? 16.426-(s-62.6)*.105:15.334+(s-73)*.133
- band(23.5,25.24,s=>[edge,s<25 ? .121:.011,16.124,.121],peach)
  band(25.24,33.82,()=>[edge,.011,16.124,.121],0x959292,91,1)
  band(33.82,35.61,s=>[edge,s<35 ? .011:.121,16.124,.121],peach)
- band(23.5,35.61,s=>[16.124,.121,court(s),.121],peach)
+ band(23.5,35.61,s=>[16.124,s<24?.061:.121,court(s),s<24?.061:.121],peach)
  band(35.61,81,s=>[edge,.121,court(s),.121],peach)
  // Turn the stone joint diagonally around the octagonal tower. The last
  // courses fall to the old lakeside paving beyond the shoulder.

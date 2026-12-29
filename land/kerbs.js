@@ -378,16 +378,26 @@ function jwKerbs(){
   // own normal before measuring the shear, so both sides agree at the seam.
   const datum={x:p.x,z:p.z,tx,tz,nx,nz,a:a/(p.rx*nx+p.rz*nz),b:b/(q.rx*nx+q.rz*nz),
    l,h0:p.h,h1:q.h,w0:p.limit,w1:q.limit}
+  const canal=p.canal&&q.canal
+  // Keep the dry shelf at 1.06 m and shorten the final slope.
+  if(canal)datum.canal=true
   index(edgeIndex,p.x,p.z,q.x,q.z,1.83,datum)
   for(let i=0;i<7;i++){
    const [u,y]=cuts[i],[v,h]=cuts[i+1],rim=i>=5&&grass&&max(p.limit,q.limit)>.19
-   const w=(v-u)*(i<5?1:(p.limit+q.limit-.36)/3.08),dy=(h-y)*.5*(p.h+q.h),len=hypot(w,dy)||1
+   const w=canal&&i>=5?(i===5?.88:.5*(p.limit+q.limit)-1.06):(v-u)*(i<5?1:(p.limit+q.limit-.36)/3.08),dy=(h-y)*.5*(p.h+q.h),len=hypot(w,dy)||1
    const m0=-nx*dy/len,m1=w/len,m2=-nz*dy/len
    const [r,g,b]=palette[i],base=f.p.length/3
    function end(k,s,t){
-    const span=s<=.18?s:.18+(s-.18)*(k.limit-.18)/1.54
+    const span=canal?(s>1.06?k.limit:s):s<=.18?s:.18+(s-.18)*(k.limit-.18)/1.54
     f.p.push(k.x+k.rx*span,k.h*t,k.z+k.rz*span)
     f.n.push(m0,m1,m2)
+    if(canal&&rim){
+     // A colour lookup beyond this verge falls in water at the bend.
+     f.c.push(.52,.69,.34,91)
+     f.code.push(0,6)
+     f.uv.push(k.x+k.rx*span,k.z+k.rz*span)
+     return
+    }
     f.c.push(r,g,b,rim?90:89)
     f.code.push(0,i)
     // Sample the existing turf behind the light plan outline. Use the same
@@ -451,9 +461,10 @@ function jwKerbs(){
  function trim(row,id,side,w){
   if(id===6)return chemistry(row,side)
   const arch=id===10||id===11,physics=(id===73||id===2)&&side===1
-  if(!arch&&!physics&&!(id===1&&side===-1))return [row]
-  const [start,end]=physics?(id===73?[19.42,32.448]:[-32.448,-19.42]):id===10?[-48,30.84]:arch?[-12,12]:[-13.3,13.3]
-  const station=p=>physics?(id===73?-1:1)*jwLocal(p.x,p.z,1038.295,485.641,id===73?-35.821:-15.779)[1]:arch?jwLocal(p.x-p.rx*w/2,p.z-p.rz*w/2,793.194,662.402,21.099)[id===10?1:0]:jwLocal(p.x,p.z,1142.45,358.41,-7)[0]
+  const front=id===72&&side===-1
+  if(!arch&&!physics&&!front&&!(id===1&&side===-1))return [row]
+  const [start,end]=front?[-17.972,19.16]:physics?(id===73?[19.42,32.448]:[-32.448,-19.42]):id===10?[-48,30.84]:arch?[-12,12]:[-13.3,13.3]
+  const station=p=>front?jwLocal(p.x,p.z,1038.295,485.641,-25.8)[0]:physics?(id===73?-1:1)*jwLocal(p.x,p.z,1038.295,485.641,id===73?-35.821:-15.779)[1]:arch?jwLocal(p.x-p.rx*w/2,p.z-p.rz*w/2,793.194,662.402,21.099)[id===10?1:0]:jwLocal(p.x,p.z,1142.45,358.41,-7)[0]
   const groups=[]
   for(let s of [-1,1]){
    const limit=s<0?start:end
@@ -505,10 +516,12 @@ function jwKerbs(){
      if(m>76.7)p.h=0
     }
    }else if(id===107){
-    // Do not run a gutter through the two abutments or along the water.
+    // The short stone behind the laboratory protects the grass lip.
+    // Drop the gutter before each of the two arch landings.
     width=.183
     if(side<0)inset=.119*max(0,min(1,(15-m)/3))
-    if(side<0?m>34:m>29&&m<53||m>100)p.h=0
+    if(side<0?m>34&&(m<42.49||m>108.89):m>29&&m<53||m>100)p.h=0
+    if(side<0&&m>40&&m<111)inset=-.009
    }else if(id===108){
     if(side<0){
      if(m<6.7)width=.183
@@ -561,8 +574,8 @@ function jwKerbs(){
  // A T-junction's rounded exclusion can reach the far verge across
  // the carriageway. Keep the opposite lawns intact but leave walks open.
  const farVerge={
-  2:[-1,235.2,237.9],13:[-1,139.8,141.6],14:[1,67,69.83],
-  81:[-1,11.1,13.8],126:[-1,136.88,140.92],167:[-1,29.62,31.46],
+  2:[-1,235.2,237.9],7:[-1,25.1,30.4],13:[-1,139.8,141.6],14:[1,67,69.83],
+  64:[1,88.17,94.63],81:[-1,11.1,13.8],126:[-1,136.88,140.92],167:[-1,29.62,31.46],
   180:[1,30.5,32.75,57.8,59.45],182:[-1,51.7,54.55],
   183:[-1,25.58,27.85],184:[-1,6.9,11.46]
  }
@@ -628,6 +641,30 @@ function jwKerbs(){
    if(id===182&&side>0)for(const p of section)if(p.m>70)p.grass=true
    if(id===184&&side<0)for(const p of section)if(p.m<18.8)p.grass=true
    shoulder(section,id)
+   // The cut follows the narrow walk on this side, not the width
+   // of the opposite carriageway. Let the gutter dip to the first tile.
+   if(side<0&&(id===13||id===163)){
+    const west=id===13,start=west?169.16:89.75,end=west?170.59:91.2
+    for(const p of section){
+     const d=max(start-p.m,p.m-end)
+     if(d>4.5)continue
+     p.h=d>.01?1:0
+     if(d>2.46)continue
+     p.limit=min(p.limit,.183+.825*max(0,d))
+     p.bend=true
+     if(abs(d)<.01){
+      const first=p.m<end-.4
+      p.x=west?(first?727.218:727.912):(first?954.889:955.437)
+      p.z=west?(first?609.46:608.036):(first?917.365:918.924)
+     }else if(west&&d>0&&d<.6)p.x-=p.m<start?.139:.093
+    }
+   }
+   // The Physics forecourt has a low stone band along its red bricks.
+   // Join its end sections exactly, including the normal of the gutter.
+   if(id===72&&side===-1){
+    const end=section[0].m?section[0]:section[section.length-1]
+    end.rx=-.435231;end.rz=-.900319;end.h=.068/.138
+   }
    const keep=farVerge[id]
    if(keep&&side===keep[0])for(let i=1;i<keep.length;i+=2)
     for(const p of section)if(p.m>keep[i]&&p.m<keep[i+1])p.h=1
@@ -684,6 +721,15 @@ function jwKerbs(){
     if(d>2.3)continue
     p.limit=min(p.limit,.318+.632*max(0,d))
     p.grass=p.bend=true
+   }
+   // The planted verge skirts a very narrow strip along the
+   // canal. Its dry shelf stays at full width right up to the water.
+   if(id===73&&side<0)for(const p of section){
+    p.canal=p.grass=true
+    // The canal narrows from each end towards mid-bend.
+    const reach=1.174+max(0,40-p.m,p.m-79)*.045
+    if(abs(reach-1.72)<.03||abs(p.m-40)<.5||abs(p.m-79)<.5)p.bend=true
+    p.limit=min(p.limit,reach)
    }
    if(id===6)roundChemistry(section,side)
    if(id===3&&side===-1)for(const p of section)if(p.z>379.2&&p.z<383.75)p.h=0
@@ -762,7 +808,7 @@ function jwKerbLevel(x,z){
   if(t< -1e-8||t>1.00000001)continue
   const limit=e.w0+(e.w1-e.w0)*t
   if(d>limit)continue
-  const s=d<=.18?d:.18+(d-.18)*1.54/(limit-.18)
+  const s=e.canal?(d<=1.06?d:1.06+(d-1.06)*.66/(limit-1.06)):d<=.18?d:.18+(d-.18)*1.54/(limit-.18)
   const h=s<0?.011+.002*s/.275:s<.016?.122+s:s<.18?.138:
     s<1.06?.112-(s-.18)*.024/.88:.088-(s-1.06)*.09/.66
   y=Math.max(y,h*(e.h0+t*(e.h1-e.h0)))

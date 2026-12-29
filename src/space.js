@@ -262,13 +262,14 @@ const jwRoomsLit=[
  [715.015,897.617,-1.524,-20.38,-7.65,-40.2,-14.58,3.865,7.83],
  [715.015,897.617,-1.524,-6.24,42.86,-42.91,-10.97,-.034,16.934],
  [715.015,897.617,-1.524,-42.915,-10.98,-6.28,42.81,-.034,16.934],
- [715.015,897.617,-1.524,-10.93,11.01,-10.81,11.03,-.034,16.9],
+ // The gym foyer follows two quarter-circle bays, below the plant deck.
+ [715.015,897.617,-1.524,-35.17,30.04,-35.17,30.04,-.034,11.61,true],
  [706.914,742.609,196.149,-5.244,5.244,-4.97,.02,.594,6.14],
  [1227.489,487.176,90,-5.609,5.609,-2.949,2.98,.141,3.15]
-].map(([x,z,a,l,r,b,f,lo,hi])=>{
+].map(([x,z,a,l,r,b,f,lo,hi,curved=false])=>{
  const c=cos(rad*a),s=sin(rad*a),u=(l+r)*.5,v=(b+f)*.5
  const w=(r-l)*.5,d=(f-b)*.5
- return {x:x+u*c-v*s,z:z+u*s+v*c,w,d,lo,hi,c,s:-s,bound:w+d+.04}
+ return {x:x+u*c-v*s,z:z+u*s+v*c,w,d,lo,hi,c,s:-s,bound:w+d+.04,curved,du:u,dv:v}
 })
 // Most instances lie well outside any atrium. Index the same conservative
 // bounds once, retaining the exact rotated test on candidate rooms.
@@ -287,7 +288,15 @@ function jwInterior(x,z,y){
  for(let i=0;i<nearby.length;i++){
   const b=nearby[i]
   if(abs(x-b.x)>b.bound||abs(z-b.z)>b.bound||y<b.lo||y>b.hi)continue
-  if(inTile(b,x,z,.02))return true
+  if(!inTile(b,x,z,.02))continue
+  if(b.curved){
+   // Light stops at the inner side of the lintel, not at the far
+   // corner of a rectangular room. Keep both arena roofs outside.
+   const u=(x-b.x)*b.c-(z-b.z)*b.s+b.du,v=(x-b.x)*b.s+(z-b.z)*b.c+b.dv
+   if(u< -10.43&&v>=-7.14||v< -10.43&&u>=-7.14)continue
+   if((30.662-u)**2+(30.662-v)**2<29.98**2||(35.823+u)**2+(35.823+v)**2<21.34**2)continue
+  }
+  return true
  }
  return false
 }
