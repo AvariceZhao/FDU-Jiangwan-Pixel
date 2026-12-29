@@ -56,8 +56,8 @@ function jwDeck(x,z,pad=0){
 function jwPier(x,z,pad=0){
  if(Math.abs(x-765)+Math.abs(z-976)>23)return null
  const [u,v]=jwLocal(x,z,765.0192,975.6927,39.198)
- if(v< -13.18||v>2.48-pad||Math.abs(u)>(v< -2.274?.985:5.57)-pad)return null
- if(v< -2.273)return .127-.053*(-2.273-v)/10.865
+ if(v< -10.173||v>2.48-pad||Math.abs(u)>(v< -2.274?.985:5.57)-pad)return null
+ if(v< -2.273)return .004+.123*(v+10.173)/7.9
  for(let k=0;k<3;k++)if(Math.abs(u)<=3.548+.468*k&&v<=-.226+.0283*u*u+.438*k)return .127-.14*k
  return -.293
 }
@@ -257,8 +257,9 @@ function jwRoadPaint(rows,old=false){
  const pass=(type,layers)=>{
   for(let [pad,c] of layers)for(let [t,w,p] of rows)if(t===type)track(p,w+pad,c)
  }
- pass(0,[[1.04,'#a49570'],[.61,'#fff4cf'],[0,'#e5cfa4']])
- pass(1,[[2.12,'#958870'],[1.62,'#f4e4be'],[.43,'#776f62'],[0,old?'#9b9990':'#98968d']])
+ // Keep the low-resolution underpaint strictly inside the measured slab.
+ pass(0,[[-.85,'#b8b1a4']])
+ pass(1,[[.18,'#898787'],[0,old?'#9b9990':'#95938c']])
  pass(2,[[5.45,'#8a876f'],[4.92,'#ead8b0'],[1.48,'#cbb893'],[.69,'#777368'],[0,'#838682']])
  for(let [t,w,p,dash] of rows){
   if(t===2||old&&dash&&w>=5.5){
@@ -273,7 +274,7 @@ function jwRoadPaint(rows,old=false){
     track(shift,.32,'#e5e0cc',null,true)
    }
   }
-  if(t===0&&w>2.82){
+  if(old&&t===0&&w>2.82){
    jwPathSample(p,2.31,(x,z,c,s)=>rect(x,z,.076,w*.89,'#bfa98090',-atan2(s,c)))
   }
  }
@@ -302,9 +303,7 @@ function jwStreetDetails(){
   const lip=j===6?outer:outer-8.1
   pen.save();pen.translate(x,z);pen.rotate(-a*jwDegree)
   for(let s of [-1,1]){
-   const u=s<0?-w/2-1.33:w/2
-   pen.fillStyle='#dec6a3';pen.fillRect(u,inner,1.33,lip-inner)
-   pen.fillStyle='#f7ddae';pen.fillRect(s*w/2-.096,inner,.192,lip-inner)
+   pen.fillStyle='#eee6d4';pen.fillRect(s*(w/2-.051)-.044,inner,.088,lip-inner)
   }
   pen.fillStyle='#99978f';pen.fillRect(-w/2,inner,w,lip-inner+.74)
   if(j!==6){
@@ -367,17 +366,17 @@ function jwStreetDetails(){
   [1110.34,481.91,-10.45,7.63],[1213.27,480.67,-87.23,7.67],
   [1231.94,388.47,15.83,5.83],[1217.96,394.56,-86.75,7.32],
   [693.71,731.42,-82.36,6.24],
-  [788.83,696.45,1.46,6.11],[679.47,837.91,-1.27,6.61],
+  [788.83,696.45,1.46,6.11],[685.372,846.092,-75.997,7.337],
   [715.83,694.1,.42,6.19],[652.419,892.77,-27.6,6.1],
   [866.84,711.96,-77,6.21],
   [1214.32,461.61,-87.15,7.34],
   [1102.48,493.966,76.15,6.18],
   [1227.46,472.06,3.37,7.19],
   [694.11,693.94,-.62,6.23],
-  [771.79,694.36,2.27,6.73],
+  [771.742,695.965,1.721,7.657],
   [1220.23,374.93,-86.53,7.42],
   [1097.02,474.23,74.15,6.11],
-  [782.41,835.38,-1.1,6.07],[852.88,825.92,-82.62,6.3]
+  [782.41,835.38,-1.1,6.07],[848.199,825.663,-88.77,7.493]
  ])zebra(x,z,a,w)
  for(const j of [0,1,3,5]){
   const [x,z,a,w,d]=jwSurvey.bridges[j]
@@ -546,7 +545,10 @@ function jwSurfacing(){
  // A light stipple of chipped corners and changes in tile colour. Clipping
  // in each yard keeps it off lawns, paths and adjoining darker surfaces.
  for(const [i,[k,p]] of pads.entries()){
-  if(k===3||k===8||k===10)continue
+  // The six old ochre junction disks leave wedges outside the asphalt.
+  // Both the new road lips and the passing footways have their own surface.
+  if(i>=128&&i<=133||i>=87&&i<=98)continue
+  if(k===3||k===8||k===10||i===236||i===238)continue
   const area=Math.abs(jwArea(p))
   if(area>13&&k!==2)track(jwClosed(p),.58,'#ab9779')
   fill(p,colors[k])
@@ -564,8 +566,13 @@ function jwSurfacing(){
   pen.restore()
  }
  track(paths[229][2],paths[229][1],'#89898b')
- jwRoadPaint(paths.filter((p,i)=>i!==74&&i!==75&&i!==229))
- for(const [k,p] of pads)if(k===3||k===10){
+ // The two approaches to the village median and the sports complex
+ // are cut from surveyed stone. Old round caps crossed the grass and
+ // showed through the gaps at the relocated gates.
+ jwRoadPaint(paths.filter((p,i)=>i!==74&&i!==75&&i!==229&&i!==200&&i!==201&&
+   !(p[0]===0&&i>=212&&i<=223)))
+ // The three raised beds here have moved clear of the bend and crossing.
+ for(const [i,[k,p]] of pads.entries())if((k===3||k===10)&&(i<154||i>156)){
   track(jwClosed(p),k===10?.66:.44,k===10?'#ddc29c':'#809953')
   fill(p,colors[k])
  }
@@ -1090,14 +1097,17 @@ function jwLakeWays(){
  jwPlace('moonLake',()=>at(765.0192,975.6927,-39.198*jwDegree,()=>{
   const oak=[0xb17c3b,0xb37d3e,0xaf7839,0xb4803d,0xae7738,0xb47d3b,0xb27b39]
   const front=x=>-.226+.0283*x*x,low=-.293,rise=.14,reach=5.594,lip=2.477,back=-2.273
-  for(let i=0;i<48;i++){
-   const z=-13.138+(i+.5)*10.865/48,y=.074+(i+.5)*.053/48
-   B(0,z,y-.204,1.95,.224,.204,oak[i%7],6,-40)
+  // End the timber at the south lip of the curved road, then rise
+  // gradually to the deck. Keep jwPier in phase with the board tops.
+  const pitchY=7.9/35
+  for(let i=0;i<35;i++){
+   const z=-10.173+(i+.5)*pitchY,y=.004+(i+.5)*.123/35
+   B(0,z,y-.204,1.95,pitchY-.002,.204,oak[i%7],6,-40)
   }
   for(let s of [-1,1]){
-   B(s*.975,-6.496,-.085,.094,8.447,.203,0x87502f)
-   B(s*.975,-6.496,.097,.091,8.447,.055,0xad7944)
-   B(s*.975,-6.496,.15,.056,8.447,.017,0x7fbad5)
+   B(s*.975,-5.881,-.085,.094,7.216,.203,0x87502f)
+   B(s*.975,-5.881,.097,.091,7.216,.055,0xad7944)
+   B(s*.975,-5.881,.15,.056,7.216,.017,0x7fbad5)
    for(let j=0;j<3;j++)B(s*.69,back-1.645*j,-1.412,.183,.179,1.486,0x675444)
   }
   for(let z of [back+.182,.074,lip-.164]){
@@ -1955,7 +1965,10 @@ function jwLawSection(u){
  if(u>41.512)rear=v-w-.036
  return [v,y,w,front,rear]
 }
+// The last two east slabs are mitred to the library road in jwLibraryWalk.
+const jwLawJoin=46.346-2*(46.346-5.931)/74
 function jwLawFloor(u,z){
+ if(u>jwLawJoin)return null
  u=Math.abs(u)
  if(u<5.931||u>46.346||z> -22||z< -47)return null
  const [v,y,w,front,rear]=jwLawSection(u)
@@ -1987,6 +2000,7 @@ function jwLawGarden(){
   for(let s of wings){
    for(let j=0;j<total;j++){
     const u=5.931+(j+.5)*step,x=s*u
+    if(x>jwLawJoin)break
     const [v,y,w,front,rear]=jwLawSection(u),high=u>10.54&&u<31.73
     B(x,v,-.023,step+.004,2*w,y+.023,j%4===0?0xc4a68c:0xd1b499,6)
     for(let q of wings){
@@ -2062,7 +2076,8 @@ function jwLawGarden(){
     B(x,z,0,.653,.49,h,0x4f702f,2,0,-s*t)
     B(x,z,h-.157,.651,.517,.213+.101*cos(i*5.315),0x6f953b,2,0,-s*t)
    }
-   for(let j=0;j<14;j++)crown((35.781+j*.416)*s,-28.61,.013,.408,.673+.126*sin(2.93*j),0x62863b)
+   const gap=s<0?3:0
+   for(let j=gap;j<14-gap;j++)crown((35.781+j*.416)*s,-28.61,.013,s<0?.355:.408,.673+.126*sin(2.93*j),0x62863b)
   }
  }))
 }
@@ -2154,7 +2169,7 @@ function jwStadiumMast(x,z,r,road){
   ring(0,0,.308,r-.077,.212,.068,0xc7bfb1,6,32)
   disc(0,0,.305,r-.171,.057,0x514b42,6,21)
   for(let j=0;j<28;j++)at(0,0,j*PI/14,()=>{
-   const u=r-.471
+   const u=r-(road?.471:.623)
    B(u,0,.354,.751,.796,.397+.051*cos(j*15),j%3===0?0x729448:0x5b813e,2)
    B(u*.65,0,.349,.774,.782,.362,0x507332,2)
    if(road)B(r+.493,0,.013,.093,(r+.508)*.177,.021,0xf1e4d5)
@@ -2176,6 +2191,12 @@ function jwStadiumMast(x,z,r,road){
   lamps.push([x,h*.87,z,11.84])
  })
 }
+// Use the same fence line for the planted margin and the fence itself.
+const jwTrackBoundary=[
+    [[7.377,-67.181],[18.831,-63.685],[30.522,-55.128],[35.978,-42.245],[36.337,2.748]],
+    [[36.337,6.451],[36.35,33.148],[33.171,48.069],[22.171,60.166],[11.844,65.017],[1.741,66.568]],
+    [[-12.221,64.7],[-24.077,59.153],[-32.794,51.061],[-37.246,50.942],[-37.246,-50.974],[-26.315,-51.674],[-16.08,-61.6],[1.308,-66.805],[4.039,-67.174]]
+ ]
 function jwFields(){
  const inside=(idx,id,build)=>{
   let [x,z,a]=jwSurvey.sports[idx]
@@ -2194,7 +2215,7 @@ function jwFields(){
    if(w){pen.lineWidth=w;pen.strokeStyle=c;pen.stroke()}
    else {pen.fillStyle=c;pen.fill()}
   }
-  rect(0,0,74.785,134.724,'#6c9f65',0,18)
+  fill(jwTrackBoundary.flat(),'#6c9f65')
   course(35.058,'#c3bd93');course(34.728,'#9d5140')
   course(33.762,'#ce5747')
   rect(-30.641,0,10.62,98.364,'#ce5747')
@@ -2340,11 +2361,7 @@ function jwSportTrim(){
  }
  jwSurvey.sports.forEach(([x,z,a],j)=>jwPlace(['track','basket','volley','tennis'][j],()=>at(x,z,-a*jwDegree,()=>{
   if(j===0){
-   for(let p of [
-    [[7.377,-67.181],[18.831,-63.685],[30.522,-55.128],[35.978,-42.245],[36.337,2.748]],
-    [[36.337,6.451],[36.35,33.148],[33.171,48.069],[22.171,60.166],[11.844,65.017],[1.741,66.568]],
-    [[-12.221,64.7],[-24.077,59.153],[-32.794,51.061],[-37.246,50.942],[-37.246,-50.974],[-26.315,-51.674],[-16.08,-61.6],[1.308,-66.805],[4.039,-67.174]]
-   ])for(let i=1;i<p.length;i++)span(p[i-1],p[i],3.271)
+   for(let p of jwTrackBoundary)for(let i=1;i<p.length;i++)span(p[i-1],p[i],3.271)
    // Lockable equipment hut and a pair of panelled sandpit covers.
    at(-33.237,49.824,0,()=>{
     B(0,0,.014,4.075,1.916,.214,0xb9b5aa)
@@ -2387,7 +2404,7 @@ function jwSportTrim(){
    B(0,0,.019,.871,.838,.704,0x69382f,2)
    B(0,0,.524,.729,.746,.477+.098*cos(i*1.37),i%3?0x99483a:0x813832,2)
   })
-  for(let [x,z,w,d] of [[0,7.448,21.023,1.094],[10.612,2.257,.847,10.027],[-10.575,2.248,.973,10.119]]){
+  for(let [x,z,w,d] of [[.478,6.941,20.392,.887],[10.273,1.924,.809,9.439],[-9.523,1.917,.835,9.521]]){
    B(x,z,.011,w,d,.473,0x557f3c,2)
    B(x,z,.46,w*.974,d*.956,.102,0x77a749,2)
   }

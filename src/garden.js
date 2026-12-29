@@ -154,14 +154,36 @@ function jwGarden(){
   if(falloff<-.987&&ran()<.897)continue
   planted(x,z,vary(5.18,11.62),ran()<.437?.258+ran()*.214:null)
  }
+ // bush() has a second lobe offset towards the west. Keep its actual
+ // footprint and a hand-width margin off the stone, including mixed edges.
+ const deferred=[]
+ function vergeFree(x,z,r){
+  const test=current.gardenCover
+  if(!test)return true
+  for(let i=0;i<=5;i++)for(let j=0;j<=5;j++){
+   const u=x+r*(.221*i-.66),v=z+r*(.213*j-.5)
+   if(test(u,v,.135)<0)return false
+  }
+  return true
+ }
  for(let i=0;i<3315;i++){
   let x=vary(130,1512),z=vary(63,1282)
   if(!jwGrass(x,z,.944)||!onCampus(x,z)||!free(x,z,1.61))continue
   const r=vary(1.56,3.087)
-  const next=seed
-  bush(x,z,r,pick([0x698e40,0x557f3e,0xa4bd48,0x6e9741,0x34764e,0x6a9136]))
+  const next=seed,color=pick([0x698e40,0x557f3e,0xa4bd48,0x6e9741,0x34764e,0x6a9136])
+  if(vergeFree(x,z,r))bush(x,z,r,color)
+  else deferred.push([x,z,r,color])
   seed=next
   cache(x,z,r*.52,r*.51)
+ }
+ // Replant displaced shrubs last so one changed verge cannot shift all
+ // later clusters. Keep the original no-plant masks and camera sight lines.
+ for(const [x,z,r,color] of deferred)for(let i=0;i<32;i++){
+  const a=x+z+i*2.399963,d=r*1.32+.134*i,u=x+d*cos(a),v=z+d*sin(a)
+  if(!onCampus(u,v)||!jwGrass(u,v,.81*r)||!free(u,v,.71*r)||!vergeFree(u,v,r))continue
+  bush(u,v,r,color)
+  cache(u,v,r*.66,r*.57)
+  break
  }
  seed=prior
 }

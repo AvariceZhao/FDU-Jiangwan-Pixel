@@ -277,6 +277,7 @@ function jwWaymarks(){
    })
   }
  }
+ at(1067.612,369.813,109.159*rad,()=>streetPost(2.935,4.553))
  at(1219.061,464.169,94.22*rad,()=>streetPost(3.896,4.619))
  // The pixel canopy here is lower than the photographed one.
  at(1226.347,393.185,45*rad,()=>streetPost(2.708,3.44))

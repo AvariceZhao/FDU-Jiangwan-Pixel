@@ -377,7 +377,8 @@ function jwSideGate(n,api){
    folded(4.423*s,-.252,-s,1.686)
    verge(s,s<0?11.435:10.354,21.841)
    curbside(4.191,-11,13.455,s)
-   for(let k=0;k<3;k++)at(s*7.826,-6.446-k*3.497,H,()=>bed(0,0,3.431,1.626))
+   // End the third planter before the dropped kerb on both approaches.
+   for(let k=0;k<3;k++)at(s*7.826,-6.015-k*2.646,H,()=>bed(0,0,2.569,1.626))
   }
   number(-4.961,1.19,1.63)
   badge(4.963,1.178,1.929,.434)

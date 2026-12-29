@@ -111,10 +111,11 @@ function jwProcession(){
    const begin=Math.asin((21.52-cz)/(r+.275)),stop=edge+.275*cos(a)
    const ramp=[]
    let last
-   function section(x,z,angle,m,grade){
+   function section(x,z,angle,m,grade,open=false){
     const row=profile.map(([d,h],i)=>{
      const [u,v]=dot(s*(x+d*cos(angle)),z-d*sin(angle))
-     return [u,i===5?0:h+grade,v,m,d]
+     const y=open&&i>1?i===2?.14:i===3?.142:.136:h+grade
+     return [u,i===5?0:y,v,m,d]
     })
     if(last)for(let j=0;j<5;j++){
      const a=s>0?last:row,b=s>0?row:last
@@ -124,8 +125,16 @@ function jwProcession(){
     return row[0]
    }
    // The solid core under the stone ends just inside the two bevels.
-   B(12.37*s,(10.697+cz)/2,0,.164,cz-10.697,.238,0x928d84,6)
+   // Drop the stone at the two side walks. Match the 133 mm motor
+   // court and retain the rounded gutter at the far end of each run.
+   const mid=s<0?17.141:17.174
+   for(const [a,b,h] of [[10.697,mid-1.595,.238],[mid-1.595,mid+1.595,.124],[mid+1.595,cz,.238]])
+    B(12.37*s,(a+b)/2,0,.164,b-a,h,0x928d84,6)
    section(12.28,10.697,0,-10.95,.127)
+   for(const d of [-1.595,-1.065,1.065,1.595]){
+    const z=mid+d
+    section(12.28,z,0,-10.95*(cz-z)/(cz-10.697),.127,abs(d)<1.1)
+   }
    for(let j=0;j<=10;j++){
     const t=j<4?begin*j/4:lerp(begin,end,(j-4)/6)
     const z=cz+r*sin(t),endZ=z+.275*sin(t)
@@ -224,13 +233,16 @@ function jwProcession(){
    reserve(...dot(34.27*s,20.154),44.51,10.53,A-.133*s)
    for(let i=0;i<21;i++){
     const z=11.291+i*.439,u=12.966*s,h=vary(.28,.395)
+    // Keep the side walks open all the way to the entrance apron.
+    const cap=vary(.125,.204),red=i<17?vary(.494,.644):0
+    if(i>=10&&i<=17)continue
     B(u,z,0,.941,.512,h+.046,0x5f742c,2)
-    B(u+s*.035,z,h,.955,.495,vary(.125,.204),i%3?0x8fa43d:0x839b39,2,0,sin(i)*.051)
+    B(u+s*.035,z,h,.955,.495,cap,i%3?0x8fa43d:0x839b39,2,0,sin(i)*.051)
     B(u-s*.403,z+.048,h-.043,.251,.336,.156,0xadc04a,2)
-    if(i<17)B(13.91*s,z,0,.905,.514,vary(.494,.644),i%3?0x684343:0x65383b,2)
+    if(red)B(13.91*s,z,0,.905,.514,red,i%3?0x684343:0x65383b,2)
    }
-   sapling(14.539*s,13.513,5.184,.212)
-   sapling(14.433*s,17.203,5.63,.153)
+   sapling(15.157*s,12.166,5.184,.212)
+   sapling(15.268*s,14.597,5.63,.153)
    // Local peg, height of the loop centreline on plan, tree height.
    for(let [u,left,right,h,cv] of [[20.612,26.13,25.96,6.88,.77],[27.241,26.81,26.32,7.3,.215],
      [33.438,27.56,26.86,6.74,.336],[39.886,28.57,27.44,7.61,.28],
@@ -245,7 +257,7 @@ function jwProcession(){
   sapling(63.113,25.415,6.296,.212)
   foreLamp(58.92,25.982,-.276)
   // Clipped dark red border along the plinth, stopping before the corner.
-  for(let s of duo)at(33.488*s,13.337,-.14*s,()=>{
+  for(let s of duo)at(33.488*s,14.116,-.14*s,()=>{
    for(let j=-16;j<=16;j++){
     const h=vary(.412,.51)
     B(j*.807,0,0,.845,.813,h+.019,j%3?0x593a3a:0x693f39,2)
@@ -427,7 +439,7 @@ function jwProcession(){
     florets(x,z,.183,w,d,n,flowers,true)
   })
   for(let t=0;t<3;t++)at(7.31+t*1.7,15.2-t*.87,24*rad,()=>bush(0,0,.031,3.166,1.977,.628,0x4c753c))
-  at(10.172,8.31,64*rad,()=>bush(0,0,.052,6.17,1.853,.927,0x4b743c))
+  at(9.339,8.471,64*rad,()=>bush(0,0,.095,4.967,1.385,.927,0x4b743c))
   for(let [x,z] of [[10.427,8.113],[15.924,9.017]])tree(x,z,9.737,.31,{planted:true,trunk:.59,crown:.8,clearance:.45})
   // Leave a gap by the tower and set the line back from the round planter.
   for(let j=0;j<8;j++)parkJW(-8.146+.07*sin(j*11),6.29+.886*j,.071,(178+9*sin(j*1.4))*rad,j*5,j===4)

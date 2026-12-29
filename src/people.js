@@ -48,8 +48,7 @@ function jwStreet(){
    bank(u+.021*sin(i*71),z+.072*sin(17*i),86+5*sin(34*i),i%2?3:0)
   }
   drain(15.73,26.933)
-  // One uninterrupted asphalt strip across all four bays and the entrance.
-  B(3.486,22.727,.006,46.772,8.748,.049,0x7d8181,12,-26.5)
+  // The apron and the four bay openings are surfaced in jwNorthApron.
   B(3.486,18.394,.055,46.772,.077,.006,paint)
   // The pair of street trees stands between the granite steps and the bikes.
   // Keep the braces inside the stone wells and out of the wheel tracks.
@@ -75,7 +74,7 @@ function jwStreet(){
    for(let dir of [-1,1])overheadBar(x+dir*.902,z-.074,.039,x,z,1.78,.093,0x745039)
   }
   for(let [u,v] of [[-3.472,29.59],[3.472,29.438],[3.469,33.551],[-3.452,37.401],[-12.144,21.371],[25.884,20.793]]){
-   B(u,v,.054,.409,.409,.077,0x394448)
+   B(u,v,v>36?.023:.054,.409,.409,v>36?.108:.077,0x394448)
    for(let i=0;i<7;i++)B(u,v,.126+i*.092,.255-i*.025,.255-i*.025,.096,i%2?0xf3f0dc:blue)
   }
   for(let [l,r] of [[-18.124,-11.872],[-7.541,-4.016],[4.188,8.131],[11.993,16.707]]){

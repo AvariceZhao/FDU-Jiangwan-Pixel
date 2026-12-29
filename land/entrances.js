@@ -50,7 +50,7 @@ function jwPavedYard(site,x,z,a){
     else site.quad(d,c,b,a,palette[j],89,j+1)
    }
    if(!loop&&(i===0||i===n-1)){
-    const raw=[...verts.slice(0,5),pt(u+dx*.166,v+dz*.166,-.009,m/1.016,.166)]
+    const raw=[...verts.slice(0,4),pt(u+dx*.166,v+dz*.166,-.009,m/1.016,.166)]
     if((i===0)===(side===1))raw.reverse()
     for(let j=2;j<raw.length;j++)site.tri(raw[0],raw[j-1],raw[j],0x998e7e,89,1,false)
    }
@@ -702,4 +702,1307 @@ function jwFusionGround(site){
    lamps.push([u,y,v,4.623])
   }
  })
+}
+
+// North portal of the John Ling Building. The flat limestone head and its
+// splayed reveals sit in the wall, not on posts out in the forecourt.
+function jwEnvironmentPortal(){
+ const wall=0xe6ddcb,cut=0xc5b9a8,metal=0x343942,bright=0xbec1be
+ const H=.501
+ B(0,.94,0,11.334,.385,4.13,wall,12)
+ for(const s of duo){
+  B(s*2.929,1.20,0,1.029,.29,3.83,wall,12)
+  B(s*5.104,1.20,0,1.118,.29,3.83,wall,12)
+  B(s*2.374,1.254,H,.302,.141,3.04,cut,6,0,-s*.58)
+  B(s*3.995,1.236,.729,1.097,.208,2.751,metal)
+  B(s*3.995,1.349,.804,.993,.052,2.604,0x486071,14,.49)
+  B(s*3.995,1.392,1.541,1.015,.023,.046,0x5189a5)
+  for(let i=0;i<4;i++){
+   const y=1.135+.383*i
+   B(2.929*s,1.369,y,.571,.043,.339,s>0&&i===1?0xcbb17d:0xbcc2c3,6)
+   if(s<0&&i===3){
+    for(let j of duo)B(2.929*s+.143*j,1.398,y+.098,.075,.025,.109,0x465982,6)
+   }else for(let j=-1;j<=1;j++)B(2.929*s,1.396,y+.164+j*.049,.323-.061*j,.013,.017,0x6e7376)
+  }
+  B(2.215*s,1.582,H,.085,.085,.943,bright)
+  B(2.215*s,1.582,H,.195,.195,.059,0x84878a,6)
+ }
+ // Four glass leaves, paired pull handles, blue bands and a continuous transom.
+ B(0,1.173,H,4.616,.068,2.918,metal)
+ for(let i=-1.5;i<2;i++){
+  const x=1.118*i
+  B(x,1.229,H+.076,1.063,.058,2.253,0x3c5360,14,.317)
+  B(x,1.228,H+2.407,1.065,.057,.452,0x354957,14,.164)
+  B(x,1.274,H+.047,1.104,.054,.112,0x8b8d8c,6)
+  B(x,1.292,H+1.127,1.08,.027,.085,0x378ac2)
+  if(Math.abs(i)<1){
+   B(i*.328,1.39,H+.786,.039,.045,.893,bright,6)
+   for(let s of duo)B(i*.328,1.333,H+1.224+s*.39,.038,.158,.036,bright)
+  }
+ }
+ for(let j=-2;j<=2;j++)B(1.118*j,1.271,H,.051,.081,2.914,metal)
+ for(let j=0;j<6;j++)B(0,1.212+j*.051,3.396+j*.066,4.666+j*.267,.114,.069,cut,6)
+ B(0,1.199,3.791,11.36,.538,.824,wall,12)
+ B(0,1.315,3.782,11.41,.341,.056,0xaa9f8c,6)
+ B(0,1.395,4.562,11.49,.239,.138,0xf2ecde,6)
+ lettering(0,1.49,4.207,'林太珏环境楼',3.807,.535,0x983328)
+}
+
+function jwEnvironmentCourt(site){
+ const {sin,cos,hypot,max,min,abs}=Math
+ const base=[...jwWorld(1273,502,13,0,-7),193]
+ const {pt,mouth,group}=jwPavedYard(site,...base)
+ const h=.063,pale=0xcac2b5,dark=0x595756,slate=0x9f978b,trim=0xd1c9b9
+ const vertex=([x,z,y=h,u=x,v=z])=>pt(x,z,y,u,v)
+ const quad=(a,b,c,d,col,v=0,k=91,solid=true)=>site.quad(vertex(a),vertex(b),vertex(c),vertex(d),col,k,v,solid)
+ function tile(ps,col=pale,v=0){
+  const vs=ps.map(vertex)
+  for(const [a,b,c] of T.ShapeUtils.triangulateShape(ps.map(p=>new T.Vector2(...p)),[]))
+   site.tri(vs[a],vs[b],vs[c],col,91,v)
+ }
+ // The street turns by eleven degrees alongside the beds. Offset its actual
+ // polyline, preserving all mitres so the last bed can't creep into traffic.
+ const [,width,trace]=jwSurvey.paths[8],knots=[],lines=[]
+ for(let i=17;i>10;i--){
+  const [x,z]=jwLocal(...trace[i],...base),[u,v]=jwLocal(...trace[i-1],...base)
+  const m=(v-z)/(u-x),b=z-m*x-width*.5*hypot(1,m),prev=lines.at(-1)
+  if(prev)knots.push((prev[1]-b)/(m-prev[0]))
+  lines.push([m,b])
+ }
+ const rim=x=>{
+  let i=0
+  while(x>knots[i])i++
+  return lines[i][0]*x+lines[i][1]
+ }
+ // Meet each adjoining lane square to the tangent at the final survey point.
+ function cap(id,i,j){
+  const [,w,p]=jwSurvey.paths[id]
+  const [x,z]=jwLocal(...p[i],...base),[a,b]=jwLocal(...p[j],...base)
+  const t=.5*w/hypot(x-a,z-b)
+  return duo.map(s=>[x+s*t*(z-b),z-s*t*(x-a),.058])
+ }
+ const [f0,f1]=cap(32,16,15),[g0,g1]=cap(42,1,0),[w0,w1]=cap(33,4,5),[t0,t1]=cap(226,16,15)
+ const start=g0[0],end=9.628
+ mouth(8,start-.265,20.39,12.1,19.47)
+ // Pads 147–153. Each strip is a separate course laid in the surface,
+ // including the cross strip at the van, so nothing fights at distance.
+ const strips=[-9.374,-8.736,-.919,-.205,.205,.919,8.736,9.374]
+ const stops=[-36.68,...strips,end,20.621,...knots.filter(x=>x> -36.68&&x<end),-12.66,-36.25,-35.07,-29.523,-28.239,-24.375,-23.136,-10.39,-9.455,-8.06,7.85,9.01].sort((a,b)=>a-b)
+ const row=(a,d,y)=>[a,rim(a)-d,y]
+ const profile=a=>{
+  const p=traffic(a)
+  return [[.769,h],[.196,.028+.092*p],[.022,.024+.096*p],[.004,.017+.087*p],[0,.011],[-.303,.008]].map(([d,y])=>row(a,d,y))
+ }
+ const stone=x=>strips.filter(u=>x>u).length%2?dark:pale
+ const raised=(x,a,b)=>max(0,min(1,(x-a)/1.18,(b-x)/1.18))
+ const traffic=x=>max(raised(x,-36.25,-28.239),raised(x,-24.375,-8.06),raised(x,7.85,22))
+ for(let i=1;i<stops.length;i++){
+  const x=stops[i-1],u=stops[i],mid=(x+u)*.5
+  const c=stone(mid),bike=mid< -12.66,slab=bike?0xb3ac9f:c
+  function course(a,b,col){
+   quad([x,a],[u,a],[u,b],[x,b],col)
+  }
+  if(mid<end){
+   course(.29,4.171,abs(mid)<1?pale:c)
+   course(4.171,4.237,slate)
+   course(4.237,7.794,c)
+   course(7.794,8.446,mid< -8.736?dark:c)
+   course(8.446,11.97,c)
+
+   quad([x,11.97],[u,11.97],row(u,.769,h),row(x,.769,h),slab)
+  }
+  // Dropped granite threshold and a shallow channel. The raised edge returns
+  // only behind the planting plinths, clear of both pedestrian approaches.
+  const a=profile(x),b=profile(u)
+  for(let k=0;k<5;k++)quad(a[k],b[k],b[k+1],a[k+1],[slab,trim,0xe3decd,slate,0x938c80][k],2)
+ }
+ // The narrow return by Gate 2 keeps the existing hedge, path and lantern.
+ const left=-36.68
+ tile([[left,.29],[left,7.794],[-39.01,7.794],f1,[-39.065,.29]])
+ tile([f1,[-39.01,7.794],[left,7.794],[left,8.446],[-39.054,8.446],f0])
+ tile([[-39.054,8.446],[left,8.446],[left,11.97],[-37.042,11.97],[-37.408,10.535],f0])
+ tile([[-37.042,11.97],[left,11.97],[left,rim(left)-.769],g0,g1],0xb3ac9f)
+ tile([[left,rim(left)-.769],[left,rim(left)+.303,.008],[start,rim(start)+.303,.008],g0],slate,2)
+ // The west aisle shares its street edge with the existing bike bay (pad 127).
+ const lawnEnd=[26.32,6.377,.058],corner=[12.88,6.14]
+ tile([[end,.29],[38.951,.29],w0,w1,[41.81,4.731,.058],[40.063,4.71,.058],[37.313,4.921,.058],[31.421,5.619,.058],lawnEnd,[26.32,5.984],corner,[12.88,10.07],[end,10.422]])
+ tile([[12.88,8.367],t0,t1,[12.88,10.07]])
+ bank([corner,[26.32,5.984],lawnEnd,t0,[12.88,8.367]],.163,.192,0x8ca854)
+ bank([[end,10.422],[12.88,10.07],t1,[20.321,9.992],[20.621,rim(20.621)-.769],[end,rim(end)-.769]],.163,.223,0x91ad5c)
+ // Three risers, a broad landing and one continuous side ramp. The sloping
+ // handrails and collision surface are calculated from the same endpoints.
+ const deck=h+.438,R=5.1375,toe=R+5.936,near=1.351,far=3.112
+ quad([-R,.79,deck],[R,.79,deck],[R,far,deck],[-R,far,deck],0xb4aa99)
+ quad([R,near,deck],[toe,near,h],[toe,far,h],[R,far,deck],0xaaa294,2)
+ for(const z of [near,far]){
+  const p=[[R,z,deck],[toe,z,h],[toe,z,0],[R,z,0]]
+  if(z===far)p.reverse()
+  quad(...p.map(([x,z,y])=>[x,z,y,x,y]),0x867c71,2,91,false)
+ }
+ for(let i=0;i<3;i++){
+  const z=far+.376*i,y=deck-.146*i
+  quad([-R,z,y-.146,-R,y-.146],[R,z,y-.146,R,y-.146],[R,z,y,R,y],[-R,z,y,-R,y],0x796f67,2,91,false)
+  if(i<2)quad([-R,z,y-.146],[R,z,y-.146],[R,z+.376,y-.146],[-R,z+.376,y-.146],0xa19585,2)
+  for(let s of duo){
+   const p=[[s*R,i?z-.376:.766,y],[s*R,z,y],[s*R,z,h],[s*R,i?z-.376:.766,h]]
+   if(s===-1)p.reverse()
+   quad(...p.map(([x,z,y])=>[x,z,y,z,y]),0x84796b,2,91,false)
+  }
+ }
+
+ // Retaining walls have a foot, a bevelled coping and a separate soil line.
+ // Work inward from one closed boundary so every grass edge meets its stone.
+ function bank(ps,top,crown,colour){
+  const n=ps.length,tall=top>.28
+  const normal=i=>{
+   const [x,z]=ps[i],[u,v]=ps[(i+1)%n],m=hypot(u-x,v-z)
+   return [(z-v)/m,(u-x)/m]
+  }
+  const middle=ps.reduce(([x,z],[a,b])=>[x+a/n,z+b/n],[0,0])
+  const inset=ps.map(([x,z],i)=>{
+   const [a,b]=normal((n+i-1)%n),[u,v]=normal(i),m=max(.42,1+a*u+b*v)
+   return [(a+u)/m,(b+v)/m]
+  })
+  const section=[[0,.024],[.004,top-.036],[.013,top-.024],[.015,top],[.133,top],[.136,top-.042]]
+  const colors=[tall?0xb1a899:0x9a9181,0x918779,0xccc5b6,0xdad4ca,0x8b826d]
+  const row=(i,d)=>section.map(([w,y])=>[ps[i][0]+inset[i][0]*w,ps[i][1]+inset[i][1]*w,y,d/1.016,w+.011])
+  let length=0
+  for(let i=0;i<n;i++){
+   const j=(i+1)%n,a=row(i,length)
+   length+=hypot(ps[i][0]-ps[j][0],ps[i][1]-ps[j][1])
+   const b=row(j,length)
+   for(let k=0;k<5;k++)quad(a[k],b[k],b[k+1],a[k+1],colors[k],k+1,89)
+   const l=a[5].slice(0,3),r=b[5].slice(0,3)
+   site.tri(vertex(l),vertex(r),pt(...middle,crown),colour,91,6)
+  }
+ }
+ const saved=seed
+ seed=322874
+ group(()=>{
+  // Keep the automatic grove outside all paving, including the two side aisles.
+  reserve(...dot(-13.1,8.478),51.49,16.67,A)
+  reserve(...dot(25.51,3.285),25.53,6.393,A)
+  for(let j=0;j<3;j++){
+   const z=far+.376*j,y=deck-.146*j
+   B(0,z-.017,y-.039,2*R+.02,.079,.044,0xbfb6a5,6)
+   B(0,z-.087,y+.001,2*R-.018,.019,.005,0x6b665e)
+  }
+  for(const z of [near+.133,far-.068]){
+   for(let i=0;i<=5;i++){
+    const x=R+(toe-R)*i/5,y=deck+(h-deck)*i/5
+    B(x,z,y,.043,.043,.937,0xb3b4ae,6)
+    B(x,z,y,.132,.132,.044,0x828582)
+   }
+   for(let y of [.226,.455,.692,.929])
+    overheadBar(R,z,deck+y,toe,z,h+y,y>.8?.052:.026,0xc7c8c4)
+  }
+  // Red department marker standing on the left, just clear of the car.
+  at(-4.934,4.126,0,()=>{
+   B(0,0,h,2.641,.427,.374,0xa81c26,6)
+   B(0,.032,h+.373,2.333,.253,.053,0x861e24)
+   lettering(0,.236,.248,'环境科学与工程系',2.316,.242,0xfff9e7)
+   B(-.172,0,h+.388,1.598,.305,.686,0x8e2326,6)
+   lettering(-.402,.18,.947,'复旦',.928,.469,0xfff9e7)
+   lettering(.128,.182,.631,'环境',.921,.444,0xfff9e7)
+   for(let i=-2;i<=2;i++)B(.421,-.005,.763+.07*(2-abs(i)),.112,.345,.214,0xcc1526)
+   for(let s of duo)B(.421+s*.133,-.005,1.039,.231,.345,.133,0xc91a2d)
+  })
+  // Contrasting strips run to the lip of the steps. Four shallow chevrons.
+  for(let side of duo)for(let j=0;j<2;j++)for(let s of duo){
+   const x=side*(j?9.054:.562),z=j?(side<0?13.433:13.221):8.652
+   B(x,z+.177*s,h+.003,.51,.091,.009,0xeab93e,6,0,s*side*.766)
+  }
+  // Gate-side planted plinths. The young tree nearest the opening is
+  // staked, while the two mature crowns shade the parked cycles.
+  for(let i=0;i<3;i++){
+   const x=[-12.738,-19.834,-31.861][i],r=3.355,lo=x-r,hi=x+r
+   const slope=(rim(hi)-rim(lo))/(2*r),z=.5*(rim(hi)+rim(lo))-1.541
+   const p=(x0,t)=>[x+x0,z+x0*slope+t]
+   bank([p(-r,-1.263),p(r,-1.263),p(r,1.263),p(-r,1.263)],.427,.448,0x72943c)
+   at(x,z,-Math.atan(slope),()=>{
+    tree(0,0,[4.237,9.082,8.617][i],[.429,.58,.32][i],{planted:true,crown:i?.93:.742,trunk:i?.523:.358})
+    if(!i)for(let j=0;j<3;j++)at(0,0,j*2.0944,()=>{
+     overheadBar(.771,0,-.085,.067,0,1.388,.064,0x68503e)
+     overheadBar(.52,0,.417,-.26,.451,.417,.045,0x4c392a)
+    })
+    for(const s of duo)for(let j=0;j<12;j++){
+     const u=-2.933+j*.533,v=s*(.72+.1*sin(j*11))
+     B(u,v,-.073,.457,.381,.108+.037*cos(j),j%3?0x699238:0x567b31,2,0,.135*sin(j+1))
+    }
+   },.436)
+  }
+  for(let j=0;j<14;j++){
+   const x=(j<4?-34.503:-26.66)+j*.688,z=rim(x)-4.079+.068*cos(17*j)
+   parkJW(x,z,h,-(1.58+.085*sin(71*j)),j%6,j%4===1,-1,false)
+  }
+  // Brushed steel camera pole at the first bed.
+  const pole=-9.013,v=rim(pole)-.565
+  B(pole,v,.065,.208,.2,.621,0x898479,6)
+  B(pole,v,.653,.088,.086,2.632,0xc1bfb5,6)
+  B(pole,v,3.25,1.147,.109,.072,0x9d9990,6)
+  for(let s of duo){
+   B(pole+s*.352,v,3.034,.068,.086,.254,0x383838)
+   B(pole+s*.42,v,2.981,.159,.341,.122,0x55534f,6,0,s*.772)
+   B(pole+s*.42,v,3.091,.184,.415,.051,0xd4d0c4,6,0,s*.772)
+  }
+  // White MPV noses in toward the red marker, not along the street.
+  at(-5.84,7.649,Math.PI+.057,()=>{
+   const first=boxes.length,c=0xe8e9e6,tyre=0x222630,glass=0x263039,silver=0xa7adb1
+   B(0,0,.211,1.634,4.363,.303,tyre)
+   B(0,-.023,.575,1.828,4.697,.323,c,6)
+   B(0,-.071,.874,1.803,4.46,.171,c)
+   B(0,-.336,1.034,1.741,3.971,.551,glass)
+   // Raked front and rear glass, framed by stepped white pillars.
+   for(let j=0;j<6;j++){
+    const z=1.615-j*.136
+    B(0,z,1.035+.095*j,1.757-j*.017,.207,.101,0x3a4850)
+    for(const s of duo)B((.862-.009*j)*s,z,1.04+.095*j,.055,.22,.115,c,6)
+    B(0,-2.346+.03*j,1.029+.093*j,1.694-.049*j,.108,.103,glass)
+   }
+   B(0,-.558,1.57,1.663,3.483,.123,c,6)
+   B(0,-.575,1.681,1.489,3.199,.077,c,6)
+   B(0,-2.242,1.617,1.606,.361,.073,c,6)
+   B(0,-2.374,1.574,.673,.059,.056,0x931a2c)
+   B(0,1.973,.939,1.719,.581,.109,c,6)
+   B(0,2.283,.663,.767,.184,.214,tyre)
+   B(0,-2.367,.398,1.626,.134,.213,c,6)
+   B(0,-2.391,.694,.562,.039,.186,silver)
+   B(0,-2.42,.717,.461,.02,.138,0x2964a1,6)
+   B(0,-2.34,.906,.116,.064,.112,silver)
+   B(0,-2.404,1.097,.676,.035,.032,tyre)
+   for(let s of duo){
+    B(.828*s,-.292,.294,.213,2.13,.362,c,6)
+    B(.798*s,2.068,.329,.215,.471,.334,c,6)
+    B(.798*s,-2.083,.346,.22,.522,.319,c,6)
+    B(.907*s,0,.392,.036,2.124,.044,silver)
+    B(.878*s,-.473,1.105,.063,2.974,.422,0x30383d)
+    for(let z of [-1.005,.192])B(.91*s,z,1.041,.029,.078,.576,0x1c252b)
+    B(.903*s,-.229,.477,.019,.021,.562,0xb6bbbe)
+    B(.872*s,-1.909,1.037,.084,.386,.596,c,6)
+    B(.833*s,-2.173,.994,.116,.29,.593,c,6)
+    B(.926*s,1.249,1.053,.217,.183,.143,c,6)
+    for(let z of [-.449,.008])B(.924*s,z,.877,.031,.222,.042,0xb1b8bb)
+    B(.606*s,-2.372,.795,.502,.054,.169,0x981632)
+    B(.633*s,-2.403,.847,.334,.02,.063,0xe2d6c6,6)
+    B(.902*s,-2.152,.792,.043,.398,.198,0xac2133)
+    B(.652*s,-2.458,.475,.205,.02,.041,0xb92d37)
+    B(.663*s,2.257,.801,.428,.185,.153,0xffe6ad,6)
+    for(let z of [-1.467,1.467])at(.868*s,z,Math.PI*.5,()=>{
+     jwWheel(0,.344,.197,0,true,false)
+     B(0,0,.222,.27,.22,.251,silver,6)
+     for(let j=0;j<4;j++)B(0,0,.328,.428,.223,.032,0xd7d8d2,-1,j*.7854)
+    })
+   }
+   const [x,z]=dot(0,0)
+   current.rideBounds.set(first,{end:boxes.length,o:{x,z,w:.957,d:2.442,c:cos(A),s:sin(A),top:h+1.758,base:h+.108,kind:0,n:0}})
+  },h)
+  // Clipped hedges, soil and lamps at both stone wings.
+  for(let s of duo){
+   const a=12.832*s,b=36.172*s
+   bank([[min(a,b),1.33],[max(a,b),1.33],[max(a,b),2.926],[min(a,b),2.926]],.174,.196,0x768644)
+   for(let i=0;i<34;i++){
+    const x=(12.832+.685*(i+.5))*s,y=.657+.042*sin(i*5.2)
+    B(x,2.091,.182,.698,1.145,y,i%3?0x476d35:0x52773c,2)
+    B(x,2.113,.158+y,.676,1.063,.146+.047*cos(i*1.953),i%5?0x668941:0x72934c,2)
+    B(x+.121*sin(i),2.692,.487,.449,.152,.178+.103*sin(7*i),i%4?0x5b7f33:0x63893d,2,0,.225*sin(i))
+   }
+   for(let i=0;i<4;i++){
+    const x=s*(13.24+i*7.27),z=3.567
+    B(x,z,h,.132,.132,.311,0x495053,6)
+    B(x,z,.343,.075,.075,2.187,0x565957,6)
+    for(let j=0;j<4;j++)B(x,z,2.491+.089*j,.156+.06*j,.156+.06*j,.09,0xffefd1,4,.649)
+    B(x,z,2.846,.403,.403,.069,0x676b63,6)
+    const [u,v]=dot(x,z)
+    lamps.push([u,2.736,v,3.71])
+   }
+  }
+ })
+ seed=saved
+}
+
+// Chemistry, south forecourt. The dark stone wheel crosses path 6. Its
+// centre and radius come from survey pad 174; the 16 rays run between the
+// four warm stone rings, continuing the centre line of the glass doors.
+function jwChemistryApron(site){
+ const {sin,cos,asin,acos,hypot,min,max,abs,PI}=Math
+ const X=1283,Z=385.45,A=12.15*jwDegree,c=cos(A),s=sin(A)
+ const pt=(u,v,y=0,U=u,V=v)=>[X+c*u-s*v,Z+s*u+c*v,y,U,V]
+ const xy=(x,z)=>pt(x,z).slice(0,2)
+ const paver=0x696761,rose=0xd2b596,verge=0xa7c869,coping=0xcac4b5
+ const R=9.573,cz=16.173,top=.052
+ const unit=(a,b)=>{const x=b[0]-a[0],z=b[1]-a[1],l=hypot(x,z)||1;return [x/l,z/l]}
+ function tile(a,b,d,e,col,k=0,solid=true){site.quad(a,b,d,e,col,91,k,solid)}
+ function sheet(u,v,x,z,y,col,k=0,Y=y){
+  tile(pt(u,v,y),pt(x,v,y),pt(x,z,Y),pt(u,z,Y),col,k)
+ }
+ function discPoint(t,r){
+  return pt(sin(t)*r,cz-cos(t)*r,top-.021*(r/R)**2)
+ }
+ const cuts=[1.861,2.157,3.19,3.514,7.182,7.544,9.001,9.321,R]
+ const sector=PI/8
+ for(let j=0;j<16;j++){
+  const row=r=>{
+   const t=j*sector,d=asin(.129/r)
+   return [-d,d,sector/3,sector*2/3,sector-d].map(u=>discPoint(t+u,r))
+  }
+  let prev
+  for(let i=0;i<cuts.length;i++){
+   const q=row(cuts[i])
+   for(let k=0;k<4;k++){
+    if(!i)site.tri(pt(0,cz,top),q[k],q[k+1],paver,91,0)
+    else tile(prev[k],prev[k+1],q[k+1],q[k],i%2||!k&&i<8?rose:paver)
+   }
+   prev=q
+  }
+  const rim=row(R+.11)
+  for(let k=0;k<4;k++){
+   const level=p=>[p[0],p[1],.002,p[3],p[4]]
+   tile(prev[k],prev[k+1],level(rim[k+1]),level(rim[k]),0x726e64,1)
+  }
+ }
+
+ // Straight stone inlays line up with the portico. Ease the walk down at
+ // its southern end and keep the entire door opening flush.
+ const xs=[0,2.151,2.413,3.994,4.188,4.80]
+ const zs=[.116,2.14,2.321,4.45,4.631,6.76,6.941,8.073]
+ const sill=z=>z<4.64?.076-.002*z:max(.027,.067-.021*(z-4.631))
+ for(const sign of [-1,1])for(let j=1;j<zs.length;j++){
+  const a=zs[j-1],b=zs[j]
+  for(let i=1;i<xs.length;i++)sheet(xs[i-1]*sign,a,xs[i]*sign,b,sill(a),j%2===0||i%2===0?rose:paver,0,sill(b))
+ }
+
+ // Reproduce the mitres of the existing surveyed carriageway. Only the
+ // two stretches passing across the plaza are dropped, independently of
+ // the four footpath mouths further along the street.
+ const lane=jwSurvey.paths[6],path=lane[2].map(([x,z])=>jwLocal(x,z,X,Z,12.15))
+ function edge(side){
+  const pts=path.slice(1,-1).map((p,i)=>{
+   const [a,b]=unit(path[i],p),[u,v]=unit(p,path[i+2]),f=side*lane[1]*.5/(1+a*u+b*v)
+   return [p[0]-(b+v)*f,p[1]+(a+u)*f]
+  })
+  const at=x=>{
+   let i=1
+   while(i<pts.length-1&&x>pts[i][0])i++
+   const [u,z]=pts[i-1],[v,Z]=pts[i]
+   return z+(Z-z)*(x-u)/(v-u)
+  }
+  current.kerbCuts.push([...xy(0,at(0)),102.15,side>0?14.65:13.89])
+  return at
+ }
+ const north=edge(-1),south=edge(1)
+ // Set the top UV along each bend so adjacent blocks share the same
+ // chamfer and the joint on the face falls directly below the cap seam.
+ function stones(row,side,bank){
+  let prev,len=0
+  const inside=[]
+  for(let i=0;i<row.length;i++){
+   const p=row[i],a=row[max(0,i-1)],b=row[min(row.length-1,i+1)]
+   const [u,v]=unit(a,p),[w,d]=unit(p,b),m=side/(1+u*w+v*d)
+   const x=-(v+d)*m,z=(u+w)*m
+   if(i)len+=hypot(p[0]-a[0],p[1]-a[1])
+   const dist=abs(p[0]),merge=dist>10.2&&p[1]>11
+   const y=merge?.013:.041,H=merge?.141:.158
+   const section=[[-.22,y-.002],[0,y],[0,H-.017],[.017,H],[.192,H],[.192,.106]]
+   if(bank)section.push([.519,.137],[.946,.105],[1.348,-.004])
+   const q=section.map(([r,h])=>pt(p[0]+x*r,p[1]+z*r,h,len/1.016,r))
+   inside.push(q[5].slice(0,2))
+   if(prev)for(let k=0;k<section.length-1;k++){
+    const a=prev[k],b=q[k],c=q[k+1],e=prev[k+1]
+    const col=[0x989389,0x9e998e,0xddd8c9,coping,0x898477][k]
+    if(k>=5)tile(a.slice(0,3),b.slice(0,3),c.slice(0,3),e.slice(0,3),verge,6)
+    else if(side>0)site.quad(e,c,b,a,col,89,k,k!==1&&k!==4)
+    else site.quad(a,b,c,e,col,89,k,k!==1&&k!==4)
+   }
+   prev=q
+  }
+  return inside
+ }
+ // Each fillet is tangent to the stone wheel and to the appropriate side
+ // of the road. Widen the verge at the foot of the curved grass bank.
+ for(const side of [-1,1])for(const sign of [-1,1]){
+  const street=side>0?south:north,rad=1.562
+  let t=side>0?2:1,cx,cy
+  for(let i=0;i<4;i++){
+   cx=sign*(R+rad)*sin(t)
+   cy=street(cx)+side*(rad-.008)
+   t=acos((cz-cy)/(R+rad))
+  }
+  let row=[],start=PI
+  if(side<0){
+   const bend=.581
+   start=acos((cz-9.52-bend)/(R+bend))
+   const corner=sign*(R+bend)*sin(start)
+   row.push([sign*22.843,north(sign*22.843)-.21],[sign*22.843,9.99],
+    [sign*22.77,9.74],[sign*22.59,9.587],[sign*22.39,9.52],[sign*14.631,9.52])
+   for(let k=0;k<8;k++){
+    const a=PI+(start-PI)*k/8
+    row.push([corner-sign*bend*sin(a),9.52+bend+bend*cos(a)])
+   }
+  }
+  const n=side<0?5:18
+  for(let i=0;i<=n;i++){
+   const a=start+(t-start)*i/n
+   row.push([sign*R*sin(a),cz-R*cos(a)])
+  }
+  for(let i=1;i<=8;i++){
+   const a=t+((side>0?PI:0)-t)*i/8
+   row.push([cx-sign*rad*sin(a),cy+rad*cos(a)])
+  }
+  for(const x of [11.36,12.431,13.074])row.push([sign*x,street(sign*x)-side*.008])
+  const inside=stones(row,sign*side,side>0)
+  if(side<0){
+   const a=sign*22.843
+   site.fill(inside,.112,verge,91,6)
+   // A shallow, offset crest makes the two strips planted beds.
+   const peak=pt(15.77*sign,10.735,.209)
+   for(const [x,z,u,v] of [[11.64,9.744,22.8,9.744],[22.8,9.744,22.8,north(a)-.21],[22.8,north(a)-.21,11.64,north(sign*11.64)-.23],[11.64,north(sign*11.64)-.23,11.64,9.744]])
+    site.tri(peak,pt(sign*x,z,.107),pt(sign*u,v,.107),verge,91,6)
+  }
+  const throat=row.filter(([x,z])=>abs(x)<11.99&&(side>0?abs(x)>8.5:z>9.52&&abs(x)>7.4))
+  const [a,b]=throat[0],[u,v]=throat[throat.length-1]
+  const verts=throat.concat([[u,v-side*.37],[a-sign*1.202,street(a)-side*.314],[a-sign*1.202,b]])
+  site.fill(verts.map(([x,z])=>xy(x,z)),.012,0x99968e,91,1)
+ }
+
+ // Parking bays set back from the through walk. The west end joins the
+ // existing bicycle strip and the last two segments of survey path 43.
+ const saved=seed
+ seed=610791
+ at(X,Z,-A,()=>{
+  for(const sign of [-1,1]){
+   // The walk sinks below the apron at the curve, leaving all four rings unbroken.
+   sheet(sign*4.8,6.82,sign*8.89,9.52,.028,0xb9ac98)
+   tile(pt(sign*8.89,6.82,.028),pt(sign*9.72,6.82,.071),pt(sign*9.72,9.52,.052),pt(sign*8.89,9.52,.028),0xb9ac98)
+   sheet(sign*9.72,6.82,sign*22.843,9.52,.071,0xb9ac98,0,.052)
+   sheet(sign*22.843,.087,sign*29.212,9.52,.068,0xc7bca9)
+   sheet(sign*22.843,9.52,sign*29.212,north(sign*26)-.207,.068,0xc7bca9,0,.127)
+   sheet(sign*29.212,3.744,sign*30.346,6.831,.069,0xbcb19f)
+   // Deflect the eastern edge around two existing street trees. The
+   // western walk narrows at the marked crossing instead of blocking it.
+   const path=sign<0?[[29.212,8.443],[45.829,8.443],[46.533,8.528],[46.91,8.731],[47.163,9.071],[47.257,9.418],[47.257,10.786]]:
+    [[29.212,8.443],[34.923,8.443],[35.271,8.358],[35.972,7.674],[36.199,7.604],[37.159,7.604],
+     [37.416,7.685],[38.081,8.345],[38.323,8.443],[46.783,8.443],[47.457,8.128],[48.448,8.128]]
+   const walk=path.map(([x,z])=>[sign*x,z])
+   let prev=null
+   for(let i=0;i<walk.length;i++){
+    const [x,z]=walk[i],a=walk[max(0,i-1)],b=walk[min(i+1,walk.length-1)]
+    const [u,v]=unit(a,[x,z]),[w,d]=unit([x,z],b)
+    const m=sign*.163/(1+u*w+v*d),p=x-m*(v+d),q=z+m*(u+w)
+    const ramp=sign<0?min(1,max(0,(z-9.41)/1.38)):0
+    const r=1-ramp
+    const row=[pt(x,6.82,.066),pt(x,z,.049*r+.005*ramp),pt(x,z,.128*r+.005*ramp),pt(p,q,.128*r+.005*ramp),
+     pt(p,q,.108*r),pt(p,north(p)-.183,.11*r)]
+    if(prev){
+     const [l,j,k,h,o,e]=prev
+     if(i<walk.length-1||sign>0)tile(l,row[0],row[1],j,0xc5b79f)
+     if(sign>0)tile(k,row[2],row[1],j,0x9d9788,2,false)
+     else tile(j,row[1],row[2],k,0x9d9788,2,false)
+     tile(k,row[2],row[3],h,coping,2)
+     tile(o,row[4],row[5],e,verge,6)
+    }
+    prev=row
+   }
+   for(const far of [false,true]){
+    const lo=far?30.346:4.8,hi=far?(sign<0?40.221:48.443):22.843
+    const L=hi-lo
+    sheet(lo*sign,3.826,hi*sign,6.82,.073,0xa58071,3)
+    sheet(sign*lo,6.645,sign*hi,6.831,.076,0xb4a697,2)
+    for(let u=lo+.23;u<hi;u+=.935)B(sign*u,5.327,.076,.041,2.242,.009,0xeddbc0,6)
+    const start=lo,span=hi-start
+    sheet(sign*start,far?.011:2.459,sign*hi,3.823,.138,verge,6)
+    if(!far)sheet(sign*7.39,.011,sign*hi,2.459,.138,verge,6)
+    B(sign*(start+hi)*.5,3.784,.068,span,.109,.097,0xcbbda9,6)
+    B(sign*(start+hi)*.5,3.153,.138,span,1.078,.421,0x3a5f2d,2)
+    for(let i=0;i<span/.82;i++){
+     const a=start+.82*i
+     const u=sign*(a+min(.82,hi-a)/2)
+     B(u,3.14,.352,min(.841,hi-a+.028),1.126+.063*sin(i*2.5),.313+.061*sin(1.71*i),i%3?0x557c34:0x4c6d30,2)
+    }
+    const roots=far?[33.343,39.57,45.796]:[9.318,14.965,20.612]
+    for(const u of roots)if(u<hi-.69){
+     const z=far?1.834:1.927
+     at(sign*u,z,0,()=>tree(0,0,6.669+.74*cos(u*2.95),u===14.965||u>38?.317:.439,{trunk:.449,crown:.61,planted:true}),.119)
+     B(sign*u,z,.139,.811,.805,.021,0x68543a,6)
+    }
+    // Recessed louvred service units in the planting strip.
+    for(const a of far?[34.6]:[16.197,19.322])for(const t of [-1,1]){
+     const x=sign*(a+t*.526)
+     B(x,1.023,.133,.925,1.039,1.008,0x888279,6)
+     B(x,1.533,.226,.771,.072,.814,0x4a4846,6)
+     for(let j=0;j<6;j++)B(x,1.58,.308+j*.123,.787,.056,.054,0xaaa79b,6)
+     B(x,1.011,1.141,.977,1.096,.077,0xb3aea2,6)
+    }
+    for(let i=0;i<Math.floor(L/.943);i++){
+     if(i===7||i===13||far&&i%4===0||!far&&i===0)continue
+     const u=lo+.534+i*.935,v=5.239+.151*sin(10.51*i+19.4*sign)
+     const motor=i%4===1||i%7===0,id=motor?(i*5+(sign<0?3:0))%18:i%9===7?4:i%3===0?0:i%3===1?3:2
+     parkJW(sign*u,v,.073,(87+10*sign+7*cos(19.682*i))*jwDegree,id,motor,-1,false)
+    }
+   }
+  }
+  // 08:05, south door. The box tricycle is parked nose-in on the
+  // right and a pair of extinguishers sits opposite, under the awning.
+  at(2.91,4.527,-.085,()=>{
+   const rubber=0x313239,white=0xedece3
+   B(0,0,.523,1.378,1.707,.141,rubber)
+   B(0,0,.664,1.433,1.681,1.19,white,6)
+   B(0,0,1.854,1.485,1.729,.062,0xbdbfbf,6)
+   B(0,.853,1.118,.027,.024,.693,0xa3a3a4,6)
+   for(const t of [-1,1]){
+    at(t*.665,-.027,PI/2,()=>jwWheel(0,.259,.137,0,true,false))
+    B(t*.698,.845,.667,.033,.042,1.196,0x757778,6)
+    B(t*.337,.873,.55,.503,.038,.084,0xb63534,6)
+    B(t*.349,.859,.672,.604,.042,.065,0xd3c8b4,6)
+    B(t*.488,.849,1.719,.139,.028,.044,0xa3a1a1,6)
+    B(t*.727,-.221,.699,.019,.189,.04,0xcba553,6)
+   }
+   B(0,.87,1.621,.357,.059,.036,0x7f8285,6)
+   B(0,.889,1.56,.055,.047,.092,0x737773,6)
+   at(0,-1.724,PI/2,()=>jwWheel(0,.242,.106,white,true,false))
+   overheadBar(0,-1.724,.242,0,-1.524,1.025,.055,rubber)
+   overheadBar(0,-.591,.451,0,-1.654,.34,.087,0x3d414a)
+   B(0,-1.54,.983,.766,.075,.067,rubber)
+   B(0,-1.018,.414,.074,.087,.291,rubber)
+   B(0,-1.028,.704,.371,.31,.076,0x3e4046)
+   soft(0,-.321,1.7,2.496,0,1.81)
+  },.064)
+  for(let i=0;i<2;i++){
+   const x=-2.706-.236*i,z=3.115
+   for(let j=0;j<2;j++)B(x,z,.073,.175,.157,.569,0xbb2132,6,0,j*PI/4)
+   B(x,z,.642,.14,.138,.087,0x8b251f,6)
+   B(x,z,.729,.049,.041,.087,0x62615a,6)
+   B(x,z,.816,.204,.065,.029,0x292723,6)
+   B(x,z+.082,.301,.099,.017,.207,0xf2edce,6)
+  }
+  // The 12 existing cycles stand on their own pad. Lay a flush connection
+  // between its southern lip, the retained end of path 43 and the zebra.
+  const [,V,P]=jwSurvey.paths[43][2].slice(0,3).map(([x,z])=>jwLocal(x,z,X,Z,12.15))
+  const [tu,tv]=unit(V,P)
+  const join=d=>pt(P[0]-tv*d,P[1]+tu*d,.058)
+  const a=join(-1.563),b=join(1.563),pad=-47.257
+  const k=pt(pad,6.82,.066),r=pt(pad,9.418,.049)
+  const cut=pt(-50.749,9.139,.058)
+  tile(a,pt(pad,4.071,.064),k,b,0xb7ab9e)
+  site.tri(pt(a[3],4.071,.064),pt(pad,4.071,.064),a,0xb7ab9e,91)
+  tile(b,k,r,cut,0xb7ab9e)
+  tile(b,cut,pt(-50.749,north(-50.749)-.245,.007),pt(b[3],north(b[3])-.293,.027),0xb7ab9e)
+  tile(cut,r,pt(pad,north(pad)+.063,.004),pt(-50.749,north(-50.749)+.063,.004),0xc4b69d)
+  sheet(pad,4.071,-40.21,6.82,.064,0xb7ab9e,0,.066)
+  B(-43.326,4.157,.058,6.158,.145,.071,0xc6c2ac,6)
+ })
+ seed=saved
+}
+
+// North Dining Hall. The entrance film (26:17–26:54) shows a shallow
+// granite gutter turning into the feed road. Keep the bicycle bays and
+// the straight flight above them in the same local frame as jwStreet.
+function jwNorthApron(site){
+ const {hypot,sin,cos,min,max,sqrt,PI}=Math
+ const {pt,pave,panel,edge,mouth,group}=jwPavedYard(site,886.992,351.611,-49)
+ const road=0x797c7f,stone=0xc1b9aa,foot=0xb4afa5,mark=0xe2decd,gold=0xd5a447
+ const quad=(a,b,c,d,col,v=0,k=91,walk=true)=>site.quad(pt(...a),pt(...b),pt(...c),pt(...d),col,k,v,walk)
+ // The three custom returns replace only the verge immediately beside
+ // the forecourt. Keep the opposite footpath and the dormitory crossing.
+ mouth(46,-25,27.676,18.1,28.2)
+ mouth(46,26,30,-18.82,19.394)
+ mouth(47,-4,4,26.8,40.78)
+ // Sweep the stone invert, front arris, cap and actual soil shoulder on
+ // the bisector. Row entries are x,z,pavement,top,bank width and crest.
+ function verge(line,side){
+  function normal(i){
+   i=max(0,min(i,line.length-2))
+   const [u,v]=line[i],[x,z]=line[i+1],w=side/hypot(x-u,z-v)
+   return [(v-z)*w,(x-u)*w]
+  }
+  let prev,m=0
+  for(let i=0;i<line.length;i++){
+   const [u,v,y=.055,h=.176,w=1.48,peak=.193,rim=.002]=line[i]
+   const [p,q]=normal(i-1),[r,s]=normal(i),scale=1/(1+p*r+q*s),dx=(p+r)*scale,dz=(q+s)*scale
+   if(i)m+=hypot(u-line[i-1][0],v-line[i-1][1])
+   const cross=(d,t)=>[u+dx*d,v+dz*d,t,m/.924,d-.166]
+   const row=[cross(0,y),cross(.166,y-.004),cross(.166,h-.016),cross(.184,h),cross(.338,h),
+    cross(.338,max(.001,h-.031)),cross(.338+(w-.338)*.41,peak),cross(w,rim)]
+   if(prev)for(let j=0;j<7;j++){
+    const c=[0xb9b2a7,0x978c80,0xe1dbcd,stone,0x8f8274,0x82a14e,0x8baa57][j]
+    let a=prev[j],b=row[j],d=row[j+1],e=prev[j+1]
+    if(j>4)quad(a.slice(0,3),b.slice(0,3),d.slice(0,3),e.slice(0,3),c,6)
+    else if(side>0)quad(e,d,b,a,c,j,89,j!==1&&j!==4)
+    else quad(a,b,d,e,c,j,89,j!==1&&j!==4)
+   }
+   prev=row
+  }
+ }
+ const join=[[3.627,35.94,.039,.054,.806,.041],[3.627,34.52,.051,.139,1.746,.162],
+  [3.627,32.692,.055,.177,2.244,.202],[3.633,30.23],[3.68,29.52],[3.84,28.91],[4.1,28.4],
+  [4.45,27.97],[4.91,27.65],[5.47,27.42],[6.14,27.27],[6.89,27.22]]
+ for(const s of [-1,1]){
+  const arm=join.map(([x,z,h])=>[s*x,z,h??.055])
+  // The dark shared apron ends at 27.101. Close the paved crossing level
+  // with its top, falling gently through the gap to the perimeter loop.
+  pave([...arm,[6.89*s,27.101,.055],[0,27.101,.055],[0,32.692,.055],[0,34.52,.051],[0,35.94,.039]],road,1)
+  pave([[0,35.94,.039],arm[0],[s*3.627,s<0?39.914:40.771,.005],[0,40.365,.005]],road,1)
+ }
+ const right=[...join,[8.132,27.22,.055,.188,1.487,.218],[8.799,27.232,.055,.184,.896,.158],
+  [9.163,27.3,.055,.168,.745,.164],[9.452,27.49,.055,.156,.649,.133],[9.623,27.79,.052,.146,.62,.124],
+  [9.703,28.15,.052,.147,.918,.155],[9.703,29.656,.052,.141,1.44,.181],[9.703,30.44,.046,.114,1.64,.133],
+  [9.703,31.339,.013,.051,1.46,.083]]
+ verge(right,1)
+ const rightLip=right.slice(join.length-1)
+ pave([...rightLip,[9.853,31.339,.013],[9.853,27.101,.055],[6.89,27.101,.055]],road,1)
+ const turn=[[-18.61,27.217,.055,.174,2.213,.284],[-20.931,27.184,.053,.166,2.104,.245],
+  [-22.693,26.892,.05,.166,2.286,.184],[-24.346,26.171,.048,.181,2.483,.273],
+  [-25.711,25.064,.044,.184,2.652,.251],[-26.656,23.605,.041,.182,2.481,.299],
+  [-27.302,21.906,.038,.18,2.579,.312],[-27.485,20.197,.036,.177,2.637,.274]]
+ const shore=v=>v< -11.575?-29.45852-(11.575+v)*.022132:
+  v<1.997?-29.90425+(1.997-v)*.032843:-29.90425-(v-1.997)*.036266
+ const strand=[18.24,16.137,13.283,11.19,9.24,6.036,3.697,1.997,-.664,-3.294,-5.736,-8.697,-11.575,-14.867,-18.481,-21.271]
+ const bank=strand.map((v,i)=>{
+  const t=i===0||i===15?.002:.078
+  return [-27.485,v,.036,.178,-27.485-shore(v)-.16,.267+.058*sin(v*.707),t]
+ })
+ const bankLine=[...join.map(([x,...rest])=>[-x,...rest]),...turn,...bank]
+ pave([[-6.89,27.22,.055],...turn,[-27.485,18.24,.036],[-25.891,18.24,.068],[-24.466,18.24,.052],[-22.448,21.858,.032],[-19.9,21.858,.055],
+  [-19.9,27.101,.055],[-6.89,27.101,.055]],road,1)
+ // This curb eases down to the existing granite at the western access
+ // ramp. Its rail posts and both threshold faces stay in place.
+ pave([[-24.466,18.24,.052],[-24.09,18.24,.074],[-22.976,18.24,.125],[-22.448,18.24,.172],[-22.448,21.858,.032]],foot,0)
+ // River elevations follow the shoreline kinks, with the ashlar face
+ // slightly forward of the continuous retaining wall beneath the water.
+ let cap,run=0
+ for(let i=0;i<bank.length;i++){
+  let [x,v,,,,,y]=bank[i],u=shore(v)
+  if(cap)run+=hypot(u+.16-cap[0][0],v-cap[0][1])
+  const lip=(r,h)=>[u+r,v,h,run,r-.152-h]
+  const row=[lip(.16,y),lip(.16,y+.028),lip(-.083,y+.028),lip(-.101,y+.01),lip(-.101,-.142),
+   lip(-.053,-.142),lip(-.053,-.947),lip(-.07,-.947),lip(-.07,-1.345)]
+  if(cap)for(let j=0;j<8;j++){
+   const c=[0x887e6d,0xc7bca7,0xdfd0b9,0xb9a791,0x83715c,0x988774,0x776d5d,0x636554][j]
+   quad(cap[j],row[j],row[j+1],cap[j+1],c,2,91,false)
+  }
+  cap=row
+ }
+ // Service lane and side landing. Follow the left wall as far as its
+ // corner, where the landing falls continuously to meet the rear court.
+ let prev
+ for(const [v,t] of [[18.24,0],[16.276,.61],[15.644,1],[9.313,1],[3.3,1],[-1.82,1],[-8.076,1],[-13.439,1],[-15.74,.47],[-17.199,0]]){
+  const p=(x,h)=>[x,v,h,v+.17,x+24.466]
+  const row=[p(-27.485,.036),p(-25.891,.068),p(-24.466,.052),p(-24.267,.049),
+   p(-24.267,.065+t*.082),p(-24.245,.078+t*.086),p(-24.09,.078+t*.086),p(-24.09,.074+t*.082),
+   p(-23.061,.081+.09*t),p(-23.043,.091+.08*t),p(-23.003,.091+.08*t),p(-22.976,.125+.162*t),p(-22.952,.141+.166*t),p(-22.448,.172+.141*t)]
+  if(prev)for(let i=0;i<row.length-1;i++){
+   const c=[road,road,foot,0x867e73,0xe3d9c9,stone,0x908870,0xbcb4a6,0x888073,0x554f46,0x91897b,0xe4d9c6,0xcac2b5][i]
+   const k=i<2||i===7||i===12?91:89,v=i<2?1:i===2||i===7||i===12?0:i===3||i===10?1:3
+   quad(prev[i],prev[i+1],row[i+1],row[i],c,v,k)
+  }
+  prev=row
+ }
+ // The four piers under the rear overhang share the finished floor
+ // level, not the lower delivery court. Bring the landing under their feet.
+ group(()=>{
+  B(1.8635,-14.477,.006,48.623,2.074,.47,0xbcbaaf,12,-.785)
+  for(let i=0;i<2;i++){
+   const v=-15.514-i*.414,y=.476-i*.146
+   B(1.8635,v-.207,.004,48.623,.414,y-.15,0xb5b2a6,12,-.824)
+   B(1.8635,v-.011,y-.146,48.623,.03,.141,0x968d80)
+   B(1.8635,v+.004,y-.04,48.623,.097,.044,0xd8d0c2,6)
+  }
+ })
+ const rear=[[-27.485,-21.271,.036],[-26.41,-21.992,.039],[-24.58,-22.213,.04],
+  [-16,-22.213,.048],[-9,-22.213,.051],[2.07,-22.213,.051],[14.3,-22.213,.05],[23,-22.213,.042],
+  [25.433,-22.213,.023,.117,1.762,.162],[26.397,-22.39,.005,.046,.954,.041],[26.806,-22.39,.005,.024,.974,.027]]
+ verge([...bankLine,...rear.slice(1)],-1)
+ pave([...rear,[26.397,-17.199,.069],[-22.448,-17.199,.172],[-24.466,-17.199,.052],[-27.485,-17.199,.036]],road,1)
+ // Slot drain under the last tread. Each row shares the same fall as
+ // the service court, with a lower channel bed and short cross ties.
+ const deck=(x,z,h=0)=>[x,z,.172-(x+22.448)/48.623*(.103-.003*(z+17.199)/.857)+h]
+ const strips=[[-17.199,0],[-16.639,0],[-16.616,.005],[-16.616,-.034],[-16.524,-.034],[-16.524,.005],[-16.501,0],[-16.342,0]]
+ for(let i=1;i<strips.length;i++){
+  const p=strips[i-1],q=strips[i],c=[foot,0xa3a29b,0x65635d,0x403f38,0x65635d,0xa3a29b,foot][i-1]
+  quad(deck(-22.448,...p),deck(-22.448,...q),deck(26.175,...q),deck(26.175,...p),c,2,i===1||i===7?91:6)
+ }
+ for(let i=0;i<54;i++){
+  const a=i*.899-22.438,b=a+.063
+  quad(deck(a,-16.616,.004),deck(a,-16.524,.004),deck(b,-16.524,.004),deck(b,-16.616,.004),0x706e67,0,6,false)
+ }
+ const tail=[[23.154,31.316,.011,.064,1.106,.069],[23.154,30.052,.052,.164,1.191,.198],
+  [23.154,28.547,.052,.164,1.111,.174],[23.301,27.961,.055,.165,.879,.153],
+  [23.621,27.558,.055,.169,.791,.142],[24.153,27.318,.055,.177,1.074,.169],
+  [24.76,27.223,.055,.168,1.262,.187],[25.421,27.121,.055,.144,1.081,.163],
+  [25.964,26.932,.055,.126,1.529,.128],[26.462,26.603,.032,.102,1.678,.096],
+  [26.877,26.427,.017,.068,1.795,.061],[27.319,26.287,.005,.023,1.994,.028]]
+ verge(tail,1)
+ pave([...tail,[26.872,26.1,.055],[23.147,26.1,.055],[23.147,31.316,.011]],road,1)
+ // Pick up the inside edge of the existing gutter round the bend.
+ // Leave the final two rows of parked scooters on their own level pads.
+ pave([[26.872,26.1,.055],tail[tail.length-1],[28.441,25.928,.007],[28.784,25.728,.009],
+  [29.471,25.327,.009],[30.157,24.927,.009],[31.61,23.7,.009],[32.856,22.234,.009],
+  [33.848,20.5,.009],[34.437,18.644,.009],[34.617,17.422,.009],
+  [34.063,17.422,.006],[30.471,17.422,.026],[29.1715,17.422,.053],[26.872,17.422,.049]],road,1)
+ pave([[34.063,-17.199,.004],[34.1665,-17.199,.005],[34.1665,-9.113,.006],[34.829,-9.113,.003],
+  [34.83,-7.736,.009],[34.83,-6.289,.002],[34.861,-1.956,.002],[34.88,-.513,.009],
+  [34.899,.93,.002],[35.2525,.952,.008],[35.2525,9.1,.008],[35.005,9.105,.002],
+  [35.03,11.029,.009],[35.049,12.472,.009],[34.898,15.509,.009],[34.617,17.422,.009],
+  [34.063,17.422,.006],[34.063,-13.245,.006]],road,1)
+ // Short, slightly raised side walk between two scooter bays. Drop
+ // both ends into the parking surface, preserving the marked boxes.
+ const side=[[28.41,-11.189,.278],[28.41,-9.956,.832],[28.41,-8.747,1],[28.41,4.7,1],[28.41,6.31,.617],[28.41,7.204,.278]]
+ edge(side,1,false,0)
+ function apron(x,X,z,Z,h,H,c,k=0){
+  quad([x,z,h],[X,z,h],[X,Z,H],[x,Z,H],c,k)
+ }
+ for(let i=1;i<side.length;i++){
+  const [,,a]=side[i-1],[,,b]=side[i]
+  apron(26.175,28.244,side[i-1][1],side[i][1],.011+.112*a,.011+.112*b,foot)
+ }
+ apron(26.175,26.8495,-13.245,-11.189,.055,.042,foot,2)
+ apron(26.175,26.8625,7.204,15.644,.042,.076,foot,2)
+ apron(26.648,26.8625,15.644,16.117,.076,.067,foot,2)
+ pave([[26.175,-13.245,.055],[29.1715,-13.245,.053],[29.1715,-17.199,.024],
+  [30.471,-17.199,.004],[34.063,-17.199,.004],[34.1665,-17.199,.005],[34.1665,-18.8,.003],
+  [28.802,-18.8,.003],[26.807,-18.792,.003],[26.806,-22.171,.004],
+  [26.806,-22.39,.005],[26.397,-17.199,.069],[26.175,-17.199,.069]],road,1)
+ // Crosshatching and twin groups of short white bars are on the same
+ // fall as the asphalt. Both stop before the two outer rows of wheels.
+ const height=x=>x<29.1715?.053:x<30.471?.053-(x-29.1715)*.027/1.2995:.026-(x-30.471)*.02/3.592
+ for(let [x,u] of [[29.1715,30.471],[30.471,34.063]]){
+  quad([x,-13.245,height(x)],[u,-13.245,height(u)],[u,17.422,height(u)],[x,17.422,height(x)],road,1)
+  quad([x,-13.245,height(x)],[u,-13.245,height(u)],[u,-17.199,u===29.1715?.024:.004],[x,-17.199,x===29.1715?.024:.004],road,1)
+ }
+ apron(28.41,29.1715,-11.189,7.204,.053,.053,road,1)
+ const bar=(x,z,y)=>[x,z,max(.006,height(x))+y]
+ for(const s of [-1,1]){
+  for(const [x,u] of [[28.686,29.1715],[29.1715,30.471],[30.471,31.652],[31.652,34.063],[34.063,34.641]]){
+   const v=t=>-4.166+s*(t-31.652)*1.235,d=s===1?.009:.015
+   quad(bar(x,v(x)-.169,d),bar(x,v(x)+.169,d),bar(u,v(u)+.169,d),bar(u,v(u)-.169,d),gold,1,91,false)
+  }
+  for(let j=0;j<10;j++){
+   const x=28.807+j*.624,a=x-.136,b=x+.136,z=-4.166+s*4.789
+   quad(bar(a,z-.697,.008),bar(b,z-.697,.008),bar(b,z+.697,.008),bar(a,z+.697,.008),mark,1,91,false)
+  }
+ }
+ for(const z of [-12.404,2.84,7.66,12.48])panel(31.817,z-.913,31.817,z+.913,.062,gold,1,.028)
+ for(const x of [-16.734,-11.763,-6.792,6.619,11.59,16.561,21.532])panel(x-.935,23.934,x+.935,23.934,.06,gold,1,.063)
+ // Replace the old rectangular patch with one continuous finish up to
+ // the surveyed wheel pads. Cut around the thin lip of the shared-bike bay.
+ pave([[-19.9,20.7225],[26.872,20.7225],[26.872,26.1],[23.147,26.1],[23.147,27.05],
+  [9.853,27.05],[9.853,27.101],[-19.9,27.101]],road,1,.055)
+ for(const [a,b] of [[-19.9,-18.595],[25.682,26.872]])apron(a,b,18.353,20.7225,.055,.055,road,1)
+ // Stone thresholds opposite the first-floor entrance and the outdoor
+ // escalator. The white edge stops at the final blue cone in the film.
+ for(const [a,b] of [[-11.401,-8.012],[-3.545,3.717],[8.602,11.522],[17.178,25.682]]){
+  apron(a,b,18.353,18.437,.055,.055,foot,1)
+  pave([[a,18.437],[b,18.437],[b,20.7225],[a,20.7225]],0xb8b6ae,0,.068)
+  panel(a+.019,20.623,b-.015,20.623,.056,mark,1,.076)
+ }
+ const arrow=[[1.753,34.13],[1.753,33.064],[1.085,32.661],[1.035,32.835],[.739,32.32],[1.338,32.345],
+  [1.18,32.489],[1.828,32.864],[2.476,32.489],[2.318,32.345],[2.917,32.32],[2.621,32.835],[2.571,32.661],
+  [1.903,33.064],[1.903,34.13]]
+ pave(arrow.map(([x,z])=>[x,z,.063-max(0,z-32.692)*.00219]),0xd9d5c6,1)
+ for(let z of [29.433,33.471])panel(0,z-.838,0,z+.838,.064,gold,1,z<30?.063:.062)
+ // Flush iron drains sit against the stone channel. Run the bars across
+ // the short dimension and pick up the height at the centre of each lid.
+ const level=(x,z)=>site.level(...pt(x,z))
+ group(()=>{
+  for(const [x,z,a] of [[-10.453,26.937,0],[6.736,26.964,0],[24.652,26.914,0],[-27.249,9.941,PI/2],
+   [-27.249,-7.753,PI/2],[-24.724,-1.734,PI/2],[-12.391,-21.973,0],[29.513,2.034,PI/2]]){
+   const y=level(x,z)
+   at(x,z,a,()=>{
+    B(0,0,y-.008,.702,.356,.018,0x373f41,6)
+    for(let i of [-1,1])B(0,i*.161,y+.009,.703,.033,.008,0x555855,6)
+    for(let i=-6;i<=6;i++)B(i*.055,0,y+.009,.028,.295,.008,0x5c6260,6)
+   })
+  }
+  for(const [x,z] of [[11.984,24.487],[-17.593,22.655],[-26.103,14.536],[2.893,-19.207]]){
+   const y=level(x,z)
+   for(let i=0;i<12;i++){
+    const a=i*PI/6,b=(i+1)*PI/6
+    const lid=(r,t,h)=>[x+cos(t)*r,z+sin(t)*r,y+h]
+    const rim=t=>lid(.356,t,level(x+.356*cos(t),z+.356*sin(t))-y+.006)
+    const l=rim(a),r=rim(b)
+    quad(l,r,lid(.315,b,.017),lid(.315,a,.017),0x474e4c,0,6,false)
+    quad(l,r,lid(.356,b,-.009),lid(.356,a,-.009),0x363937,0,6,false)
+    site.tri(pt(...lid(.315,a,.017)),pt(...lid(.315,b,.017)),pt(x,z,y+.017),0x626562,6,0,false)
+   }
+   for(let i=-3;i<=3;i++)B(x,z+i*.067,y+.017,sqrt(.298*.298-(i*.067)**2)*2,.014,.004,0x454847,6)
+   for(let s of [-1,1])B(x+s*.184,z,y+.021,.035,.072,.006,0x323633,6)
+  }
+  // Low Y-head fittings and red standpipe seen beside the turning curb.
+  for(let [x,z,a] of [[25.493,29.668,-.42],[12.312,35.316,0],[-28.334,5.445,PI/2],[-28.271,-13.561,PI/2]]){
+   const y=level(x,z)
+   at(x,z,a,()=>{
+    const metal=0x4a5759
+    B(0,0,y-.048,.247,.247,.119,metal)
+    B(0,0,y,.141,.141,.664,0x636967)
+    B(0,0,y+.643,.088,.092,2.619,metal)
+    B(0,0,y+3.23,.135,.135,.103,0x606866)
+    for(let s of [-1,1])overheadBar(.018*s,0,y+3.303,.301*s,0,y+3.593,.047,metal)
+    B(0,0,y+3.577,.562,.562,.052,0xffedc2,4)
+    B(0,0,y+3.624,.666,.666,.052,metal)
+    B(0,0,y+3.675,.428,.428,.049,0x596869)
+   })
+   const [u,v]=pt(x,z)
+   lamps.push([u,y+3.601,v])
+  }
+  const x=8.668,z=28.689,h=level(x,z)
+  B(x,z,h-.061,.5,.51,.107,0x938c7d)
+  B(x,z,h+.041,.197,.197,.603,0xbc3125)
+  for(let dy of [.083,.589])B(x,z,h+dy,.263,.265,.065,0x8c3226)
+  B(x,z,h+.653,.213,.213,.037,0xbf442c)
+  B(x,z,h+.69,.107,.107,.046,0xad3930)
+  B(x,z,h+.362,.452,.145,.144,0xb53429)
+  for(let s of [-1,1])B(x+s*.207,z,h+.356,.052,.16,.156,0x77241e)
+ })
+ // The planted strip is narrowest by the service court. Alternate low
+ // shrubs and open reeds to leave views of the ground-floor glazing.
+ const start=seed
+ seed=8774301
+ const bush=(u,v,r,h)=>{
+  const [x,z]=pt(u,v)
+  jwBoxwood(x,z,level(u,v)-.071,r,h)
+ }
+ for(let [x,z,n,dx,dz,r,h] of [[-18.27,28.411,13,.745,0,.569,.77],[23.923,28.857,4,.681,0,.54,.639],
+  [10.915,32.041,4,0,.866,.651,.673],[-28.392,-17.941,5,0,.866,.491,.646],
+  [-28.431,-8.59,4,0,.854,.532,.782],[-28.645,1.357,3,0,.778,.545,.584],
+  [-28.786,11.606,6,0,.882,.621,.866],[-19.776,-23.544,6,1.321,0,.842,.969],
+  [8.006,-23.638,5,1.071,0,.803,.893]]){
+  for(let i=0;i<n;i++)bush(x+i*dx+.053*sin(i*9.3),z+i*dz+.063*cos(i*2.37),r+.073*sin(i*1.41),h+.057*cos(i*3.292))
+ }
+ for(const [x,z,h,c] of [[-28.276,-11.437,6.74,.194],[-28.647,-4.144,6.02,.544],[-28.901,7.66,7.43,.213],
+  [-29.047,18.534,8.04,.421],[-25.212,27.43,6.16,.148],[-8.463,-24.451,8.048,.459],[16.579,-24.117,7.943,.191]]){
+  const [u,v]=pt(x,z)
+  tree(u,v,h,c,{planted:true,crown:.786,trunk:.427})
+ }
+ group(()=>{
+  for(let i=0;i<67;i++){
+   const z=-19.144+i*.555+.225*sin(i*1.87),x=shore(z)+.516+.165*sin(i*3.753),y=level(x,z)
+   const h=.162+.297*(.5+.5*cos(i*2.512))+.174*sin(z*.71)**2
+   const n=i%4===1?3:i%4===3?7:4
+   for(let k=0;k<n;k++){
+    const a=k*2.401+i*1.41,t=.182+1.047*k/n,len=h*(1.04-.554*k/n),w=.043+.022*cos(i*.172),r=.5*len*sin(t)
+    B(x+cos(a)*r,z-sin(a)*r,y-(1-cos(t))*len*.5-.024,w,w*.61,len,k<2?0x608438:0x89a44e,38,-t,a)
+   }
+   if(i%4===3){
+    const r=.913*h*sin(.182),a=i*1.41
+    B(x+cos(a)*r,z-sin(a)*r,y+.856*h,.056,.054,h*.346,0x9d6e33,38,-.182,a)
+   }
+  }
+ })
+ seed=start
+}
+
+// Back drive at the NE return of Life Sciences. Use the tangent of the
+// first run of road 2 so the east end meets its stone lip squarely.
+function jwBioShelter(site){
+ const {sin,cos,hypot,atan2,PI}=Math
+ const base=[1043.75,315.44,-atan2(12.64,34.11)/jwDegree]
+ const {pt,group,edge,mouth}=jwPavedYard(site,...base)
+ const asphalt=0x818286,slab=0xc5bdae
+ function strip(a,b,c,v=1){
+  for(let i=1;i<a.length;i++)site.quad(pt(...a[i-1]),pt(...a[i]),pt(...b[i]),pt(...b[i-1]),c,91,v)
+ }
+ // Incoming path 7 and outgoing path 2 have different tangents. The
+ // west edge of the pavement stays level across the bike shelter.
+ // Snap exactly to the survey's centimetre grid, including the angle
+ // of the two ends. Align the tile joints in world coordinates too.
+ function join(x,z,u,v){
+  const [i,j]=jwLocal(x,z,...base),[p,q]=jwLocal(u,v,...base)
+  return [(i+p)/2,(j+q)/2,atan2(q-j,p-i),.058,.058,hypot(p-i,q-j)*.5]
+ }
+ function footpath(rows){
+  let last,s=0
+  for(let i=0;i<rows.length;i++){
+   const [x,z,ang=0,h=.108,e=h,r=1.16]=rows[i]
+   if(i)s+=hypot(x-rows[i-1][0],z-rows[i-1][1])
+   const at=(r,y,stone=false)=>stone?pt(x+r*cos(ang),z+r*sin(ang),y,s/1.016,r):pt(x+r*cos(ang),z+r*sin(ang),y)
+   const section=(d,y)=>[at(r*d,.058,true),at((r+.017)*d,y,true),at((r+.14)*d,y,true),at((r+.14)*d,-.009,true)]
+   const row=[at(-r,.058).slice(0,3),at(r,.058).slice(0,3),section(-1,h),section(1,e)]
+   if(last){
+    site.quad(last[0],last[1],row[1],row[0],slab,91,0)
+    for(let j=2;j<=3;j++)for(let k=0;k<3;k++){
+     const p=last[j],q=row[j],color=[0xd6cdc0,0xbdb6aa,0x918778][k]
+     if(j===2)site.quad(p[k],p[k+1],q[k+1],q[k],color,89,k+1)
+     else site.quad(p[k],q[k],q[k+1],p[k+1],color,89,k+1)
+    }
+   }
+   last=row
+  }
+ }
+ footpath([join(1032.67,310.51,1034.17,308.74),[-7.23,-8.01,-.31],[-7.04,-7,-.03],
+  [-7.14,-6,.242],[-7.77,-4.13,.331],[-8.17,-2.8,.176],[-8.285,-1.97,0,.108,.08],
+  [-8.285,-1.1,0,.108,.058],[-8.285,4.19,0,.108,.058],[-8.285,5.48,0,.058]])
+ footpath([[-8.285,10.34,0,.058],join(1038.72,329.04,1040.89,328.23)])
+ // Flush rails end against the main runs where the outer lip drops away.
+ for(const [x,z,a,,,r] of [join(1032.67,310.51,1034.17,308.74),join(1038.72,329.04,1040.89,328.23)]){
+  for(const d of [-1,1]){
+   const cap=(v,h)=>pt(x+d*v*cos(a),z+d*v*sin(a),h)
+   const p=[cap(r,.058),cap(r+.14,.058),cap(r+.14,-.009),cap(r,-.009)]
+   if((d>0)!==(z<0))p.reverse()
+   site.quad(...p,0x978c7c,88,0,false)
+  }
+ }
+ // Unbroken dropped crossing. The small height change is taken up on
+ // the road side, while the tiles and the garage side meet at 58 mm.
+ mouth(2,-3.84,-2.83,5.10,10.63)
+ const cross=[[-3.194,.012],[-4.06,.058],[-4.39,.058],[-6.43,.058],[-6.985,.058],[-9.585,.058]]
+ strip(cross.map(([x,y])=>[x,5.48,y]),cross.map(([x,y])=>[x,10.34,y]),asphalt)
+ const deck=[[-4.06,.117],[-4.39,.112],[-6.43,.112],[-6.985,.058]]
+ strip(deck.map(([x,y])=>[x,-1.10,y]),deck.map(([x,y])=>[x,5.14,y]),0xafa9a0,2)
+ strip(deck.map(([x,y])=>[x,5.14,y]),deck.map(([x])=>[x,5.48,.058]),0x9c968c,2)
+ // The exposed end turns back into turf under the low eave.
+ for(let i=1;i<deck.length;i++){
+  const [u,y]=deck[i-1],[v,h]=deck[i]
+  site.quad(pt(u,-1.1,-.009),pt(v,-1.1,-.009),pt(v,-1.1,h),pt(u,-1.1,y),0x837c71,88,0,false)
+ }
+ site.quad(pt(-4.06,-1.1,.117),pt(-4.06,5.14,.117),pt(-4.06,5.14,-.009),pt(-4.06,-1.1,-.009),0x857e74,88,0,false)
+ const north=[[-9.585,5.48],[-10.74,5.38],[-11.97,5],[-13.51,4.1],[-15.45,2.91],
+  [-17.05,2.41],[-24.57,1.71],[-29.83,1.66],[-31.56,1.91],[-32.9,2.64],[-33.97,3.83],[-34.36,5.41],[-34.6,8.41],[-35.17,14.74],[-35.05,15.92],[-34.69,16.31],[-30.67,16.67]]
+ const south=[[-9.585,10.34],[-9.86,10.52],[-10.01,10.91],[-10.01,19.91],[-10.32,20.18],
+  [-14.26,20.18],[-14.57,19.85],[-14.64,10.04],[-14.92,8.8],[-15.46,8.14],[-16.47,7.56],
+  [-24.71,6.82],[-26.73,6.82],[-28.34,7.35],[-29.09,8.06],[-29.41,9.12],[-30.1,16.2]]
+ // Shared slab triangulation, including the bend and the short loading
+ // apron beside the building. The openings stay clear of upright kerbs.
+ site.fill([...north,...south.slice().reverse()].map(([x,z])=>[...jwWorld(...base,x,z),x,z]),.058,asphalt,91,1)
+ north[0].push(.286);north[1].push(.78)
+ south[0].push(.286);south[1].push(.44);south[2].push(.66)
+ const rim=[...north,...south.slice().reverse()]
+ edge(rim,1,false,.61)
+ edge([[-6.985,10.34,.286],[-6.42,10.34,.73],[-4.81,10.34,.73],[-4.16,10.34,.25]],1,false,.59)
+ // Narrow shade strips get their own crowned turf and tree soil, set back
+ // from both paving runs. Painted bases stop at the first branching point.
+ function plane(x,z,h,r){
+  const trunk=.53
+  let last
+  for(let i=0;i<=10;i++){
+   const a=i*PI/5,dx=cos(a),dz=sin(a)
+   const xy=(d,y)=>pt(x+dx*d,z+dz*d,y)
+   const row=[xy(.43+.042*cos(3*a),.111),xy(.62+.035*cos(3*a),.098),xy(r,-.012)]
+   if(last){
+    site.tri(pt(x,z,.166),last[0],row[0],0x7c5238,91,5)
+    for(let j=1;j<=2;j++)site.quad(last[j-1],last[j],row[j],row[j-1],0x88af50,91,6)
+   }
+   last=row
+  }
+  at(x,z,0,()=>{
+   tree(0,0,h,.52,{trunk,planted:true,crown:.863})
+   const size=Math.round(h*.084*4)*.25*trunk+.024
+   B(0,0,.018,size,size,1.243,0xe1e0cf,6)
+  },.093)
+ }
+ const saved=seed
+ seed=330724
+ group(()=>{
+  reserve(...dot(-6.70,2.94),5.76,12.73,A)
+  reserve(...dot(-12.31,12.71),4.59,14.86,A)
+  reserve(...dot(-21.68,4.40),20.44,5.73,A)
+  reserve(...dot(-32.11,10.15),6.2,12.48,A)
+  plane(-5.46,11.61,8.68,1.03)
+  plane(-13.11,1.36,10.83,2.32)
+  plane(-21.74,-.59,11.33,2.11)
+  plane(-30.10,-.75,9.82,2.10)
+  // The line of blue cones and caution stripes lies along the building.
+  const white=0xe8e4cc,cobalt=0x224e6b
+  for(let i=0;i<4;i++){
+   const x=-10.398,z=11.64+i*2.55
+   B(x,z,.058,.346,.337,.044,0x303740)
+   for(let j=0;j<6;j++){
+    const size=.229-.03*j
+    B(x,z,.102+j*.09,size,size,.09,j===2||j===4?white:cobalt)
+   }
+   if(i>0){
+    overheadBar(x,z,.595,x,z-1.275,.383,.018,white)
+    overheadBar(x,z-1.275,.383,x,z-2.55,.595,.018,white)
+   }
+  }
+  const paint=0xe2d18a
+  for(let d of duo)B(-13.48+d*.729,15.285,.059,.061,8.14,.007,paint,6)
+  for(let i=0;i<7;i++)B(-13.48,11.89+i*1.14,.059,1.748,.087,.007,paint,6,0,.629)
+  // Formed sheet over arched light-gauge hoops. Cantilevered posts
+  // are set against the main road, leaving the pavement side open.
+  const dark=0x465663,steel=0x7d8e9b,cap=0xc2ccd1
+  const roof=[[-7.04,2.51],[-6.36,2.71],[-5.68,2.79],[-5.04,2.75],[-4.43,2.60],[-3.87,2.32]]
+  for(let i=1;i<roof.length;i++){
+   const [x,y]=roof[i-1],[u,h]=roof[i]
+   B((x+u)*.5,2.01,(y+h)*.5-.026,hypot(x-u,y-h)+.012,6.32,.052,i%2?0xa7b8bf:0xacbdc7,-1,atan2(h-y,u-x))
+   for(let j=-3;j<=3;j++)overheadBar(x,2.01+1.048*j,y-.003,u,2.01+1.048*j,h-.003,.065,j%3?steel:cap)
+  }
+  for(const [x,y] of [roof[0],roof[2],roof[5]])B(x,2.01,y-.118,.083,6.39,.134,dark,6)
+  for(const z of [-.87,2.01,4.89]){
+   B(-4.32,z,.111,.332,.33,.183,0x8c8981,6)
+   B(-4.32,z,.288,.231,.228,.037,dark)
+   B(-4.32,z,.316,.111,.126,2.159,steel,6)
+   B(-4.32,z,.417,.119,.14,.28,dark)
+   B(-4.32,z,1.057,.116,.137,.069,0xe9e6d2)
+   overheadBar(-4.32,z,1.75,-5.34,z,2.417,.072,dark)
+   overheadBar(-4.32,z,2.40,-6.98,z,2.407,.091,steel)
+   for(const [x,y] of roof.slice(1,5))B(x,z,2.422,.037,.063,y-2.45,dark)
+  }
+  // Small return on the gutter and a downpipe behind the last post.
+  B(-3.815,2.01,2.231,.035,6.37,.071,steel)
+  B(-3.832,2.01,2.201,.134,6.37,.039,steel)
+  B(-4.193,4.888,.127,.062,.065,1.887,steel)
+  overheadBar(-4.193,4.888,2.011,-3.883,4.888,2.216,.065,steel)
+  for(const y of [.438,.851])B(-4.32,2.01,y,.046,5.73,.042,steel)
+  for(let i=0;i<7;i++){
+   const z=-.454+.826*i
+   for(const side of duo){
+    const v=z+.092*side
+    overheadBar(-4.91,v,.121,-4.49,v,.493,.026,steel)
+    B(-4.49,v,.109,.027,.027,.391,steel)
+   }
+   B(-4.49,z,.481,.031,.212,.04,cap)
+   if(i!==2&&i!==4)parkJW(-5.61+(i%3)*.046,z,.112,.023*(i-3),[1,2,3,7,8,5,4][i],false,-1,false)
+  }
+ })
+ seed=saved
+}
+
+
+// Lane 2 looking south. Positive offsets are against Life Sciences.
+// The cycle strip is the east extension of the sidewalk at 58 mm.
+function jwWestParking(site){
+ const {sin,cos,PI,hypot,atan2}=Math
+ const lane=jwSurvey.paths[2][2]
+ function place(m,v,fn){
+  for(let i=1;i<lane.length;i++){
+   const [x,z]=lane[i-1],[u,w]=lane[i],l=hypot(u-x,w-z)
+   if(m>l){m-=l;continue}
+   const c=(u-x)/l,s=(w-z)/l
+   at(x+m*c-v*s,z+m*s+v*c,-atan2(s,c),fn)
+   return
+  }
+ }
+ const asphalt=.003,deck=.058
+ const saved=seed
+ seed=340012
+ // The first small hatch has a short, steep rear window and red
+ // corner lamps. The other cars share its chassis and wheel mesh.
+ function car(col,body){
+  const hatch=body===0,tall=body===2,plain=body===1
+  const tyre=0x292c31,trim=0x393d42,sill=tint(col,.73),light=tint(col,1.067)
+  const steel=0xb2b8b7,glass=tall?0x374953:hatch?0x364955:0x435565
+  const start=boxes.length,roof=tall?1.589:hatch?1.434:1.351
+  const belt=tall?.959:.905,front=1.315,tail=plain?-1.426:-1.917
+  soft(0,0,1.985,4.372,0,1.65)
+  // Thin polygon under each parked car restores the occlusion lost
+  // where the raised asphalt covers the static terrain contact pass.
+  site.fill([[-.758,-2.035],[.758,-2.035],[.916,-1.711],[.916,1.732],[.726,2.032],[-.726,2.032],[-.916,1.732],[-.916,-1.711]].map(([x,z])=>dot(x,z)),Y+.0018,0x54565a,91,1,false)
+  B(0,0,.173,1.466,3.961,.391,tyre,6)
+  B(0,0,.274,1.733,1.965,.39,col,6)
+  B(0,0,.231,1.74,1.954,.057,sill,6)
+  B(0,0,.62,1.752,4.018,belt-.62,col,6)
+  B(0,0,belt-.055,1.724,4.015,.075,light,6)
+  B(0,1.59,belt+.018,1.52,.714,.044,col,6)
+  if(plain)B(0,-1.659,belt+.017,1.582,.667,.054,light,6)
+  for(const a of duo){
+   B(0,a*1.884,.294,1.671,.387,.373,col,6)
+   B(0,a*2.069,.364,1.505,.094,.403,col,6)
+   B(0,a*2.117,.357,1.113,.03,.084,sill,6)
+   B(0,a*2.126,.526,.521,.027,.177,trim,6)
+   B(0,a*2.148,.54,.459,.021,.145,0x305889,6)
+   // A blue plate and two studs, without identifying numbers.
+   for(const k of duo)B(k*.188,a*2.159,.64,.019,.009,.015,steel,6)
+   for(const j of [-.158,-.051,.021,.083,.146])B(j,a*2.161,.579,.037,.007,.054,0xa9bfcb,6)
+   for(const b of duo){
+    B(a*.776,b*1.324,.295,.149,.738,.351,tyre,6)
+    at(a*.808,b*1.324,PI/2,()=>jwWheel(0,.329,.187,tint(col,.96),true,false))
+    for(let n=0;n<3;n++)B(a*.913,b*1.324,.307,.39,.023,.043,0x99a5a8,overheadSteel,n*PI/3,PI/2)
+    B(a*.924,b*1.324,.295,.023,.071,.072,0xbfc4bf,6)
+    B(a*.865,b*.566,belt-.14,.049,.181,.036,sill,6)
+    B(a*.869,b*.566,belt-.123,.049,.163,.027,light,6)
+    B(a*.827,b*1.821,.37,.079,.262,.26,col,6)
+    // Fold the painted fender over the two shoulders of the tyre.
+    for(let e of duo)B(a*.829,b*(1.324+e*.266),.569,.256,.078,.101,col,overheadSteel,-b*e*.783,-PI/2)
+    B(a*.888,b*1.314,.702,.024,.27,.019,light,6)
+   }
+   B(a*.87,-.209,.326,.018,.016,belt-.335,sill,6)
+   B(a*.877,-1.032,.649,.012,.021,belt-.654,sill,6)
+   B(a*.88,.397,belt-.021,.017,1.061,.039,trim,6)
+   B(a*.88,plain?-.74:-.989,belt-.021,.017,plain?1.221:1.711,.039,trim,6)
+   B(a*.866,1.797,.556,.026,.141,.035,0xe0ac63,6)
+   B(a*.616,2.099,.475,.191,.042,.063,0xdad5c8,6)
+   B(a*.606,-2.097,.476,.169,.04,.045,0x8a2e2c,6)
+   B(a*.823,-1.922,.691,.115,.23,.117,0x8a2e2c,6)
+   B(a*.862,.739,belt+.025,.166,.078,.046,trim,6)
+   B(a*.954,.798,belt+.059,.152,.166,.105,col,6)
+   B(a*.954,.71,belt+.065,.111,.021,.079,glass,6)
+   B(a*.581,2.065,.697,.428,.121,.132,0xe4e2cf,6)
+   B(a*.642,2.128,.714,.219,.018,.034,0xffefd4,6)
+   B(a*.602,-2.078,.692,.411,.105,.144,0x982934,6)
+   B(a*.729,-2.05,.767,.193,.149,hatch?.131:.096,0xb43a36,6)
+   B(a*.578,-2.138,.704,.17,.018,.03,0xe4c4af,6)
+  }
+  B(0,-2.119,.79,.825,.037,.047,steel,6)
+  B(0,-2.125,.815,.077,.051,.075,0xc3c6c6,6)
+  B(0,2.09,.443,.953,.055,.307,tyre,6)
+  for(let k=0;k<3;k++)B(0,2.128,.447+k*.109,.79,.026,.019,0x747c7e,6)
+  // Taper the roof, rear quarter window, pillars and windscreen in
+  // matching small courses. The driver's side remains fully modelled.
+  const count=6,h=(roof-belt-.015)/count
+  const rise=h*count,rake=tall?.268:hatch?.375:.765,nose=tall?.678:.844
+  for(let j=0;j<count;j++){
+   const t=(j+.5)/count,y=belt+.016+h*j
+   const a=tail+rake*t,b=front-nose*t
+   const w=.831-.139*t
+   B(0,(a+b)*.5,y,2*w,b-a,h+.001,tint(glass,.879+.223*t),6)
+   for(const e of duo){
+    B(e*w*.97,a+.051,y,.086,.079+rake/count,h+.002,col,6)
+    B(e*w*.977,b-.033,y,.088,nose/count+.041,h+.003,light,6)
+    B(e*w,-.267,y,.023,.099,h+.002,trim,6)
+    if(!plain)B(e*w,-1.188,y,.022,.08,h+.002,trim,6)
+   }
+  }
+  // Raked panes sit flush with the pixel stepped A and C pillars.
+  // A narrow dark seal and a slate highlight break the reflections.
+  function pane(side,slope,bottom){
+   const len=hypot(rise,slope),tilt=atan2(rise,slope)
+   function band(t,n,w,key,offset=0){
+    const z=bottom+side*(t*slope-slope/(2*count)-.006-offset)
+    B(0,z,belt+.013+rise*t-.012,len*n,w,.024,key,overheadSteel,tilt,-side*PI/2)
+   }
+   band(.5,1,1.272,tint(glass,.968))
+   band(.171,.337,1.378,tint(glass,.86),.005)
+   band(.806,.226,1.262,tint(glass,1.22),.006)
+   band(.951,.083,1.265,trim,.008)
+   band(.027,.079,1.501,trim,.012)
+   if(side<0){
+    for(let u of [-.28,.28])B(u,bottom+.019,belt+.033,.522,.023,.038,tyre,6,0,-.074)
+   }else if(!plain){
+    for(const t of [.36,.61])band(t,.019,1.203,0x526777,.01)
+    B(-.106,bottom+slope*(.087/rise-.5/count)-.029,belt+.084,.747,.036,.032,tyre,6,0,-.023)
+   }
+  }
+  pane(1,rake,tail)
+  pane(-1,nose,front)
+  const r=tail+(tall?.263:hatch?.337:.698),f=front-(tall?.612:.763)
+  B(0,(f+r)/2,roof-.016,1.472,f-r,.087,col,6)
+  B(0,(f+r)/2,roof+.066,1.334,f-r-.187,.05,light,6)
+  if(!plain){
+   B(0,r-.041,roof-.019,1.385,.202,.07,col,6)
+   B(0,r-.15,roof-.037,.369,.028,.036,0xb32c30,6)
+  }
+  if(tall)for(let e of duo)B(e*.598,(f+r)/2,roof+.103,.051,f-r-.348,.051,steel,6)
+  const [x,z]=dot(0,0)
+  current.rideBounds??=new Map()
+  current.rideBounds.set(start,{end:boxes.length,o:{x,z,w:1.034,d:2.169,c:cos(A),s:sin(A),top:Y+roof+.157,base:Y+.098,kind:0,n:part}})
+ }
+ // The interrupted white line seen alongside the wheels finishes
+ // before the stone court and resumes after the entrance.
+ function paint(m,u){
+  const joint=hypot(lane[1][0]-lane[0][0],lane[1][1]-lane[0][1])
+  if(m<joint&&u>joint){paint(m,joint-.024);paint(joint+.024,u);return}
+  place((m+u)/2,1.008,()=>B(0,0,.004,u-m,.074,.007,0xc9c6b8,6))
+ }
+ function divider(m){
+  place(m,2.03,()=>B(0,0,.004,.074,1.968,.007,0xd4d0c1,6))
+ }
+ paint(13.375,42.664)
+ paint(65.77,80.583)
+ for(const m of [13.375,18.256,23.144,28.036,32.943,37.777,42.664,65.77,70.705,75.644,80.583])divider(m)
+ for(const [m,v,a,c,k] of [[15.934,2.104,.23,0xa9a9aa,0],[20.626,2.088,-.71,0xecece8,1],
+  [25.526,2.161,.14,0x686d75,1],[30.479,2.106,-.52,0x858b8e,2],
+  [35.37,2.119,.41,0xc6c8c7,1],[40.193,2.144,-.16,0xedece4,0],
+  [68.147,2.09,-.16,0x565860,1],[73.166,2.137,.63,0xaba7a3,1]]){
+  place(m,v,()=>at(0,0,PI*.5+a*rad,()=>car(c,k),asphalt))
+ }
+ // A single rubber cone protects the rear corner of the silver hatch.
+ place(12.749,2.719,()=>{
+  B(0,0,.004,.36,.357,.062,0x333740,6)
+  for(let k=0;k<7;k++){
+   const d=.251-.026*k
+   B(0,0,.064+.079*k,d,d,.081,k===2||k===3?0xd6d6c6:0x2e4b50,6)
+  }
+  for(const a of duo)B(a*.031,0,.617,.014,.047,.074,0x353c41,6)
+  B(0,0,.683,.07,.047,.019,0x353c41,6)
+ })
+ // Whitewashed plane trees on both sides. The measured mature trunks
+ // stay in place, including the tree well where the walk narrows.
+ function wash(t,v,a=0){
+  const [x,z,,,,w]=t,y=site.level(x,z)
+  const r=Math.min(.794,7.038-Math.abs(v))
+  if(r>.36&&r>w*.76&&site.cover(x,z,r)>=0){
+   const rim=[],soil=[],root=[]
+   for(let i=0;i<10;i++){
+    const q=i*.2*PI+x,d=r*(.886+.112*sin(i*31.2+z)),u=cos(q)*d,k=sin(q)*d
+    rim.push([x+u,z+k,site.level(x+u,z+k)-.007])
+    soil.push([x+u*.82,z+k*.82,y+.056+.022*sin(x+i)])
+    root.push([x+u*.56,z+k*.56,y+.119])
+   }
+   for(let i=0;i<10;i++){
+    const j=(i+1)%10
+    site.quad(rim[i],rim[j],soil[j],soil[i],i%3?0x849050:0x958051,91,6)
+    site.tri(soil[i],soil[j],[x,z,y+.156],i%3?0x72533a:0x826647,88,0)
+   }
+   for(let i of [0,4,7]){
+    const [u,k,p]=root[i],d=soil[i]
+    overheadBar(x,z,y+.247,u,k,p,.104,0x674836)
+    overheadBar(u,k,p,d[0],d[1],d[2],.074,0x755337)
+   }
+  }
+  const top=1.171+.068*sin(x+z)
+  B(x,z,y-.012,w+.023,w+.023,top,0xe5e4d9,87,0,a)
+  B(x,z,y+top-.013,w+.018,w+.018,.049,0xdad8cb,87,0,a)
+  B(x,z,y+.004,w+.027,w+.027,.128,0xb7ad98,87,0,a)
+  at(x,z,a,()=>{
+   const d=.094*sin(x)
+   B(w/2+.006,d,y+top+.031,.008,w*.414,.031,0xdad9c7,87)
+   B(-w/2-.005,-d,y+top+.03,.008,w*.36,.052,0xe5e3d6,87)
+  })
+ }
+ const old=current.groveTrees||[]
+ for(const [m,v] of [[24.15,6.27],[24.15,-6.17],[33.81,6.59],[62.79,6.26],
+   [70.21,8.91],[77.05,-7.65],[82.11,-6.25],[82.11,6.34],[91.77,6.1]]){
+  let x,z
+  place(m,v,()=>{[x,z]=dot(0,0)})
+  const t=old.find(t=>Math.abs(t[0]-x)<.12&&Math.abs(t[1]-z)<.12)
+  if(t)wash(t,v)
+ }
+ for(const [m,v,h] of [[17.81,5.26,10.63],[32.24,-5.76,11.32],[16.57,-5.45,9.68],
+   [42.15,-5.57,10.28],[48.14,-5.58,10.68],[62.63,-5.486,10.92],
+   [70.54,-5.52,11.17],[67.48,5.238,9.39],[76.63,5.455,10.83]]){
+  let t
+  place(m,v,()=>{
+   const [x,z]=dot(0,0)
+   if(site.cover(x,z,.56)<0||old.some(r=>hypot(x-r[0],z-r[1])<3.49))return
+   at(0,0,0,()=>tree(0,0,h,.365+.092*sin(m),{planted:true,crown:.851,trunk:.484}),site.level(x,z)-.034)
+   t=[old[old.length-1],v,A]
+  })
+  if(t)wash(...t)
+ }
+ // Short roadside mast with two pale heads, between the limewashed trees.
+ place(66.237,-5.118,()=>{
+  const [x,z]=dot(0,0),y=site.level(x,z),enamel=0xd0d0c5
+  B(0,0,y-.027,.31,.29,.123,0x9f9d8f,6)
+  B(0,0,y+.084,.15,.15,.433,0xbcbeb7,6)
+  B(0,0,y+.49,.096,.097,3.081,enamel,6)
+  B(0,0,y+3.519,.109,.114,.873,0xd8d6cc,6)
+  B(0,.446,y+4.108,.086,1.046,.092,0xb9bbb7,6)
+  overheadBar(0,0,y+3.881,0,.776,y+4.122,.038,0xb0b0a4)
+  for(let j of duo){
+   const z=.581+j*.313
+   B(0,z,y+4.18,.049,.073,.126,0x7a827e,6)
+   B(0,z,y+4.289,.32,.149,.142,enamel,overheadSteel,-j*.134)
+   B(j*.16,z,y+4.285,.035,.12,.102,0x434948,6)
+   B(-j*.029,z,y+4.428,.34,.164,.027,0xb8bcb8,overheadSteel,-j*.134)
+  }
+ })
+ // Separate clusters, with breaks at the old tree well and the turns.
+ // Do not place bikes if a build has no corresponding hard standing.
+ for(const [start,end,ids] of [
+  [59.18,65.12,[17,2,0,3,0,1,3,11]],
+  [67.33,74.61,[5,7,21,10,2,3,0,3,2]],
+  [78.25,82.893,[17,13,9,7,19,3,0]]
+ ]){
+  for(let j=0;j<ids.length;j++){
+   const m=start+(end-start)*j/(ids.length-1)+.037*sin(start+j*13)
+   const v=-10.684+.08*sin(m*19.12)
+   place(m,v,()=>{
+    const [x,z]=dot(0,0)
+    if(Math.abs(site.level(x,z)-deck)>.002)return
+    const a=(j%4===3?-.5:.5)*PI+.106*sin(3.35*m)
+    const k=ids[j],motor=k>=7
+    parkJW(0,0,deck,a,k,motor,k===19?2:k===21?0:-1,false)
+   })
+  }
+ }
+ seed=saved
 }

@@ -76,21 +76,84 @@ function jwKerbs(){
  const cuts=[[-.275,.009],[0,.011],[0,.122],[.016,.138],[.18,.138],[.18,.112],[1.06,.088],[1.72,-.002]]
  const palette=[0x948f84,0x9f9a8e,0xd7d2c6,0xc5bfb2,0x8d8573,0xc4baa8,0x988f80].map(rgb)
  const f=facets
+ // A deep verge can reach an intersecting street even after the roadside
+ // face has tapered. Clip its two shoulder strips at the neighbouring lane,
+ // keeping the front bevel, the gutter and the walking surface in register.
+ function shoulder(row,id){
+  const cover=current.gardenCover
+  for(let k=0;k<row.length;k++){
+   const p=row[k]
+   p.limit=1.72
+   if(!p.h&&!row[k-1]?.h&&!row[k+1]?.h)continue
+   const near=obstacles.get(cell(p.x,p.z))
+   if(!near)continue
+   for(let o of near){
+    if(o.id<0||o.id===id||lanes[o.id][0]!==1)continue
+    const a=p.x-o.x,b=p.z-o.z,r=o.r-.12
+    function d(t){
+     let u=a+p.rx*t,v=b+p.rz*t,n=max(0,min(o.l,u*o.dx+v*o.dz))
+     u-=n*o.dx;v-=n*o.dz
+     return u*u+v*v
+    }
+    if(d(0)<(r+.499)**2||d(.18)<(r+.499)**2)p.h=0
+    if(d(p.limit)>(r+.027)**2)continue
+    let lo=.183,hi=p.limit
+    for(let j=0;j<8;j++){
+     const mid=(lo+hi)/2
+     if(d(mid)>(r+.027)**2)lo=mid
+     else hi=mid
+    }
+    p.limit=lo
+    p.bend=true
+   }
+   // A broad walk can come as close as the back of the curb. Narrow the
+   // soil shoulder at the first stone and keep the curb itself intact.
+   if(cover&&p.limit>.196){
+    const hard=d=>cover(p.x+p.rx*d,p.z+p.rz*d)<0
+    if(hard(.195))p.limit=.195
+    else{
+     let hi=hard(.905)?.905:hard(p.limit)?p.limit:0
+     if(hi){
+      let lo=.195
+      for(let j=0;j<6;j++){
+       const mid=(lo+hi)/2
+       if(hard(mid))hi=mid
+       else lo=mid
+      }
+      p.limit=lo
+     }
+    }
+   }
+  }
+  // Reserve one sample on either side of a skew cut. This avoids a tiny
+  // triangular overhang between a full-width station and a narrow one.
+  let prior=row[0]?.limit
+  for(let i=0;i<row.length;i++){
+   const p=row[i],w=p.limit
+   p.limit=min(w,prior,row[i+1]?.limit??w)
+   prior=w
+  }
+  for(let i=1;i<row.length-1;i++){
+   const p=row[i],a=row[i-1],b=row[i+1]
+   if(abs(p.limit-.5*(a.limit+b.limit))>.022)p.bend=true
+  }
+ }
  function emit(p,q,side,grass){
   const dx=q.x-p.x,dz=q.z-p.z,l=hypot(dx,dz)
   if(l<.012)return
   const tx=dx/l,tz=dz/l,nx=-tz*side,nz=tx*side
   const a=p.rx*tx+p.rz*tz,b=q.rx*tx+q.rz*tz
   if(l+1.72*(b-a)<.007)return
-  const datum={x:p.x,z:p.z,tx,tz,nx,nz,a,b,l,h0:p.h,h1:q.h}
+  const datum={x:p.x,z:p.z,tx,tz,nx,nz,a,b,l,h0:p.h,h1:q.h,w0:p.limit,w1:q.limit}
   index(edgeIndex,p.x,p.z,q.x,q.z,1.83,datum)
   for(let i=0;i<7;i++){
    const [u,y]=cuts[i],[v,h]=cuts[i+1],rim=i>=5&&grass
-   const w=v-u,dy=(h-y)*.5*(p.h+q.h),len=hypot(w,dy)||1
+   const w=(v-u)*(i<5?1:(p.limit+q.limit-.36)/3.08),dy=(h-y)*.5*(p.h+q.h),len=hypot(w,dy)||1
    const m0=-nx*dy/len,m1=w/len,m2=-nz*dy/len
    const [r,g,b]=palette[i],base=f.p.length/3
    function end(k,s,t){
-    f.p.push(k.x+k.rx*s,k.h*t,k.z+k.rz*s)
+    const span=s<=.18?s:.18+(s-.18)*(k.limit-.18)/1.54
+    f.p.push(k.x+k.rx*span,k.h*t,k.z+k.rz*span)
     f.n.push(m0,m1,m2)
     f.c.push(r,g,b,rim?90:89)
     f.code.push(0,i)
@@ -186,7 +249,10 @@ function jwKerbs(){
    for(let q of row)if(row[row.length-1].m-q.m<1.62)q.h=1
    ;(current.libraryEdges??=[]).push(row.filter(q=>q.bend).map(q=>[q.x,q.z]))
   }
-  for(const section of trim(row,id,side,w))build(section,side)
+  for(const section of trim(row,id,side,w)){
+   shoulder(section,id)
+   build(section,side)
+  }
  }
  function build(row,side){
   // The lawn mask samples at half-metre resolution and includes earlier
@@ -202,7 +268,11 @@ function jwKerbs(){
   for(let i=0,j=0;i<row.length;i=j){
    j=i+1
    while(j<row.length&&row[j].grass===row[i].grass)j++
-   if(!row[i].grass&&row[j-1].m-row[i].m<3.4)for(let k=i;k<j;k++)row[k].grass=true
+   if(!row[i].grass){
+    let run=0
+    for(let k=i+1;k<j;k++)if(row[k-1].h&&row[k].h)run+=row[k].m-row[k-1].m
+    if(run<3.6)for(let k=i;k<j;k++)row[k].grass=true
+   }
   }
   // Drop toward the two ends of a crossing independently on each verge.
   // Collapse the level samples to a single run between bends and cuts.
@@ -238,8 +308,11 @@ function jwKerbLevel(x,z){
   if(d<-.275||d>1.72)continue
   const t=(a*e.tx+b*e.tz-e.a*d)/(e.l+(e.b-e.a)*d)
   if(t<0||t>1)continue
-  const h=d<0?.011+.002*d/.275:d<.016?.122+d:d<.18?.138:
-    d<1.06?.112-(d-.18)*.024/.88:.088-(d-1.06)*.09/.66
+  const limit=e.w0+(e.w1-e.w0)*t
+  if(d>limit)continue
+  const s=d<=.18?d:.18+(d-.18)*1.54/(limit-.18)
+  const h=s<0?.011+.002*s/.275:s<.016?.122+s:s<.18?.138:
+    s<1.06?.112-(s-.18)*.024/.88:.088-(s-1.06)*.09/.66
   y=Math.max(y,h*(e.h0+t*(e.h1-e.h0)))
  }
  return y

@@ -2,7 +2,21 @@
 // convenience store across the crossing. Keep a gap for the entrance walk.
 function jwCrossGreen(){
  const old=seed;seed=414582
+ // Preserve the street planting mask during the random garden pass.
+ // Slide only these six planes onto their grass shoulders afterwards.
+ const verge=new Map([[1173.725,483.607],[1181.331,482.823],[1188.493,482.384],[1195.853,481.664],[1203.266,481.081],[1206.738,489.817]])
+ const planted=[]
+ current.alignCrossTrees=()=>{
+  for(const [a,b,dz,tree,leaves,shade] of planted){
+   // Leave space between the middle plane and the younger tree behind it.
+   const dx=tree[0]===1188.493?-1.387:0
+   for(let i=a;i<b;i+=11){boxes[i]+=dx;boxes[i+1]+=dz}
+   for(const p of [tree,leaves,...shade]){p[0]+=dx;p[1]+=dz}
+  }
+  current.alignCrossTrees=null
+ }
  function plane(x,z,h,sapling=false){
+  const start=boxes.length,shade=shadows.length
   const r=h*(sapling?.178:.342), trunk=h*(sapling?.021:.034), oak=pick([0x684a3b,0x674c37,0x634739,0x634939]), v=pick([.72,.658,.613,.46,.638,.677,.279])
   jwFallSite(x,z,r,v)
   busy.push([x,z,r*.82]);treeCount++
@@ -52,6 +66,7 @@ function jwCrossGreen(){
    B(0,0,h*.562,r*1.112,r*1.141,h*.355,0xd7d9c3,65,v)
    B(0,0,h*.829,r*.787,r*.87,h*.186,0xe7ead9,65,v,.366)
   })
+  if(verge.has(x))planted.push([start,boxes.length,verge.get(x)-z,busy[busy.length-1],current.leafSites[current.leafSites.length-1],shadows.slice(shade)])
  }
  for(const p of [[1202.174,465.886,11.424],[1192.291,466.079,10.246],[1206.092,447.639,9.712],[1207.088,455.381,9.119],[1166.732,466.476,10.458],[1146.413,469.896,10.227],[1131.587,471.271,10.015],[1125.882,472.255,9.858],[1110.493,475.122,10.012],[1221.186,453.671,10.721],[1224.128,460.879,8.227],[1232.14,480.332,9.646],[1220.432,510.851,9.617],[1220.756,503.366,10.635],[1207.08,482.372,9.456],[1206.738,491.881,9.726],[1206.299,500.741,10.27],[1205.58,509.119,9.13]])plane(...p)
  for(let x of [1112.623,1120.607,1128.436,1136.246,1144.191,1173.725,1181.331,1188.493,1195.853,1203.266]){
@@ -71,7 +86,7 @@ function jwCrossGreen(){
   B(x,z,4.2,.394,.394,.039,0x829094)
   lamps.push([x,4.037,z,5.772])
  }
- for(let [a,b,c,d] of [[1180.581,448.076,1180.688,461.483],[1232.743,482.908,1232.743,491.354]]){
+ for(let [a,b,c,d] of [[1180.581,448.076,1180.688,461.483],[1232.711,482.908,1231.591,485.903]]){
   let N=ceil(hypot(d-b,c-a)/.405)
   for(let i=0;i<N;i++){
    let x=lerp(a,c,i/N),z=lerp(b,d,i/N),h=.433+.096*sin(i*3.756)
@@ -94,10 +109,10 @@ function jwCrossGreen(){
  })
  // The 4.81 m gap in the terrace rail meets the limestone pads and a short
  // row of flush edge stones. End the paving at the lip of the carriageway.
- B(1198.014,464.625,.006,5.062,5.868,.052,0xb9ae9e,12,-1.91)
+ B(1198.014,464.371,.006,5.062,5.36,.052,0xb9ae9e,12,-1.91)
  for(let i=0;i<10;i++){
   const x=1195.745+.505*i
-  B(x,467.465,.035,.498,.24,.038,i%3?0xc6b9a5:0xb6a999,12)
+  B(x,467.039-.017*(x-1198),.006,.498,.209,.042,i%3?0xc6b9a5:0xb6a999,12)
   B(x,461.782-.01414*(i-4)*.505,.045,.498,.22,.041,0xc4b6a1,12,0,.01414)
  }
  // Worn crossing strip with interlocking rubber sections on the west arm.

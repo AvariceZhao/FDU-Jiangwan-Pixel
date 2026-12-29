@@ -1,9 +1,31 @@
+const jwSouthDiningVerge=[[-11.612,14.595],[-11.092,12.654],[-8.541,7.858],[-6.123,3.12],[-5.751,1.473],[-5.386,-2.225],[-1.464,-3.755]]
+// Cut the two parking aprons to the swept edge of each bend.
+// A sloping end panel meets the zebra crossing by the south dining hall.
+function jwStreetReturns(site){
+ const south=jwPavedYard(site,707.159,743.316,125)
+ const back=jwSouthDiningVerge
+ const ramp=[[5.014,8.073],[-1.984,11.819],[-9.895,15.872]]
+ const lip=[[5.153,8.624,.005],[-1.727,12.401,.005],[-10.162,16.717,.005]]
+ south.pave([...back,[2.196,6.667],[4.726,6.279],...ramp,[-10.41,15.926]],0x858384,1,.077)
+ for(let j=0;j<2;j++)south.pave([ramp[j],lip[j],lip[j+1],ramp[j+1]],0x918e89,1,.077)
+ south.pave([ramp[2],lip[2],[-10.41,15.926]],0x918e89,1,.077)
+ south.edge([back[0],[-10.41,15.926],[-10.162,16.717,0]],1,false,.447)
+ south.mouth(13,-10.25,-1.62,12.066,16.946)
+ south.mouth(13,-1.88,5.343,8.462,12.686)
+ const centre=jwPavedYard(site,398.417,844.578,0)
+ const arc=[[-11.843,7.33],[11.602,7.33],[11.747,8.221],[12.416,12.724],[13.126,15.66],[8.398,15.66],[5.302,15.842],[2.202,16.42],[.509,16.93,.062],[-2.573,18.274,.056],[-4.024,19.371,.041],[-5.468,17.003,.063],[-6.124,16.116],[-6.812,15.37],[-8.496,14.175],[-11.843,12.466]]
+ centre.pave(arc,0xd5c6af,0,.077)
+ centre.mouth(184,-12.68,-6,11.881,16.523)
+ centre.mouth(185,3.795,13.378,15.355,16.632)
+ centre.mouth(186,11.53,13.715,7.05,16.191)
+}
+
 // The plan uses x,z,h. Keep horizontal coordinates in survey order through
 // the layout and convert to GPU positions once, at the geometry boundary.
 function jwRelief(){
  const {floor,min,max,abs,hypot}=Math
  const bins=new Map(),key=(x,z)=>x+z*4096
- let f=facets,meadow=null
+ let f=facets,meadow=null,paving=null
  // Register load-bearing triangles only. Sampling a sloping paving stone
  // uses precisely the diagonal used by the terrain mesh, including mitres.
  function bearing(a,b,c,kind){
@@ -40,21 +62,24 @@ function jwRelief(){
   const l=hypot(nx,ny,nz)
   if(l<1e-9)return
   const reverse=ny< -1e-9,s=(reverse?-1:1)/l,base=f.p.length/3
-  const r=(color>>16&255)/255,g=(color>>8&255)/255,blue=(color&255)/255
-  for(let i=0;i<(d?4:3);i++){
-   const p=i===0?a:i===1?b:i===2?c:d
-   f.p.push(p[0],p[2],p[1])
-   f.n.push(nx*s,ny*s,nz*s)
-   f.c.push(r,g,blue,k)
-   f.uv.push(p[3]??p[0],p[4]??p[1])
-   f.code.push(0,v)
-  }
-  if(reverse){
-   f.i.push(base,base+2,base+1)
-   if(d)f.i.push(base,base+3,base+2)
-  }else{
-   f.i.push(base,base+1,base+2)
-   if(d)f.i.push(base,base+2,base+3)
+  if(paving)paving.face(a,b,c,d,color,k,v,nx*s,ny*s,nz*s,reverse)
+  else{
+   const r=(color>>16&255)/255,g=(color>>8&255)/255,blue=(color&255)/255
+   for(let i=0;i<(d?4:3);i++){
+    const p=i===0?a:i===1?b:i===2?c:d
+    f.p.push(p[0],p[2],p[1])
+    f.n.push(nx*s,ny*s,nz*s)
+    f.c.push(r,g,blue,k)
+    f.uv.push(p[3]??p[0],p[4]??p[1])
+    f.code.push(0,v)
+   }
+   if(reverse){
+    f.i.push(base,base+2,base+1)
+    if(d)f.i.push(base,base+3,base+2)
+   }else{
+    f.i.push(base,base+1,base+2)
+    if(d)f.i.push(base,base+2,base+3)
+   }
   }
   if(solid&&abs(ny)>.025*l){
    const kind=k===91&&v===6?1:-1
@@ -93,11 +118,22 @@ function jwRelief(){
  const site={tri,quad,fill,level,cover}
  // Reserve the planted medians before the general garden pass.
  jwLibraryWalk(site)
+ jwBioShelter(site)
+ jwNorthApron(site)
+ jwChemistryApron(site)
+ jwEnvironmentCourt(site)
+ jwStreetReturns(site)
  jwBridgeWalk(site)
+ jwRoadIron(site)
  jwFusionGround(site)
  const plantBiology=jwBiologyGround(site)
  const plantAprons=jwCampusAprons(site)
  const plantPhysics=jwEarthBeds(site)
+ paving=jwPavingBatch()
+ jwPavements(site)
+ paving?.finish()
+ paving=null
+ current.gardenCover=site.cover
  return function finishRelief(){
   if(current.libraryEdges){
    const [north,south]=current.libraryEdges
@@ -108,7 +144,9 @@ function jwRelief(){
   if(plantPhysics)plantPhysics()
   if(plantBiology)plantBiology()
   plantAprons()
+  jwWestParking(site)
   jwGroundFlora(site)
+  current.gardenCover=null
   current.reliefLevel=level
   f=null
  }

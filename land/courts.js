@@ -486,6 +486,26 @@ function jwLibraryWalk(site){
  const joint=[...west,...stripPoints(18.12,35.61,-1).slice(1,-1),...north.slice().reverse(),[922.7267,582.6406]]
  site.fill(joint.map(([x,z])=>[x,z]),H,asphalt,91,1)
  kerb(west,1,i=>i<5 ? .138:[.083,.049,.028][i-5])
+ // Taper the two terminal slabs of the Law School approach to the back
+ // of this kerb. The square corners used to extend into the asphalt.
+ const ends=west.slice(0,2).map(([x,z])=>jwLocal(x,z,918,642,-57.892))
+ const skew=(ends[1][0]-ends[0][0])/(ends[1][1]-ends[0][1])
+ const cornerAt=(v,k,h)=>{
+  const edge=ends[0][0]+skew*(v-ends[0][1])-.171*Math.hypot(1,skew)
+  const u=jwLawJoin-.001+(edge-jwLawJoin+.001)*k
+  return [...jwWorld(918,642,-57.892,u,v),h+(.112-h)*k,u,v]
+ }
+ for(const [a,b,rim] of [[-27.636,-27.442,true],[-27.442,-25.368,false],[-25.368,-25.174,true]]){
+  const h=rim?.095:.066
+  for(let k=0;k<2;k++){
+   const p=k*.5,q=p+.5
+   site.quad(cornerAt(a,p,h),cornerAt(a,q,h),cornerAt(b,q,h),cornerAt(b,p,h),rim?0xbe9b7b:k?0xd1b499:0xc4a68c,6)
+  }
+  if(rim)for(const v of [a,b]){
+   const m=cornerAt(v,v===a?0:1,h),n=cornerAt(v,v===a?1:0,h)
+   site.quad(m,n,[n[0],n[1],0],[m[0],m[1],0],0x9e8062,6,0,false)
+  }
+ }
  const leftSide=north.concat(stripPoints(35.61,93.07,-1).slice(1))
  kerb(leftSide,-1,i=>i<leftSide.length-3 ? .138:[.132,.089,.049][i-leftSide.length+3])
  // Low arc and apron beside the side doors. Recess the throat at the crossing,

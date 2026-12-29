@@ -26,6 +26,7 @@ function buildJiangwan(){
  const finishRelief=jwRelief()
  jwPhase('green',jwCrossGreen)
  if(typeof jwGarden==='function')jwPhase('garden',jwGarden)
+ current.alignCrossTrees?.()
  if(typeof jwPerimeter==='function')jwPhase('town',jwPerimeter)
  if(typeof jwWaymarks==='function')jwPhase('streetSigns',jwWaymarks)
  current.roads=roads;current.spots=spots;current.by=by;current.hot=hot

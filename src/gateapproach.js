@@ -192,7 +192,7 @@ function jwGateApproach(){
    const u=x+(w>d?(i+.5-n*.5)*(w-.411)/n:0)
    const v=z+(d>w?(i+.5-n*.5)*(d-.411)/n:0)
    const h=.333+.152*ran(),shade=pick([0x42713a,0x477e41,0x5c7938,0x577838])
-   B(u,v,.28,min(1.39,w-.54),min(1.39,d-.362),h,shade,2)
+   B(u,v,.28,min(1.39,w-.54,w-2*abs(x-u)-.07),min(1.39,d-.362,d-2*abs(z-v)-.07),h,shade,2)
    B(u+.144*cos(i),v+.134*sin(i),.222+h,.704,.766,.136,tint(shade,1.146),2)
   }
   reserve(...dot(x,z),w,d,A)
@@ -234,14 +234,18 @@ function jwGateApproach(){
    for(let i=0;i<5;i++){
     const x=right?[11.04,11.34,11.08,11.468,10.939][i]:[-8.673,-8.763,-8.451,-8.147,-8.74][i]
     const z=right&&i===1?-12.543:right&&i===2?-21.54:-6.219-i*7.02
-    tree(x,z,10.74+2.89*ran(),[.252,.36,.616,.48,.728][i],{planted:true,trunk:.485,crown:.966,clearance:.28})
+    // The last three trees on this side belong to the environment court.
+    // Keep the opposite row on the original random sequence.
+    const h=10.74+2.89*ran()
+    if(!right&&i>=2){for(let n=0;n<(h>11?16:12);n++)ran();continue}
+    tree(x,z,h,[.252,.36,.616,.48,.728][i],{planted:true,trunk:.485,crown:.966,clearance:.28})
    }
   }
   lampPost(9.578,-7.813)
   lampPost(-7.661,-15.639)
   lampPost(9.556,-24.275)
   // Leave both the sentry-box footpath and the fork into the eastern road clear.
-  for(let [x,z,n,a,base] of [[-6.938,-11.781,4,.217,.132],[-7.171,-23.344,4,-.38,.049],[6.73,-23.5,2,1.056,.049]]){
+  for(let [x,z,n,a,base] of [[-6.938,-11.781,4,.217,.132],[6.73,-23.5,2,1.056,.049]]){
    const across=a>1,w=across?1.298:2.08,d=across?4.062:3.581
    if(base<.1)B(x,z,0,w,d,base,0x949594,6)
    else B(-7.455,z,0,.913,d,base,0xadaba0,6)
@@ -251,8 +255,6 @@ function jwGateApproach(){
     parkJW(x,z+t,base,a+.062*sin(j+1),j+1,false,-1,false)
    }
   }
-  bed(-7.041,-32.644,1.782,4.324)
-  van(-12.648,-34.742,.128)
   van(6.4,-37.753,.032)
  }
  at(gx,gz,angle,()=>{

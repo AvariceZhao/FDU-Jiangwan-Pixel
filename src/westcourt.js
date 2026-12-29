@@ -30,10 +30,7 @@ function jwWestCourt(){
    const n=s>0?38.455:33.147
    const q=(n+39.92)*.5
    B(-q,s*17.8,.039,40.77-n,5.02,.043,0xbeb9ac,12,-.46)
-   B(-53.578,s*3.618,.012,4.617,5.021,.042,0xaca99f,12,-.74)
-   const end=s>0?64.381:66.337
-   stroke(-49.867,7.978*s,-end,8.18*s,.01,3.018,.036,0xc7c4b6,12)
-   track([loc(49.87,s*7.98),loc(end,8.18*s)],3.018,'#c6c5ba')
+   // Paths 51 and 52 meet the carriageway at the surveyed gutter.
    for(let i of duo){
     B(-n-.643,s*17.8+i*2.04,.082,.363,.623,.031,0x525250)
     for(let k=-3;k<=3;k++)B(-n-.643,s*17.8+i*2.04+k*.076,.113,.32,.029,.015,0x949592)
