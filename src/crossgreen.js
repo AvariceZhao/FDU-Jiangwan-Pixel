@@ -2,21 +2,35 @@
 // convenience store across the crossing. Keep a gap for the entrance walk.
 function jwCrossGreen(){
  const old=seed;seed=414582
- // Preserve the street planting mask during the random garden pass.
- // Slide only these six planes onto their grass shoulders afterwards.
- const verge=new Map([[1173.725,483.607],[1181.331,482.823],[1188.493,482.384],[1195.853,481.664],[1203.266,481.081],[1206.738,489.817]])
+ // Hold the planting masks steady while the rest of the garden is seeded.
+ // Move the whole tree afterwards, including shadows and fallen leaves.
+ // Offsets across a number of close junctions are in metres.
+ const shifts=new Map([
+  [1166.732,[.23,.849]],[1110.493,[.927,-.215]],[1224.128,[1.189,-.27]],
+  [1220.756,[-.392,.065]],[1207.08,[.426,.621]],[1206.738,[.467,-2.484]],
+  [1206.299,[1.037,0]],[1205.58,[1.656,0]],[1176.63,[.058,1.317]],
+  [1139.073,[.065,.515]],[1117.423,[.16,.487]],[1227.82,[2.331,.624]],
+  [1112.623,[1.25,-.567]],[1120.607,[0,-.627]],[1128.436,[0,-.639]],
+  [1136.246,[0,-.442]],[1173.725,[0,6.132]],[1181.331,[0,5.348]],
+  [1188.493,[-1.387,4.909]],[1195.853,[.163,4.829]],[1203.266,[-.581,4.571]]
+ ])
  const planted=[]
+ function record(x,start,shade,fall){
+  const delta=shifts.get(x)
+  if(!delta)return
+  const points=[busy[busy.length-1],...shadows.slice(shade)]
+  if(current.leafSites.length>fall)points.push(current.leafSites[fall])
+  planted.push([start,boxes.length,...delta,points])
+ }
  current.alignCrossTrees=()=>{
-  for(const [a,b,dz,tree,leaves,shade] of planted){
-   // Leave space between the middle plane and the younger tree behind it.
-   const dx=tree[0]===1188.493?-1.387:0
+  for(const [a,b,dx,dz,points] of planted){
    for(let i=a;i<b;i+=11){boxes[i]+=dx;boxes[i+1]+=dz}
-   for(const p of [tree,leaves,...shade]){p[0]+=dx;p[1]+=dz}
+   for(const p of points){p[0]+=dx;p[1]+=dz}
   }
   current.alignCrossTrees=null
  }
  function plane(x,z,h,sapling=false){
-  const start=boxes.length,shade=shadows.length
+  const start=boxes.length,shade=shadows.length,fall=current.leafSites?.length||0
   const r=h*(sapling?.178:.342), trunk=h*(sapling?.021:.034), oak=pick([0x684a3b,0x674c37,0x634739,0x634939]), v=pick([.72,.658,.613,.46,.638,.677,.279])
   jwFallSite(x,z,r,v)
   busy.push([x,z,r*.82]);treeCount++
@@ -66,7 +80,7 @@ function jwCrossGreen(){
    B(0,0,h*.562,r*1.112,r*1.141,h*.355,0xd7d9c3,65,v)
    B(0,0,h*.829,r*.787,r*.87,h*.186,0xe7ead9,65,v,.366)
   })
-  if(verge.has(x))planted.push([start,boxes.length,verge.get(x)-z,busy[busy.length-1],current.leafSites[current.leafSites.length-1],shadows.slice(shade)])
+  record(x,start,shade,fall)
  }
  for(const p of [[1202.174,465.886,11.424],[1192.291,466.079,10.246],[1206.092,447.639,9.712],[1207.088,455.381,9.119],[1166.732,466.476,10.458],[1146.413,469.896,10.227],[1131.587,471.271,10.015],[1125.882,472.255,9.858],[1110.493,475.122,10.012],[1221.186,453.671,10.721],[1224.128,460.879,8.227],[1232.14,480.332,9.646],[1220.432,510.851,9.617],[1220.756,503.366,10.635],[1207.08,482.372,9.456],[1206.738,491.881,9.726],[1206.299,500.741,10.27],[1205.58,509.119,9.13]])plane(...p)
  for(let x of [1112.623,1120.607,1128.436,1136.246,1144.191,1173.725,1181.331,1188.493,1195.853,1203.266]){
@@ -74,7 +88,11 @@ function jwCrossGreen(){
   plane(x,z+6.279,10.236+sin(x*2.013)*.96)
  }
  for(let p of [[1211.288,396.412,7.48],[1210.752,407.898,7.661],[1210.167,415.719,8.222],[1209.814,423.224,7.224],[1209.337,431.344,7.97],[1209.184,439.446,6.617]])plane(...p,true)
- for(let [x,z,h] of [[1173.914,454.055,9.06],[1180.27,459.776,9.132],[1182.1,466.18,10.747],[1176.63,465.139,8.827],[1162.726,467.314,8.321],[1139.073,469.491,7.852],[1117.423,473.285,8.646],[1229.917,449.539,7.745],[1224.64,497.815,8.757],[1221.693,493.729,8.332],[1235.67,482.375,8.387],[1243.762,483.611,7.864],[1234.162,441.461,9.121],[1227.82,437.586,7.342],[1225.73,412.748,8.686],[1240.42,417.7,7.29]])jwPlazaTree(x,z,.013,h,h*.259,pick([.233,.358,.395,.725,.788]))
+ for(let [x,z,h] of [[1173.914,454.055,9.06],[1180.27,459.776,9.132],[1182.1,466.18,10.747],[1176.63,465.139,8.827],[1162.726,467.314,8.321],[1139.073,469.491,7.852],[1117.423,473.285,8.646],[1229.917,449.539,7.745],[1224.64,497.815,8.757],[1221.693,493.729,8.332],[1235.67,482.375,8.387],[1243.762,483.611,7.864],[1234.162,441.461,9.121],[1227.82,437.586,7.342],[1225.73,412.748,8.686],[1240.42,417.7,7.29]]){
+  const start=boxes.length,shade=shadows.length,fall=current.leafSites.length
+  jwPlazaTree(x,z,.013,h,h*.259,pick([.233,.358,.395,.725,.788]))
+  record(x,start,shade,fall)
+ }
  for(let [x,z] of [[1221.622,491.567],[1234.047,480.772],[1207.682,436.522],[1207.972,412.043],[1204.805,442.241],[1137.604,470.318],[1123.024,472.927],[1185.235,466.051],[1162.805,388.126],[1212.334,398.037],[1197.6,387.428],[1178.673,386.283],[1161.646,467.451]]){
   const steel=0x647378
   B(x,z,.03,.266,.266,.339,0x959890)

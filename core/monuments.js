@@ -2275,10 +2275,32 @@ function jiangwanMonuments(){
    door(0,.536,3.55,4.464,2.88)
    const high=flight(6.481,.331,1.167,21,.322,.148,.441,3,0xb89373)
    flight(13.519,high.foot,6.651,3,.654,.122,.075,0,0xc5a480)
+   // Each flight steps down through three stone planting beds. Keep
+   // the central stair clear all the way to the front of the landing.
    for(const t of pair){
-    planter(t*4.978,4.524,.127,2.455,4.294)
-    planter(t*4.978,9.641,.441,2.455,2.224)
+    for(const [lo,hi,top,end,k] of [
+     [.384,3.297,3.489,8.544,0],
+     [3.297,5.909,2.663,8.456,1],
+     [5.909,8.436,1.824,8.313,2]
+    ]){
+     const w=end-3.623,d=hi-lo,x=t*(3.623+w*.5),z=(lo+hi)/2
+     rectBlock(x,z,.016,w,d,top-.016,0x855e50)
+     cap(x,hi,top-.151,w+.055,.066,.061,0xab8167)
+     cap(x,hi,top-.026,w+.143,.243,.133,0xc49e81)
+     for(const j of pair)cap(x+j*(w*.5-.081),z,top-.021,.223,d,.143,0xb58f73)
+     cap(x,z,top,w-.389,d-.29,.046,0x5b4a32)
+     for(let j=0;j<6;j++){
+      const u=x+(j-2.5)*(w-.467)/6
+      const c=k===1?0x773c39:(j+k)%3?0x47703b:0x5f803d
+      B(u,z,top+.029,.764,d-.544,.439,c,2)
+      B(u+.081*t,z+.169,top+.425,.586,d-.973,.153+.133*seedAt(17*k+13*j),tint(c,1.17),2)
+     }
+    }
+    planter(t*4.925,9.938,.441,2.513,1.938)
    }
+   // Stone inlay from the rear walk continues across the three low steps.
+   cap(0,high.foot+3.32,.441,.79,6.622,.006,0xc8baad)
+   for(let j=0;j<3;j++)cap(0,high.foot+6.651+.654*(j+.5),.441-j*.122,.79,.653,.008,0xc8b9a5)
   })
  }
  function teachingWall(w,h,n,type,omit=()=>false){

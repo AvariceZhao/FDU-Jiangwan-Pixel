@@ -129,6 +129,8 @@ function jwRelief(){
  const plantBiology=jwBiologyGround(site)
  const plantAprons=jwCampusAprons(site)
  const plantPhysics=jwEarthBeds(site)
+ jwVillagePassage(site)
+ jwCourtOpenings(site)
  paving=jwPavingBatch()
  jwPavements(site)
  paving?.finish()
@@ -144,6 +146,7 @@ function jwRelief(){
   if(plantPhysics)plantPhysics()
   if(plantBiology)plantBiology()
   plantAprons()
+  jwLawReturns(site)
   jwWestParking(site)
   jwGroundFlora(site)
   current.gardenCover=null

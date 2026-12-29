@@ -13,7 +13,6 @@ function jwResidenceDetails(){
  // 掌握树冠轮廓和分枝高度，留下人行道下方的视线。
  function canopy(x,z,h,r,i){
   const pit=h>9?1.67:1.33
-  rect(...dot(x,z),pit,pit,'#796242',A,.29)
   const v=[.168,.391,.27,.474,.522,.204,.345][i%7]
   tree(x,z,h,v,{planted:true,clearance:.69,trunk:.55,crown:r/(h*.351)})
   // 人眼高度能看到冠下的分枝和零散小叶簇，主路中央保留天空。
@@ -25,14 +24,9 @@ function jwResidenceDetails(){
    B(u,w,level-.102,size,size*.827,.319*size+.193,0xcad4ae,56,v)
    B(u+.45*cos(a),w+.45*sin(a),level-.214,size*.447,size*.513,.283,0xc5d7a4,56,v)
   }
-  for(let s of duo){
-   B(x+pit*.5*s,z,.004,.084,pit+.078,.087,0xbdb099)
-   B(x,z+pit*.5*s,.004,pit,.084,.087,0xc6b7a2)
-  }
-  for(let j=0;j<3;j++){
-   let a=TAU*j/3+i
-   overheadBar(x,z,.31,x+.535*cos(a),z+.535*sin(a),.054,.126,0x744934)
-  }
+  // Use the measured pavement cut where there is one. Elsewhere the rim
+  // height follows the slope of the kerb, after the ground pass.
+  ;(current.residenceWells??=[]).push([...dot(x,z),-A,pit])
  }
  // 高腰油漆灯杆和弯起的短挑臂。灯在道路一侧，树在杆后。
  function lightPost(x,z,y,angle=0){
@@ -78,7 +72,7 @@ function jwResidenceDetails(){
    canopy(...garden(u,v),h,r,++i)
   }
   for(let [u,v] of [[495,447],[542,502],[553,492],[582,507],[596,524],[651,501],[680,510],[649,547],[620,571],[602,617],[540,535],[523,517],[575,523]]){
-   const [x,z]=garden(u,v)
+   const [x,z]=u===602&&v===617?avenue(-3.921,-107.795):garden(u,v)
    B(x,z,0,.127,.131,.398,coal)
    B(x,z,.394,.147,.147,.192,warm,4)
    B(x,z,.575,.191,.191,.06,steel)
@@ -182,7 +176,7 @@ function jwResidenceDetails(){
  function mainLane(){
   const trace=[[0,-9.48],[.038,-37.889],[.195,-57.534],[.136,-80.106],[.08,-129.249],[.054,-159.696],[.511,-170.089]].map(([x,z])=>dot(x,z))
   track(trace,7.477,'#696d71',null,true)
-  for(let s of duo)for(let [a,b] of [[-11.12,-57.41],[-68.447,-81.99],[-94.48,-111.92],[-121.08,-145.749],[-150.47,-166.158]]){
+  for(let s of duo)for(let [a,b] of [[-11.12,-57.41],[-68.447,-81.99],[-121.08,-145.749],[-150.47,-166.158]]){
    let x=.11+3.75*s
    B(x,(a+b)*.5,.001,.161,a-b,.111,0xb9ad99)
    for(let u=a-.6;u>b;u-=1.31)B(x,u,.103,.169,.039,.012,0x756959)
@@ -444,3 +438,49 @@ function jwResidenceDetails(){
  seed=saved
 }
 
+// The first bay between the dormitory avenue and the bicycle lane is
+// only 1.52 m deep. A single apron links both garden entrances to it.
+function jwVillagePassage(site){
+ // Four corners at the actual asphalt edges. Stop short of the tree well.
+ const front=[[344.350,859.900],[353.760,865.166]]
+ const back=[[343.620,861.220],[352.997,866.544]]
+ function tile(t,w,y){
+  const p=front.map(([x,z],j)=>[x+(back[j][0]-x)*w,z+(back[j][1]-z)*w])
+  return [p[0][0]+(p[1][0]-p[0][0])*t,p[0][1]+(p[1][1]-p[0][1])*t,
+    y,t*10.44,w*1.74]
+ }
+ // The west end itself opens onto the cross street. Remove the 20 cm
+ // stub ramp and blend both bases beneath the paving into the asphalt.
+ jwPavedYard(site,445.583,912.679,-60.634).mouth(183,-5.3,-3.51,-114.32,-113.89)
+ track([[344.24,860.71],[353.29,865.80]],2.13,'#999995')
+ // Two 1:12 cross falls meet a shallow crown. At the west return, the
+ // top of the whole section is flush with the end of the cross street.
+ let last
+ for(const [t,h] of [[0,.004],[.057,.043],[.964,.043],[1,.011]]){
+  const row=[tile(t,0,.004),tile(t,.317,h),tile(t,.683,h),tile(t,1,.004)]
+  if(last)for(let i=0;i<3;i++)site.quad(last[i],row[i],row[i+1],last[i+1],0xc5bdae,91,0)
+  last=row
+ }
+ for(let i=0;i<3;i++){
+  const a=last[i],b=last[i+1]
+  site.quad(a,b,[b[0],b[1],-.003],[a[0],a[1],-.003],0x928879,89,4,false)
+ }
+ // A 161 mm granite strip runs along the avenue. Drop just the ends
+ // that meet the two oblique paths, including the shared north approach.
+ function curb(x,a,b,ramp){
+  const stations=ramp?[[a,.009],[a+.56,.112],[b-.56,.112],[b,.009]]:
+    [[a,.009],[a+.56,.112],[b,.112]]
+  let last
+  const tones=[0x9f9786,0xd6cfc1,0xb9ad99,0xcfc4b3,0x8e8571]
+  for(const [z,h] of stations){
+   const pt=(dx,y)=>[...jwWorld(445.583,912.679,-60.634,x+dx,z),y,(z+94.48)/1.31,dx]
+   const row=[pt(-.0805,0),pt(-.0805,h*.89),pt(-.067,h),pt(.067,h),pt(.0805,h*.89),pt(.0805,0)]
+   if(last)for(let j=0;j<5;j++)site.quad(last[j],row[j],row[j+1],last[j+1],tones[j],89,j<3?j+1:j===3?2:4,j>0&&j<4)
+   last=row
+  }
+ }
+ curb(-3.64,-109.348,-106.188,true)
+ curb(-3.64,-104.601,-94.48,false)
+ curb(3.86,-111.92,-108.758,true)
+ curb(3.86,-104.484,-94.48,false)
+}

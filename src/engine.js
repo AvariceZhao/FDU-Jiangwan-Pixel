@@ -573,20 +573,20 @@ void main(){
    float detail=1.-smoothstep(.028,.19,footprint);
    float fleck=hash(floor(st*25.))-.5;
    float mottle=hash(floor(st*6.1))-.5;
-   if(v>5.5){
+   if(v>5.5&&v<6.5){
      lawn=true;
      float cover=jwTurf(c);
      c*=1.+(.124*mottle+.107*fleck)*detail+.064*(hash(floor(st*2.4))-.5)*(1.-smoothstep(.18,.76,footprint));
      if(quarter>1.5&&quarter<2.5)jwLitter(c,cover);
    }else{
-     if(v>4.5){
+     if(v>4.5&&v<5.5){
        c*=1.+(.27*fleck+.203*mottle)*detail+.171*(hash(floor(st*1.4))-.5)*(1.-smoothstep(.2,1.2,footprint));
        c+=vec3(.132,.095,.044)*smoothstep(.42,.49,fleck)*detail;
      }else if(v>.5&&v<1.5){
        c*=1.+(.167*fleck+.081*mottle)*detail+.068*(hash(floor(st*1.43))-.5)*(1.-smoothstep(.23,1.12,footprint));
      }else{
        bool brick=v>2.5&&v<3.5;
-       vec2 size=v<.5?vec2(.87,.58):v<2.5?vec2(1.18,.40):brick?vec2(.248,.12):vec2(1.2);
+       vec2 size=v<.5?vec2(.87,.58):v<2.5?vec2(1.18,.40):brick?vec2(.248,.12):v>6.5?vec2(.81,.54):vec2(1.2);
        vec2 unit=st/size;
        // Measure the horizontal derivative before offsetting alternate rows.
        float row=joint(unit.y,(brick?.0038:.0047)/size.y);
@@ -599,6 +599,17 @@ void main(){
        c*=1.+(brick?.268:.132)*bed*keep+(.108*fleck+.087*mottle)*detail;
        if(brick)c=mix(c,vec3(.441,.363,.317),.59*line);
        else c*=1.-.318*line;
+       if(v>6.5){
+         // Grey cross bands meet the centre of each stair. Thin dark
+         // reveals on their sides stop at the service walk.
+         float u=abs(abs(st.x)-20.087);
+         float e=max(.012,fw.x);
+         float crossBand=1.-smoothstep(-.04,.04,-st.y-94.77);
+         float rim=1.-smoothstep(e*.51,e*1.6,abs(u-.414));
+         c=mix(c,c.bgr*vec3(1.26,1.038,.753),
+          crossBand*(1.-smoothstep(.392-e*.6,.392+e*.6,u)));
+         c*=1.-.29*crossBand*rim*detail;
+       }
      }
      sn=ice*top*(v>.5&&v<1.5?.434:.697);
      if(top>.89&&quarter>1.5&&quarter<2.5)jwLitter(c,sn);

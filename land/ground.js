@@ -549,6 +549,11 @@ function jwSurfacing(){
   // Both the new road lips and the passing footways have their own surface.
   if(i>=128&&i<=133||i>=87&&i<=98)continue
   if(k===3||k===8||k===10||i===236||i===238)continue
+  // The hard returns now meet the entrance levels in the terrain mesh.
+  // Do not bleed their old soft-edged underpaint over the planted verge.
+  if(i>=413&&i<=419||i>=532&&i<=540||i===552||i===553||
+     i===440||i===441||i===447||i===448||i===251||i===252||i===267||
+     i===361||i===362||i>=457&&i<=460)continue
   const area=Math.abs(jwArea(p))
   if(area>13&&k!==2)track(jwClosed(p),.58,'#ab9779')
   fill(p,colors[k])

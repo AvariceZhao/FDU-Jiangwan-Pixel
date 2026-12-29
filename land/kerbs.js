@@ -130,12 +130,13 @@ function jwKerbs(){
   let prior=row[0]?.limit
   for(let i=0;i<row.length;i++){
    const p=row[i],w=p.limit
-   p.limit=min(w,prior,row[i+1]?.limit??w)
+   const width=min(w,prior,row[i+1]?.limit??w)
+   p.limit=width<.258?.183:width
    prior=w
   }
   for(let i=1;i<row.length-1;i++){
    const p=row[i],a=row[i-1],b=row[i+1]
-   if(abs(p.limit-.5*(a.limit+b.limit))>.022)p.bend=true
+   if(abs(p.limit-.5*(a.limit+b.limit))>.012)p.bend=true
   }
  }
  function emit(p,q,side,grass){
@@ -147,7 +148,7 @@ function jwKerbs(){
   const datum={x:p.x,z:p.z,tx,tz,nx,nz,a,b,l,h0:p.h,h1:q.h,w0:p.limit,w1:q.limit}
   index(edgeIndex,p.x,p.z,q.x,q.z,1.83,datum)
   for(let i=0;i<7;i++){
-   const [u,y]=cuts[i],[v,h]=cuts[i+1],rim=i>=5&&grass
+   const [u,y]=cuts[i],[v,h]=cuts[i+1],rim=i>=5&&grass&&max(p.limit,q.limit)>.19
    const w=(v-u)*(i<5?1:(p.limit+q.limit-.36)/3.08),dy=(h-y)*.5*(p.h+q.h),len=hypot(w,dy)||1
    const m0=-nx*dy/len,m1=w/len,m2=-nz*dy/len
    const [r,g,b]=palette[i],base=f.p.length/3
@@ -241,7 +242,7 @@ function jwKerbs(){
     const t=k/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t
     const rx=a.rx+(b.rx-a.rx)*t,rz=a.rz+(b.rz-a.rz)*t
     const ok=k+1+j>1&&(j!==dirs.length-1||k!==n)&&allowed(id,x,z,nx,nz)
-    row.push({x,z,rx,rz,m:m+l*t,h:ok?1:0,grass:jwGrass(x+nx*1.59,z+nz*1.59),bend:k===0||end})
+    row.push({x,z,rx,rz,m:m+l*t,h:ok?1:0,grass:(id>=192&&id<=194&&nz>0)||jwGrass(x+nx*1.59,z+nz*1.59)||jwGrass(x+nx*2.062,z+nz*2.062),bend:k===0||end})
    }
    m+=l
   }
@@ -270,7 +271,12 @@ function jwKerbs(){
    while(j<row.length&&row[j].grass===row[i].grass)j++
    if(!row[i].grass){
     let run=0
-    for(let k=i+1;k<j;k++)if(row[k-1].h&&row[k].h)run+=row[k].m-row[k-1].m
+    for(let k=i+1;k<j;k++)if(row[k-1].h&&row[k].h){
+     // Measure the exposed shoulder only. Otherwise the buried edge below
+     // a broad walk can leave short triangular slivers of paving at a cut.
+     const width=min(row[k-1].limit,row[k].limit)
+     run+=min(1,(width-.18)/1.027)*(row[k].m-row[k-1].m)
+    }
     if(run<3.6)for(let k=i;k<j;k++)row[k].grass=true
    }
   }

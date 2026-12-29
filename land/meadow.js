@@ -51,7 +51,16 @@ function jwMeadows(cover){
   // in an eye-level view. Taper even an isolated pocket to a shallow mound.
   const broad=sin(x*.105+z*.162)+.64*cos(x*.221-z*.083)+.54*sin(z*.37+x*.264)
   const pocket=.022*sin(z*.72-x*.49)+.016*cos(z*.54+x*.741)
-  heights[q]=.065+(.178+.073*broad)*w*w+pocket*w
+  let height=.065+(.178+.073*broad)*w*w+pocket*w
+  // A raised sample also supports the two diagonal faces across the
+  // corner of a paving cut. Follow all six spokes of this triangular
+  // grid and ease the outer shoulder below the 58 mm walking surface.
+  if(cover){
+   const r=.786*metres
+   if(cover(x-r,z)<0||cover(x+r,z)<0||cover(x,z-r)<0||cover(x,z+r)<0||
+    cover(x-r,z+r)<0||cover(x+r,z-r)<0)height=min(height,.043)
+  }
+  heights[q]=height
  }
  // Keep one shared set of compact attributes. Tiles only store indices and
  // bounds, so a street view can discard whole lawns behind the camera.

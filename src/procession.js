@@ -423,23 +423,44 @@ function jwProcession(){
    soft(x,z,r*2.31,r*2.31)
   }
   // The grass and pale kerb run continuously from the trees to the street.
-  function border(x,z,a,w,d,n){
+  function border(x,z,a,d,n){
    at(x,z,a,()=>{
-    B(w*.5,d*.5,.049,w,d,a ? .139 : .132,0x76984c,10)
+    // The sloped lawn behind this edging is surfaced in jwCafeBank.
     B(0,d*.5,.028,.216,d,.201,0x878984)
     for(let i=0;i<n;i++)
      B(0,d*(i+.5)/n,.219,.238,d/n-.012,.047,i%3===1?0xb2b3ad:0xbdbdb5,6)
    })
   }
-  border(7.28,4.72,-.285,4.39,9.083,9)
-  border(4.726,13.447,0,2.7,3.145,3)
+  border(7.28,4.72,-.285,9.083,9)
+  border(4.726,13.447,0,3.145,3)
   const flowers=[0xd789a6,0xf6ddd6,0xf1ce5c,0xf1b0c0,0xfff4df,0xecd777]
   at(7.28,4.72,-.285,()=>{
    for(let [x,z,w,d,n] of [[2.35,3.12,2.27,1.77,47],[2.47,4.77,2.28,1.78,30],[2.57,6.19,1.82,1.36,14],[2.59,7.44,1.52,1.67,20]])
     florets(x,z,.183,w,d,n,flowers,true)
   })
-  for(let t=0;t<3;t++)at(7.31+t*1.7,15.2-t*.87,24*rad,()=>bush(0,0,.031,3.166,1.977,.628,0x4c753c))
-  at(9.339,8.471,64*rad,()=>bush(0,0,.095,4.967,1.385,.927,0x4b743c))
+  // The clipped hedge has a continuous lower canopy and separate rounded
+  // crowns. Keep each near the middle of the bank and away from the cutout.
+  function clipped(n,w,d,h,c){
+   const step=w/n
+   B(0,0,.001,w-.257,d*.718,h*.618,tint(c,.768),2)
+   for(let i=0;i<n;i++){
+    const x=step*(i+.5-n*.5),q=i*15.383+step,z=.062*sin(q)
+    const l=step*(1.084+.172*cos(q*4)),r=d*(.913+.081*cos(2*q))
+    const t=h*(.866+.111*sin(q*7))
+    B(x,z,.049,l,r*.91,t*.676+.056,tint(c,.877+.093*cos(q)),2)
+    B(x,z,.086+t*.564,l*1.01,r*.767,t*.298,tint(c,1+.083*sin(4*q)),2)
+    for(let side of duo){
+     B(x+.057*sin(2*q),z+side*r*.384,.093+t*.279,l*.774,r*.236,t*.355,
+      tint(c,.874+.155*sin(side*q)),2)
+     B(x+side*l*.161,z+.155*sin(q*side),.079+t*.754,l*.581,r*.446,t*(.156+.059*cos(side+q)),
+      tint(c,1.06+.153*cos(q*7+side)),2)
+    }
+   }
+  }
+  // Preserve the global stream used by subsequent plantings and cycles.
+  for(let j=0;j<64;j++)ran()
+  at(9.014,14.332,24*rad,()=>clipped(14,6.657,1.781,.754,0x466e33))
+  at(9.107,8.551,64*rad,()=>clipped(10,4.678,1.268,.992,0x426635))
   for(let [x,z] of [[10.427,8.113],[15.924,9.017]])tree(x,z,9.737,.31,{planted:true,trunk:.59,crown:.8,clearance:.45})
   // Leave a gap by the tower and set the line back from the round planter.
   for(let j=0;j<8;j++)parkJW(-8.146+.07*sin(j*11),6.29+.886*j,.071,(178+9*sin(j*1.4))*rad,j*5,j===4)
