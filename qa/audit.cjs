@@ -25,6 +25,15 @@ async function examine(page){
     }
    }
   }
+  // The west bike aisle of Cross II is paved all the way to the corner.
+  const aisle=(t,v)=>j.jwWorld(1122.89418,342.16265,-15.018,-t,v)
+  for(const t of [4.65,5,5.295,5.52]){
+   for(let k=0;k<=36;k++){
+    const [x,z]=aisle(t,2.7+k*.1),y=j.landAt(x,z,.066)
+    if(y===null||Math.abs(y-.066)>.005)throw Error('Raised bike aisle '+[x,z,y])
+   }
+   interiorWalk('West bike aisle',aisle,[[t,2.7],[t,6.3]],.066,.066)
+  }
   const court=(u,v)=>j.jwWorld(1142.45,358.41,-7,u,v)
   interiorWalk('Atrium stairs',court,[[0,4.94],[0,-5.35],[5.068,-5.35],[5.068,-26.79],[-11.33,-26.79],[-11.33,-14.679]],.138,12.957)
   for(const [floor,right,y] of [[3,3.131,8.987],[4,5.017,12.957]]){

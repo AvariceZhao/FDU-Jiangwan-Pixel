@@ -32,7 +32,7 @@ function jwCornerUnderstory(){
  }
  for(let i=0;i<123;i++){
   let t=vary(5.091,10.377),v=vary(9.206,10.76)
-  if(!jwInside(courtTurf[4],t,v)||abs(t-5.768)<.439&&abs(v-9.757)<.314||abs(t-5.137)<.154&&abs(v-9.676)<.147||abs(t-9.62)<.443&&abs(v-10.16)<.404)continue
+  if(!jwInside(courtPipeBed,t,v)||abs(t-5.768)<.439&&abs(v-9.757)<.314||abs(t-5.137)<.154&&abs(v-9.676)<.147||abs(t-9.62)<.443&&abs(v-10.16)<.404)continue
   if(i%3===0||v>9.964)grass(t,v,vary(.038,.103))
   B(-t,v,.148,vary(.073,.255),.096,.004,tint(i%2?0x564739:0x627135,vary(.767,1.08)),77,.94,vary(0,PI))
  }
@@ -40,7 +40,7 @@ function jwCornerUnderstory(){
  // Leaf litter is anchored to the soil. Nothing can drift onto the food mat.
  for(let i=0;i<102;i++){
   let t=vary(8.45,10.762),v=vary(9.559,10.812)
-  if(!jwInside(courtTurf[4],t,v))continue
+  if(!jwInside(courtPipeBed,t,v))continue
   let a=vary(0,TAU),l=vary(.036,.108),c=pick([0x72532c,0x826337,0x624f21,0x534432,0x6d652e,0xa68145])
   B(-t,v,.153+ran()*.004,l,l*.41,.006,c,77,.432,a)
   B(-t+cos(a)*l*.42,v-sin(a)*l*.42,.155,l*.376,l*.233,.007,tint(c,.82),77,.227,a+.293)
