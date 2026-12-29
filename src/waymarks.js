@@ -87,7 +87,7 @@ function jwWaymarks(){
  }
  at(793.194,662.402,-21.099*rad,()=>{
   for(let e of duo){
-   mirror(-11.33,e*15.43,(e>0?-28:208)*rad)
+   mirror(-11.33*e,e*15.43,(e>0?-28:208)*rad)
    for(let s of duo){
     let x=4.592*s,z=13.709*e
     soft(x,z,1.91,4.5)

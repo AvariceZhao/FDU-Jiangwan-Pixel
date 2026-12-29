@@ -3,7 +3,7 @@
 function jwProcession(){
  const keep=seed
  seed=321304
- const steel=0x374353, pale=0xeae9d9, kerb=0xbcb6a8
+ const steel=0x374353, pale=0xeae9d9
  function grate(x,z,r,y=0.133,lit=false){
   disc(x,z,y,r,.014,steel,6,8)
   disc(x,z,y+.014,r*.79,.01,lit?0xffdda2:0x626668,lit?4:6,8)
@@ -73,12 +73,107 @@ function jwProcession(){
   B(.941,0,1.013,.061,.697,.037,steel)
   soft(0,0,2.408,1.164,0,1.86)
  }
+ // Cross II south court. Positions are in the seven-bay arcade frame.
+ // Each grating is set into a rebate. Its slots run across the gutter.
+ function inlet(x,z,y,a=0){
+  at(x,z,a,()=>{
+   B(0,0,y-.008,.724,.357,.012,0x393c3b,6)
+   B(0,0,y+.004,.683,.322,.004,0x242829,6)
+   for(let s of duo){
+    B(0,.163*s,y+.004,.701,.026,.012,0x696961,6)
+    B(.337*s,0,y+.004,.027,.302,.012,0x50514e,6)
+   }
+   for(let j=-5;j<=5;j++)B(j*.057,0,y+.007,.024,.306,.01,j%3?0x62635e:0x73736c,6)
+   B(0,.013,y+.007,.658,.018,.007,0x535556,6)
+  })
+ }
+ function courtLip(){
+  // Match the loop's section and its stone grain. Keep the inside edge
+  // of the gutter and the sloping apron on exactly the same vertices.
+  const f=facets
+  function panel(p,q,r,t,c,i){
+   const start=f.p.length/3,colour=rgb(c)
+   const dx=q[0]-p[0],dz=q[2]-p[2],dy=q[1]-p[1]
+   const ex=t[0]-p[0],ez=t[2]-p[2],ey=t[1]-p[1]
+   const nx=ey*dz-ez*dy,ny=ez*dx-ex*dz,nz=ex*dy-ey*dx,k=1/hypot(nx,ny,nz)
+   for(const [x,y,z,u,v] of [p,t,r,q]){
+    f.p.push(x,y,z);f.n.push(nx*k,ny*k,nz*k)
+    f.c.push(...colour,89);f.code.push(0,i);f.uv.push(u,v)
+   }
+   f.i.push(start,start+1,start+2,start,start+2,start+3)
+  }
+  const profile=[[-.275,.009],[0,.011],[0,.122],[.016,.138],[.18,.138],[.18,0]]
+  const colour=[0x948f84,0x9f9a8e,0xd7d2c6,0xc5bfb2,0x8d8573]
+  function side(s){
+   // Intersections and tangents of the 7.83 m road at u = ±13.30.
+   const edge=s<0?21.7804:21.7994,a=s<0?.052016:.021551
+   const r=1.02/(1-sin(a)),cz=edge-r*cos(a),end=H-a
+   const begin=Math.asin((21.52-cz)/(r+.275)),stop=edge+.275*cos(a)
+   const ramp=[]
+   let last
+   function section(x,z,angle,m,grade){
+    const row=profile.map(([d,h],i)=>{
+     const [u,v]=dot(s*(x+d*cos(angle)),z-d*sin(angle))
+     return [u,i===5?0:h+grade,v,m,d]
+    })
+    if(last)for(let j=0;j<5;j++){
+     const a=s>0?last:row,b=s>0?row:last
+     panel(a[j],a[j+1],b[j+1],b[j],colour[j],j)
+    }
+    last=row
+    return row[0]
+   }
+   // The solid core under the stone ends just inside the two bevels.
+   B(12.37*s,(10.697+cz)/2,0,.164,cz-10.697,.238,0x928d84,6)
+   section(12.28,10.697,0,-10.95,.127)
+   for(let j=0;j<=10;j++){
+    const t=j<4?begin*j/4:lerp(begin,end,(j-4)/6)
+    const z=cz+r*sin(t),endZ=z+.275*sin(t)
+    const lift=.127*clamp((stop-endZ)/(stop-21.52),0,1)
+    const p=section(12.28+r*(1-cos(t)),z,t,t*2.54,lift)
+    if(j>=4)ramp.push([p[0],p[1],p[2],s*(12.28+r-(r+.275)*cos(t))/1.447+.5,endZ-21.52])
+   }
+   return ramp
+  }
+  const left=side(-1),right=side(1)
+  for(let j=1;j<left.length;j++){
+   panel(left[j-1],right[j-1],right[j],left[j],0x747579,4)
+  }
+ }
+ function eastApproach(){
+  // Looking east towards Chemistry, just before the junction. Opposing
+  // lanes have different markings. Keep both ends of the cushion open.
+  const chalk=0xeeeade
+  function head(x,z,a){
+   at(x,z,a,()=>{
+    for(let j=0;j<8;j++)B(-.0665-.133*j,0,0,.133,.085+j*.074,.012,chalk,6)
+   })
+  }
+  at(63.2,32.243,-.301,()=>{
+   for(let i=-12;i<=12;i++){
+    const z=i*.246,c=i%2?0xddad49:0x383b3c
+    B(0,z,0,.379,.242,.029,c,6)
+    B(0,z,.029,.259,.24,.026,c,6)
+    for(let s of duo)B(.078*s,z,.055,.036,.036,.004,0x272a2d,6)
+   }
+   for(let s of duo)B(0,3.115*s,0,.337,.076,.032,0x383b3c,6)
+   B(-2.255,-1.828,0,3.756,.139,.009,chalk,6)
+   head(-4.91,-1.828,PI)
+   B(-3.051,1.828,0,3.31,.148,.009,chalk,6)
+   head(-.438,1.828,0)
+   // The hook points across the lane, towards the right-hand turn.
+   B(-4.546,2.091,0,.15,.553,.01,chalk,6)
+   at(-4.529,2.839,-H,()=>{
+    for(let i=0;i<5;i++)B(-.062-.124*i,0,0,.124,.089+i*.158,.012,chalk,6)
+   })
+  })
+ }
  function arcade(){
   reserve(...dot(0,15.1),25.1,13.4,A)
   // Fine aggregate on the motor court. Keep the wet-ground material
   // continuous over the dropped lip where it meets the campus loop.
   B(0,15.039,.012,24.64,12.962,.121,0x727479,12,-26.5)
-  for(let j=0;j<5;j++)B(0,21.574+j*.108,0,24.64,.108,.114-.022*j,tint(0x727479,1+.019*j),12,-26.5)
+  courtLip()
   // Follow the curve of the seven bays, including the strip at the lip.
   for(let i=-16;i<=16;i++){
    const x=.739*i,a=atan2(.0238*x,1),z=7.063+.0119*x*x
@@ -87,8 +182,12 @@ function jwProcession(){
   }
   for(let s of duo){
    B(2.207*s,8.547,.144,.068,1.77,.004,0x706d6c,6)
-   for(let j=0;j<11;j++)B(12.369*s,11.179+.963*j,.042,.189,.954,.14,tint(kerb,vary(.96,1.01)),6)
+   // Keep the downstream vehicle and planting detail stream aligned.
+   for(let j=0;j<11;j++)ran()
   }
+  inlet(2.025,21.324,.134)
+  inlet(2.02,29.178,.014,-.021551)
+  eastApproach()
   for(let p of [[-2.762,18.756,.394],[2.917,14.116,.283],[-3.649,14.139,.274]])grate(...p)
   for(let i=-8;i<=8;i++)if(i){
    const x=1.447*i,z=21.201+.00122*x*x

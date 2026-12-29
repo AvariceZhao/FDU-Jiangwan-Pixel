@@ -97,7 +97,7 @@ function jwGroundHeight(x,z){
   const [u,v]=jwLocal(x,z,918,642,71.824)
   if(v< -34.36&&v> -43.46&&Math.abs(u)<4.75)return .182
  }
- return 0
+ return current.kerbIndex?jwKerbLevel(x,z):0
 }
 function jwIndex(x,z){
  const m=jwAtlas
@@ -259,7 +259,7 @@ function jwRoadPaint(rows,old=false){
  pass(1,[[2.12,'#958870'],[1.62,'#f4e4be'],[.43,'#776f62'],[0,old?'#9b9990':'#98968d']])
  pass(2,[[5.45,'#8a876f'],[4.92,'#ead8b0'],[1.48,'#cbb893'],[.69,'#777368'],[0,'#838682']])
  for(let [t,w,p,dash] of rows){
-  if(t===2||dash&&w>=5.5){
+  if(t===2||old&&dash&&w>=5.5){
    track(p,t===2?.47:.285,t===2?'#ffd36c':'#f4cf78',t===2?[5.3,4.25]:[2.86,3.82],true)
   }
   if(t===2){
@@ -293,7 +293,7 @@ function jwStreetDetails(){
   [364.246,931.69,-29.366,-9.05,17.5,6.63],
   [871.446,1016.815,1.55,-9.82,9.25,7.68]
  ]
- current.jwPortalPaths=[]
+ current.jwPortalPaths=[];current.kerbCuts=[]
  for(let [j,[x,z,a,inner,outer,w]] of entries.entries()){
   const loc=(u,v)=>jwWorld(x,z,-a,u,v)
   current.jwPortalPaths.push([1,w,[loc(0,inner),[x,z],loc(0,outer)]])
@@ -341,18 +341,17 @@ function jwStreetDetails(){
    if(hit)[x,z,a,w]=hit
   }
   pen.save();pen.translate(x,z);pen.rotate(a*jwDegree)
+  current.kerbCuts.push([x,z,a,w])
   const width=outside?4.436:3.346,length=outside?w-1.277:w-.594
   const count=n||max(6,round(length/(outside?.905:.792)))
   rect(0,0,width+1.053,length+.086,outside?'#858883':'#99978f')
   for(let j=0;j<count;j++){
    const dz=(j+.5-count/2)*length/count
-   rect(0,dz,width,.568*length/count,j%2?'#fff6df':'#fff1d2')
-   B(...jwWorld(x,z,a,0,dz),.006,width,.542*length/count,.011,j%2?0xfff6de:0xfff1d6,6,0,-a*jwDegree)
+   B(...jwWorld(x,z,a,0,dz),.006,width,.542*length/count,.011,j%2?0xf3efdd:0xf7f1d6,6,-48,-a*jwDegree)
   }
   for(let s of [-1,1]){
    const t=width*.5+1.29
-   rect(t*s,-s*length*.25,.251,length*.482,'#fff2cf')
-   B(...jwWorld(x,z,a,t*s,-s*length*.25),.005,.237,length*.48,.012,0xfff5de,6,0,-a*jwDegree)
+   B(...jwWorld(x,z,a,t*s,-s*length*.25),.005,.237,length*.48,.012,0xf4f0db,6,-48,-a*jwDegree)
   }
   pen.restore()
  }
@@ -366,10 +365,23 @@ function jwStreetDetails(){
   [1110.34,481.91,-10.45,7.63],[1213.27,480.67,-87.23,7.67],
   [1231.94,388.47,15.83,5.83],[1217.96,394.56,-86.75,7.32],
   [693.71,731.42,-82.36,6.24],
-  [786.83,696.45,1.46,6.11],[679.47,837.91,-1.27,6.61],
+  [788.83,696.45,1.46,6.11],[679.47,837.91,-1.27,6.61],
   [715.83,694.1,.42,6.19],[652.419,892.77,-27.6,6.1],
+  [866.84,711.96,-77,6.21],
+  [1214.32,461.61,-87.15,7.34],
+  [1102.48,493.966,76.15,6.18],
+  [1227.46,472.06,3.37,7.19],
+  [694.11,693.94,-.62,6.23],
+  [771.79,694.36,2.27,6.73],
+  [1220.23,374.93,-86.53,7.42],
+  [1097.02,474.23,74.15,6.11],
   [782.41,835.38,-1.1,6.07],[852.88,825.92,-82.62,6.3]
  ])zebra(x,z,a,w)
+ for(const j of [0,1,3,5]){
+  const [x,z,a,w,d]=jwSurvey.bridges[j]
+  const [u,v]=jwWorld(x,z,a,(w*.5+5.91)*(j===3?1:-1),0)
+  zebra(u,v,a,d*.602,10)
+ }
 }
 function jwShaohua(){
  const outline=[[-12.286,-10.596],[-12.286,-155.485],[-8.548,-164.159],[8.548,-164.159],[12.24,-155.485],[12.24,-10.596]]
@@ -561,12 +573,6 @@ function jwSurfacing(){
    rect(u,v,4.25,d+.19,'#d6c6a6',-a*jwDegree,.49)
    rect(u,v,4.31,d*(j===7?.79:.59),'#939287',-a*jwDegree)
   }
-  if(j===4||j===7)continue
-  let [u,v]=jwWorld(x,z,a,(w*.5+5.91)*([0,1,5].includes(j)?-1:1),0)
-  if(j!==2&&j!==6)cross(u,v,d*.602,-a*jwDegree,10)
- }
- for(let [x,z,a,w] of [[866.84,711.96,-77,6.21],[1214.32,461.61,-87.15,7.34],[1102.48,493.966,76.15,6.18],[1227.46,472.06,3.37,7.19],[694.11,693.94,-.62,6.23],[771.79,694.36,2.27,6.73],[1220.23,374.93,-86.53,7.42],[1097.02,474.23,74.15,6.11]]){
-  cross(x,z,w,-a*jwDegree,10)
  }
  // Shaohua Avenue is surveyed along the arch-to-plaza line. Its warm
  // granite bands, side drains and planting strips continue through the arch.
@@ -1782,22 +1788,41 @@ function jwPlaza(){
   ring(0,0,-.407,6.229,.568,.026,0xc3b59e,6,64)
   for(let k=0;k<4;k++){
    const r=8.427-k*.548,h=.088-.11925*k
-   ring(0,0,h-.158,r,.556,.155,k%2?0xc5b7a4:0xd2c4ac,6,64)
+   ring(0,0,h-.158,r,.556,.155,k%2?0xbeb7ab:0xcbc2b2,6,64)
    ring(0,0,h-.058,r-.267,.052,.04,0x817568,6,64)
-   ring(0,0,h-.019,r-.228,.079,.024,0xe8d9bb,6,64)
+   ring(0,0,h-.019,r-.228,.079,.024,0xd8d0bd,6,64)
+   // Continue the basin's 48 radial joints up the exposed granite treads.
+   for(let i=0;i<48;i++){
+    const angle=10+i*7.5,t=angle*jwDegree
+    if(!k&&Math.abs((angle+45)%90-45)<=36)continue
+    B(r*sin(t),r*cos(t),h-.005,.016,.538,.014,0x948a7c,6,0,t)
+   }
   }
   for(let k=0;k<4;k++){
    const a=(k*90-36)*jwDegree,b=(k*90+36)*jwDegree
-   ring(0,0,.087,8.439,.557,.146,0xc1b5a2,6,18,a,b)
-   ring(0,0,.227,8.439,.577,.028,0xd9d0ba,6,18,a,b)
-   for(let i=1;i<9;i++){
-    let t=a+(b-a)*i/9
-    B(8.439*sin(t),8.439*cos(t),.251,.031,.551,.007,0xa39685,6,0,t)
+   ring(0,0,.08,8.439,.535,.027,0x786f64,6,18,a,b)
+   // Two arc chords per capstone. The joints wrap the outer face as well
+   // as the top, with a narrow shadow line under the split stone edge.
+   for(let i=0;i<9;i++){
+    const t=a+(b-a)*i/9,u=a+(b-a)*(i+1)/9
+    const face=[0xbcb4a8,0xc5bcae,0xb7b0a4,0xc2b9a9][(i+3*k)%4]
+    ring(0,0,.104,8.439,.562,.136,face,6,2,t,u)
+    for(let j=0;j<2;j++){
+     const m=t+(u-t)*(j+.5)/2
+     B(8.439*sin(m),8.439*cos(m),.236,.629,.554,.019,[0xd0c9b9,0xccc5b8,0xd6cdbe][(i+k)%3],12,-25,m)
+    }
+    if(i)B(8.439*sin(t),8.439*cos(t),.099,.019,.582,.16,0x7a7269,6,0,t)
    }
   }
-  disc(0,0,-.397,2.817,.041,0x443e39,6,32)
-  disc(0,0,-.359,2.493,.667,0x39363c,6,36)
-  ring(0,0,-.297,2.491,.081,.048,0x5f5959,6,48)
+  ring(0,0,-.397,2.632,.355,.042,0x423f3d,6,48)
+  disc(0,0,-.359,2.377,.667,0x39363c,6,36)
+  ring(0,0,-.359,2.42,.146,.667,0x39393f,6,48)
+  ring(0,0,-.297,2.491,.081,.034,0x5f5959,6,48)
+  for(let i=0;i<24;i++){
+   const t=i*PI/12
+   B(2.497*sin(t),2.497*cos(t),-.358,.014,.022,.649,0x67666a,6,0,t)
+   B(2.377*sin(t),2.377*cos(t),.349,.014,.217,.007,0x716f70,6,0,t)
+  }
   ring(0,0,.289,2.377,.262,.063,0x484648,6,48)
   ring(0,0,.335,2.478,.032,.024,0x968d77,6,48)
   disc(0,0,.281,2.262,.041,0x458d95,7,32)
@@ -1816,11 +1841,16 @@ function jwPlaza(){
   B(0,0,.323,.186,.182,.057,0xa28864,6)
   B(0,0,.371,.143,.147,1.086,0xc2f9fb,24,.09)
   const station=(t,r,fn)=>at(r*sin(t*jwDegree),-r*cos(t*jwDegree),-t*jwDegree,fn)
-  for(let j=0;j<36;j++)station(j*10,9.928,()=>{
-   B(0,0,.001,.246,.241,.023,0x776c60,6)
-   B(0,0,.024,.223,.219,.019,0xc9c1a9,6)
-   B(0,0,.041,.181,.183,.009,0xffefc4,4)
-  })
+  // Four overlapping bars give a true octagonal silhouette without a new
+  // mesh or material. Stagger the tops very slightly to avoid coplanar faces.
+  function oct(x,z,y,d,h,color,kind=6){
+   for(let i=0;i<4;i++)B(x,z,y,d,d*.414214,h+i*.0006,color,kind,0,i*PI/4)
+  }
+  function well(x,z){
+   oct(x,z,.001,.234,.012,0x99958d)
+   oct(x,z,.012,.168,.005,0xdce9dc,4)
+  }
+  for(let j=0;j<36;j++)station(j*10,9.928,()=>well(0,0))
   function seat(a,r,stripes){
    station(a,r,()=>{
     B(0,0,.01,1.335,.48,.144,0x696860)
@@ -1828,7 +1858,11 @@ function jwPlaza(){
     B(0,0,.494,1.378,.514,.018,0xccc4b5,6)
     if(stripes)for(let s of [-1,1])for(let b of [-1,1]){
      B(.577*s,.268*b,.301,.238,.015,.152,0xeee8dc,6)
-     for(let h of [.307,.396])B(.577*s,.279*b,h,.241,.009,.052,0xb23838,6)
+     B(.703*s,.151*b,.301,.012,.218,.152,0xeee8dc,6)
+     for(let h of [.307,.396]){
+      B(.577*s,.279*b,h,.241,.009,.052,0xb23838,6)
+      B(.711*s,.151*b,h,.008,.219,.052,0xb23838,6)
+     }
     }
    })
   }
@@ -1836,8 +1870,11 @@ function jwPlaza(){
    for(let a of [74.2,82.9,91.7,100.3,109.1,118.1,141.3,150.3,159.1,168.1]){
     station(a*s,23.286,()=>{
      B(0,0,0,1.65,1.604,.164,0x958b7f,6)
-     B(0,0,.155,1.49,1.432,.032,0x564735)
-     for(let t of [-1,1])B(0,t*.783,.155,1.653,.072,.041,0xb4a594,6)
+     B(0,0,.155,1.49,1.432,.032,0x524336,12,-25)
+     for(let t of [-1,1]){
+      B(0,t*.783,.155,1.653,.072,.041,0xb4a594,12,-25)
+      B(t*.787,0,.155,.078,1.49,.041,0xb4a594,12,-25)
+     }
      current.jwPlanters.push([...dot(0,0),3.8])
     })
     if([74.2,91.7,109.1,150.3].includes(a))seat((a+4.293)*s,23.286,true)
@@ -1856,18 +1893,15 @@ function jwPlaza(){
     for(let k=0;k<3;k++)overheadBar(0,0,3.609,cos(k*2.0944)*.228,sin(k*2.0944)*.228,3.856,.033,0x434b48)
     const [u,v]=dot(0,0);lamps.push([u,3.907,v,5.1])
    })
-   // The drop-off lanes end with steel bollards with two reflective bands.
+   // Side lanes use low round posts with two narrow recessed bands.
    for(let j=0;j<6;j++){
     const z=-21.075+j*2.877,x=(s>0?35.548:37.741)*s+.071*sin(j*4)
-    B(x,z,0,.491,.492,.107,0x766d61)
-    B(x,z,.106,.433,.432,.07,0xb9af9e,6)
-    B(x,z,.158,.348,.345,.391,0xb8bcb9,6)
-    B(x,z,.255,.422,.427,.226,0xadb0ae,6)
-    B(x,z,.54,.207,.206,.057,0xd0cec6,6)
-    for(let k of [-1,1]){
-     B(x,z,.373+.057*k,.442,.442,.023,0xe6dacc,6)
-     B(x+k*.215,z,.318,.022,.057,.132,0xaf413c,6)
-    }
+    oct(x,z,0,.419,.065,0x8b8981)
+    oct(x,z,.06,.325,.452,0x8a8c88)
+    oct(x,z,.062,.361,.289,0xbcbcb7)
+    oct(x,z,.371,.361,.061,0xc1c0bb)
+    oct(x,z,.452,.361,.092,0xc6c4be)
+    for(let k of [-1,1])B(x+k*.181,z,.376,.012,.043,.051,0xad524c,6)
    }
    const x=s*38.672,z=-23.666
    B(x,z,.026,.14,.136,3.351,0xa19f92)
@@ -1877,11 +1911,22 @@ function jwPlaza(){
    B(x,z,3.633,.463,.13,.029,0xf9ecd1,4)
    const [u,v]=dot(x,z);lamps.push([u,3.663,v,4.38])
   }
-  for(let i=-2;i<=2;i++){
-   B(i*1.631,23.27,0,.54,.528,.153,0x747066)
-   B(i*1.631,23.27,.146,.549,.54,.613,0xb1ada2)
-   B(i*1.631,23.27,.754,.531,.524,.032,0xd8d3c7,6)
+  function squarePost(x,z){
+   B(x,z,0,.57,.568,.027,0x797569,6)
+   B(x,z,.026,.594,.588,.646,0xbcb9af,6)
+   B(x,z,.67,.584,.58,.014,0xd0cbbf,12,-25)
+   oct(x,z,.682,.285,.041,0xc8c2b6)
   }
+  // Five flat-faced granite blocks with paired recessed lights along the
+  // avenue. The library has only two, clear of the centre of its approach.
+  for(let i=-2;i<=2;i++){
+   const x=i*1.631
+   squarePost(x,23.27)
+   if(i<2)for(let j of [.487,1.144])well(x+j,23.27)
+  }
+  station(129.716,23.27,()=>{
+   for(let s of [-1,1])squarePost(s*1.957,0)
+  })
   for(let z of [-1.124,-2.743,-4.367,-5.933]){
    B(35.54,z,0,.234,.236,.362,0x967f73)
    B(35.54,z,.357,.25,.248,.044,0xcda87c,6)

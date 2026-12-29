@@ -509,10 +509,10 @@ void main(){
  #ifdef LANDING
  // Both sides of the surveyed outline receive the same season, wetness,
  // lighting, grass detail and water glints, right up to the shared edge.
- if(k==20.||k==80.){
+ if(k==20.||k==80.||k==90.){
    vec4 val=k==80.?jwTownSurface(st):texture2D(tLand,st);
    c=val.rgb;
-
+   if(k==90.&&(c.g<c.r*1.048||c.g<c.b*1.103))c=vec3(.66,.783,.438);
    float snowCover=.36*ice;
    bool court=false;
    if(k==20.){
@@ -550,6 +550,30 @@ void main(){
    if(quarter>1.5&&quarter<2.5&&!court&&water<.5)jwLitter(c,snowCover);
    if(wet>0.)jwRainFinish(c,lawn);
 
+ }else if(k==89.){
+   // One saw cut runs over the top, chamfer and front face. The flat
+   // channel has staggered joints and a band of grit at the foot of the kerb.
+   float s=st.x,across=st.y;
+   bool pan=v<.5,walk=v>4.5;
+   float u=pan?s+.42:walk?s*2.:s;
+   float gap=joint(u,walk?.009:.0064);
+   if(walk)gap=max(gap,joint((across-.18)/.44,.011));
+   float block=hash(vec2(floor(u),walk?floor((across-.18)/.44):pan?7.:2.));
+   float fw=max(fwidth(u),fwidth(across));
+   float nearField=1.-smoothstep(.038,.23,fw);
+   float grain=hash(floor(vec2(s*29.5,(across+wp.y)*32.)))-.5;
+   float stain=hash(floor(vec2(s*6.,(across+wp.y)*7.)))-.5;
+   c*=1.+(block-.5)*.138*(1.-smoothstep(.13,1.04,fw))-.38*gap;
+   c*=1.+nearField*(.144*grain+.099*stain);
+   if(pan)c*=.73+.27*smoothstep(0.,.135,-across);
+   else if(v<1.5)c*=.71+.29*smoothstep(.012,.109,wp.y);
+   else if(walk)c*=.84+.16*smoothstep(.18,.317,across);
+   sn=ice*top*(walk?.667:pan?.443:.801);
+   if(top>.95&&quarter>1.5&&quarter<2.5)jwLitter(c,sn);
+   if(wet>0.){
+    if(top>.93)jwRainFinish(c,false);
+    else c*=1.-.213*wet;
+   }
  }else if(k==88.){
    // Exposed soil stays dark. Break up the crust at two scales, fading
    // the finer crumbs before they become sub-pixel in the wide view.

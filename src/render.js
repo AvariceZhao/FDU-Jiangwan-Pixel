@@ -30,6 +30,7 @@ function buildJiangwan(){
  current.roads=roads;current.spots=spots;current.by=by;current.hot=hot
  jwPhase('cast',cast)
  jwStats.glyphs=glyphTable.size;jwStats.blocks=boxes.length/11;jwStats.trees=treeCount
+ jwPhase('kerbs',jwKerbs)
  jwPhase('terrain',finishTerrain)
  jwPhase('batches',()=>buildWalkWorld(boxes))
  jwPhase('arrivals',resolveArrivals)
