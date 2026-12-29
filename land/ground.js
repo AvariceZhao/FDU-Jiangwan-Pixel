@@ -53,11 +53,16 @@ function jwDeck(x,z,pad=0){
  }
  return -1
 }
+// The Moon Lake pier crosses an existing raised path. Rise before its
+// curb and continue level across the stone paving to the first landing.
+function jwMoonRamp(v){
+ return .004+.123*Math.min(1,(v+10.173)/2.37)
+}
 function jwPier(x,z,pad=0){
  if(Math.abs(x-765)+Math.abs(z-976)>23)return null
  const [u,v]=jwLocal(x,z,765.0192,975.6927,39.198)
  if(v< -10.173||v>2.48-pad||Math.abs(u)>(v< -2.274?.985:5.57)-pad)return null
- if(v< -2.273)return .004+.123*(v+10.173)/7.9
+ if(v< -2.273)return jwMoonRamp(v)
  for(let k=0;k<3;k++)if(Math.abs(u)<=3.548+.468*k&&v<=-.226+.0283*u*u+.438*k)return .127-.14*k
  return -.293
 }
@@ -78,10 +83,11 @@ function jwGroundHeight(x,z){
  if(i>=0){
   const [a,b,t,w,d]=jwSpans[i],[u,v]=jwLocal(x,z,a,b,t)
   const off=Math.max(0,Math.abs(u)-w/2),q=Math.max(0,1-off/jwApproach(i))
-  if(i===1&&off>0&&current.reliefLevel)return current.reliefLevel(x,z)
+  if(i<8&&off>0&&current.reliefLevel)return current.reliefLevel(x,z)
   if(i===0||i===1||i===5)return (.138+.146*(Math.abs(v)>d*.258))*q
   if(i===4)return (.158+.143*(Math.abs(v)>4.106))*q
   if(i<8)return .132*q
+  if(off>0&&current.reliefLevel)return current.reliefLevel(x,z)
   return (.155+.101*(Math.abs(v)>d*.389))*q
  }
  const r=Math.hypot(x-918,z-642)
@@ -260,8 +266,10 @@ function jwRoadPaint(rows,old=false){
  // Keep the low-resolution underpaint strictly inside the measured slab.
  pass(0,[[-.85,'#b8b1a4']])
  pass(1,[[.18,'#898787'],[0,old?'#9b9990':'#95938c']])
- pass(2,[[5.45,'#8a876f'],[4.92,'#ead8b0'],[1.48,'#cbb893'],[.69,'#777368'],[0,'#838682']])
+ // Perimeter sidewalks cover the old ochre shoulders. Keep a grey bed at driveways.
+ pass(2,[[5.04,'#8d8e87'],[.51,'#77736d'],[0,'#838682']])
  for(let [t,w,p,dash] of rows){
+  if(old&&t===2)continue // Survey dashes and white edges are raised strips.
   if(t===2||old&&dash&&w>=5.5){
    track(p,t===2?.47:.285,t===2?'#ffd36c':'#f4cf78',t===2?[5.3,4.25]:[2.86,3.82],true)
   }
@@ -735,15 +743,11 @@ function jwApproach(id){return id===4?2.819:id===0||id===1||id===5?2.13:id<8?1.8
 // Xuedelu span each have different sections, railings, abutments and lamps.
 function jwBridgeSurface(j,w,d,stone,white){
  const half=w/2,side=stone?d*.242:white?d*.5-4.156:0,edge=d*.5-side
- const y=stone?.138:white?.158:.132,top=stone?.284:.301,len=jwApproach(j)
+ const y=stone?.138:white?.158:.132,top=stone?.284:.301
  const road=stone?0x66686c:white?0x727477:0x908d83
- B(0,0,-.23,w,d,.23+y,road,6)
+ // jwSpanAprons provides the asphalt face and load-bearing approach.
+ B(0,0,-.23,w,d,.21+y,road,6)
  for(let s of [-1,1]){
-  for(let k=0;j!==1&&k<6;k++){
-   const x=s*(half+len*(k+.5)/6),t=(6-k)/6
-   B(x,0,-.115,len/6+.006,d,.115+t*y,k%2===0?road:tint(road,1.036),6)
-   if(side)for(let b of [-1,1])B(x,b*(edge+side/2),.003,len/6+.003,side,t*top,0xbab2a1,6)
-  }
   if(side){
    const v=s*(edge+side/2),count=round(w/.802)
    B(0,v,y-.013,w,side,top-y+.013,0xbcb4a4,6)
@@ -952,10 +956,10 @@ function jwBridges(){
   if(j>=8){
    at(x,z,-a*jwDegree,()=>{
     // Variant -48 carries the arterial road and its paint across the river.
-    B(0,0,-.528,w,d,.683,0x838682,6,-48)
+    B(0,0,-.528,w,d,.668,0x838682,6,-48)
     for(let s of [-1,1]){
      const edge=s*(d/2-.224)
-     B(0,s*(d/2-1.193),.155,w,2.384,.101,0xe5d4b3,6)
+     B(0,s*(d/2-1.193),.139,w,2.384,.103,0xc5bdaa,6)
      B(0,s*7.347,.156,w,.255,.015,0xffedcb,6,-48)
      B(0,edge,-.52,w,.326,.984,0xc7b9a3)
      B(0,edge,.579,w,.132,.091,0x968474,6)
@@ -1106,7 +1110,7 @@ function jwLakeWays(){
   // gradually to the deck. Keep jwPier in phase with the board tops.
   const pitchY=7.9/35
   for(let i=0;i<35;i++){
-   const z=-10.173+(i+.5)*pitchY,y=.004+(i+.5)*.123/35
+   const z=-10.173+(i+.5)*pitchY,y=jwMoonRamp(z)
    B(0,z,y-.204,1.95,pitchY-.002,.204,oak[i%7],6,-40)
   }
   for(let s of [-1,1]){

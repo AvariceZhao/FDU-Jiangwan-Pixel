@@ -719,12 +719,12 @@ function jwBridgeWalk(site){
   const x=north?20.148:19.755,z=north?4.294:4.215,end=north?21.911:22.003,b=north?3.482:3.467
   const start=north?13.4157:14.2115,stop=north?5.689:5.353
   const p=(u,v,h=.009)=>[u,v*side,h]
-  const bend=[p(x,z,.003),p(x+.069,z-.282,.006),p(x+.312,b+.223),p(x+.629,b+.065),p(end-.502,b,.006),p(end,b,.003)]
+  const bend=[p(x,z,.006),p(x+.069,z-.282,.006),p(x+.312,b+.223),p(x+.629,b+.065),p(end-.502,b,.006),p(end,b,.006)]
   fill([p(mouth,0,.012),p(mouth,kerb,.01),p(15.51,2.934,.01),p(15.754,3.145,.01),p(15.84,3.493,.01),
     p(15.84,4.014),p(15.754,4.492),p(15.51,4.871),p(mouth,5.19),p(14.79,5.383),p(14.201,5.5),
-    ...(north?[p(start,5.5),p(start,stop,.003)]:[]),
-    p(start+.165,stop+.665,.003),p(x-.281,stop+.665,.003),
-    ...bend,p(end,0,.003)],0x908e86,1)
+    ...(north?[p(start,5.5),p(start,stop,.006)]:[]),
+    p(start+.165,stop+.665,.006),p(x-.281,stop+.665,.006),
+    ...bend,p(end,0,.006)],0x8a8b8a,1)
   // Shallow fan of dressing stones between the two dropped kerbs.
   const fan=p(end,z,.009)
   for(let i=1;i<bend.length;i++){
