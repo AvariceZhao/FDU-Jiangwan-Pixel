@@ -143,6 +143,8 @@ function jwRelief(){
  jwSpanReturns(site)
  jwRingVerge(site)
  jwMathSeats(site)
+ jwAnimalApproach(site)
+ jwTrackLevels(site)
  current.gardenCover=site.cover
  return function finishRelief(){
   // The asphalt reaches the rounded nose below the mirror by Cross II.
@@ -152,6 +154,20 @@ function jwRelief(){
   if(current.driveEnd){
    fill(current.driveEnd,.004,0x8a8b8a,91,1)
    current.driveEnd=null
+  }
+  // Seal the narrow joints between the curved surface and both ramps
+  // 1 mm below the asphalt. Keep the full stone approaches exposed.
+  for(const gap of [
+   [[470.68,1107.54],[471.07,1107.61],[470.62,1109.9],[470.59,1111.34],[470.28,1111.34],[470.21,1110.34]],
+   [[479.99,1113.47],[481.68,1114.55],[482.9,1114.88],[484.87,1115.31],[484.84,1115.65],[481.31,1114.86],[479.77,1113.66]]
+  ])fill(gap,.002,0x8a8b8a,91,1)
+  // Keep the lowered crossing by the hall. Carry its stone surface
+  // up to the kerb of the walk instead of leaving an exposed grass wedge.
+  const cornerRamp=[[460.39,832.356,.031],[460.97,832.356,.029],
+   [461.14,832.47,.027],[461.91,832.7,.019],[462.79,832.85,.013],[463.85,833.03,.006]]
+  for(let i=1;i<cornerRamp.length;i++){
+   const [x,z,h]=cornerRamp[i-1],[u,v,k]=cornerRamp[i]
+   quad([x,z,.004],[u,v,.004],[u,833.104,k],[x,833.104,h],0xc5bdae,91,0)
   }
   if(current.libraryEdges){
    const [north,south]=current.libraryEdges
@@ -183,6 +199,7 @@ function jwRelief(){
   jwLawReturns(site)
   jwWestParking(site)
   jwServiceGarden(site)
+  jwCycleStands(site)
   jwGroundFlora(site)
   jwQuayLawns(site)
   jwShoreGrades(site)
@@ -1141,7 +1158,7 @@ function jwInsetParking(site,car){
  const saved=seed
  seed=72504
  for(const [x,z,h] of [[1025.848,526.597,9.4],[1043.089,515.692,10.7],[1049.324,512.511,9.8],[1054.669,509.785,10.4],[1060.014,507.058,9.5],[1065.293,504.525,10.8],[1071.666,501.632,9.7]]){
-  at(x,z,0,()=>tree(0,0,h,.501,{planted:true,trunk:.513,crown:.843,clearance:.346}),site.level(x,z)-.052)
+  at(x,z,0,()=>tree(0,0,h,.501,{planted:true,soil:.551,trunk:.513,crown:.843,clearance:.346}),site.level(x,z)-.052)
  }
  seed=saved
 }
@@ -1275,7 +1292,7 @@ function jwServiceGarden(site){
   const old=seed
   seed=912317
   for(const [u,v] of [[-6.211,-2.06],[-1.583,-3.225]]){
-   at(u,v,0,()=>tree(0,0,6.63+.466*sin(u),.59,{planted:true,crown:.82,trunk:.49,clearance:.29}),site.level(...dot(u,v))-.035)
+   at(u,v,0,()=>tree(0,0,6.63+.466*sin(u),.59,{planted:true,soil:.538,crown:.82,trunk:.49,clearance:.29}),site.level(...dot(u,v))-.035)
    for(let j=0;j<17;j++){
     const angle=j*2.39997,r=.38+1.415*sqrt((j+.7)/17),p=u+r*cos(angle),q=v+r*sin(angle)
     const [xx,zz]=dot(p,q)
@@ -1309,4 +1326,193 @@ function jwServiceGarden(site){
   }
   seed=old
  })
+}
+
+// Cross I. The western stands face the building, leaving the grey
+// footway, the two transverse paths and the dropped lip free of wheels.
+function jwCycleStands(site){
+ const old=seed
+ seed=314751
+ function stand(x){
+  const post=0x687574,steel=0xabb4af
+  for(const s of duo){
+   B(x,.269*s,.058,.188,.143,.022,0x717573,6)
+   B(x,.269*s,.08,.058,.062,.454,post,6)
+   B(x,.229*s,.535,.063,.13,.063,steel,6)
+  }
+  B(x,0,.569,.064,.416,.058,steel,6)
+  B(x,0,.563,.068,.26,.071,0x596567,6)
+ }
+ let n=0
+ for(const [x,z,yaw,occupied] of [
+  [1112.376,508.564,75.522,[1,3,4,5]],
+  [1119.368,538.315,77.286,[0,1,4,5,8]]
+ ])at(x,z,-yaw*jwDegree,()=>{
+  for(let i=0;i<12;i++)stand((i-5.5)*1.005)
+  for(const j of occupied){
+   const m=n++,yaw=Math.PI*.5-.075+.131*cos(m)
+   parkJW((j-5)*1.005+.033*sin(m*17),-.086+.055*cos(m*11),.058,yaw,m,m%4===0,-1,false)
+  }
+ })
+ // Keep the row of planes in the verge. The two gaps on the west
+ // line match the raised footway and its side approaches.
+ const rows=[
+  [1109.053,502.843],[1110.621,508.914],[1112.173,515.217],
+  [1116.088,531.897],[1117.635,538.755],[1119.202,545.7],
+  [1208.186,528.735],[1207.72,534.506],[1207.01,540.481],[1206.331,546.12]
+ ]
+ for(let i=0;i<rows.length;i++){
+  const [x,z]=rows[i],h=i<6?9.436+.481*cos(4*i):8.548-.608*sin(i-6)
+  at(x,z,0,()=>tree(0,0,h,.442+.064*sin(1.39*i),{planted:true,soil:.448,crown:.811,trunk:.427,clearance:.386}),site.level(x,z)-.048)
+ }
+ seed=old
+}
+
+// The football turf sits inside the rolled white rail. The red sprint
+// straight continues past both bends on the side facing the canal.
+function jwTrackLevels(site){
+ const {cos,sin,asin,abs,min,max,hypot}=Math
+ const [cx,cz,a]=jwSurvey.sports[0]
+ const c=cos(a*jwDegree),s=sin(a*jwDegree)
+ const half=31.226,red=.008
+ function point(x,z,y){
+  const X=cx+c*x-s*z,Z=cz+s*x+c*z
+  return [X,Z,y,x,z]
+ }
+ function ink([x,z,y]){
+  return [x,z,y,(x-current.cx)/current.texSize+.5,.5-(z-current.cz)/current.texSize]
+ }
+ function mat(loop,holes=[],v=-1){
+  const ps=[...loop,...holes.flat()]
+  const v2=p=>p.map(([x,z,h,u,w])=>new T.Vector2(u,w))
+  const k=v<0?20:91,color=v===6?0x86b159:k===20?0xffffff:0xc5bdae
+  const points=k===20?ps.map(ink):v===0?ps.map(p=>p.slice(0,3)):ps
+  for(const [i,j,l] of T.ShapeUtils.triangulateShape(v2(loop),holes.map(v2)))
+   site.tri(points[i],points[j],points[l],color,k,v)
+ }
+ // Build the long sides in their actual direction, then both end curves.
+ // Cut along the tangent common to the oval and the two sprint run-outs.
+ function ring(type,margin,h){
+  const r=type===2?33.762+margin:25.331+margin
+  const end=type===0?asin((40.182+margin-half)/r):type===1?Math.PI:Math.PI-asin((49.182+margin-half)/r)
+  const n=type===0?10:type===1?96:80
+  const q=[],add=(x,z)=>q.push(point(x,z,typeof h==='number'?h:h(x,z)))
+  function turn(side){
+   if(type===2&&side<0)add(-35.951-margin,side*(49.182+margin))
+   for(let i=0;i<=n;i++){
+    const angle=end*(side>0?i/n:1-i/n)
+    add(r*cos(angle),side*(half+r*sin(angle)))
+   }
+   if(type===2&&side>0)add(-35.951-margin,side*(49.182+margin))
+  }
+  // A short, clipped corner protects the innermost paint at all four flags.
+  if(type===0){
+   for(let t=0;t<4;t++){
+    const sign=t===0||t===3?1:-1,side=t<2?1:-1
+    for(let i=0;i<=n;i++){
+     const theta=end*(t%2?1-i/n:i/n)
+     add(sign*r*cos(theta),side*(half+r*sin(theta)))
+    }
+   }
+  }else{
+   turn(1)
+   if(type===2)for(let z of [48,46,31,16,0,-16,-31,-46,-48])add(-35.951-margin,z)
+   turn(-1)
+   if(type===2)for(let z of [-16,0,1.95,2.84,3.4,5.8,6.32,7.26,16])add(r,z)
+  }
+  return q
+ }
+ function band(a,b,color,v=1,width=0){
+  let d=0
+  for(let i=0;i<a.length;i++){
+   const j=(i+1)%a.length
+   let p=a[i],q=a[j],u=b[j],w=b[i]
+   if(width){
+    const e=d+hypot(p[0]-q[0],p[1]-q[1])
+    const uv=(pt,x,y)=>[pt[0],pt[1],pt[2],x,y]
+    p=uv(p,d,.041);q=uv(q,e,.041);u=uv(u,e,.041+width);w=uv(w,d,.041+width)
+    d=e
+   }
+   if(v<0)site.quad(ink(p),ink(q),ink(u),ink(w),color,20,v)
+   else if(v===6&&gate(p[3],p[4])&&gate(q[3],q[4]))
+    site.quad(p.slice(0,3),q.slice(0,3),u.slice(0,3),w.slice(0,3),0xc5bdae,91,0)
+   else site.quad(p,q,u,w,color,91,v)
+  }
+ }
+ const field=ring(0,0,.024),hem=ring(0,.054,red)
+ mat(field)
+ band(field,hem,0x295f3a)
+ const inside=ring(1,.182,red)
+ const holes=[hem]
+ for(let s of [-1,1]){
+  function fan(t,height){
+   return jwSandFan.map(([x,z],i)=>point(s*(11.34+(x-11.34)*t),-45.176+(z+45.176)*t,
+    height+(t<.95?.007*cos(i*3.64):0)))
+  }
+  const edge=fan(1,red),rim=fan(.978,.027),lip=fan(.958,.013),sand=fan(.744,.029)
+  band(edge,rim,0xead9ae,2,.081)
+  band(rim,lip,0xa07b4e,5)
+  band(lip,sand,0xc7a66f,5)
+  const middle=point(s*11.34,-45.176,.017)
+  for(let i=0;i<sand.length;i++)site.tri(sand[i],sand[(i+1)%sand.length],middle,0xd1b57f,91,5)
+  holes.push(edge)
+ }
+ mat(inside,holes)
+ let prev=inside
+ // An aluminium kerb over a dark rubber channel, as seen from the first lane.
+ for(let [m,y,col] of [[.217,.017,0x70352c],[.237,.056,0xabaab0],[.312,.056,0xfff9e8],[.328,.019,0xbdb9b4],[.35,red,0x71362f]]){
+  const next=ring(1,m,y)
+  band(prev,next,col,2,.071)
+  prev=next
+ }
+ const outer=ring(2,0,red)
+ mat(outer,[prev])
+ function gate(x,z){
+  return x>28&&z>2.8&&z<6.4||z>60&&x< -4.3&&x> -6.96||z< -60&&x>3.91&&x<7.76
+ }
+ function planted(x,z){
+  const dist=x>28?abs(z-4.595)-1.538:z< -60?abs(x-5.71)-1.438:z>60?abs(x+5.55)-1.378:10
+  return max(0,min(1,dist*1.17))
+ }
+ // Recess the short receiving channel, then turn its stone lip back down
+ // towards each entrance. The opposite edge shares the fence and walk line.
+ prev=outer
+ for(let [m,h,col,v] of [[.243,.011,0x9e4034,-2],[.292,.008,0x655750,1],[.373,.014,0x474745,2],
+  [.39,.052,0x918e83,2],[.563,.061,0xc6bdac,2],[.601,.045,0x82725b,5]]){
+  const next=ring(2,m,(x,z)=>red+m*.064+(h-red-m*.064)*planted(x,z))
+  band(prev,next,col,v,v===2?.192:0)
+  prev=next
+ }
+ const verge=ring(2,.897,(x,z)=>.055+planted(x,z)*(.05+.022*sin(.89*x+.31*z)))
+ band(prev,verge,0x8abb59,6)
+ const [east,south,west]=jwTrackBoundary
+
+ // Cut the three apron mouths to the centimetre pegs of the paved walk,
+ // including the rounded first and last slabs of each return.
+ const apron=chain=>chain.map(([x,z])=>{
+  const p=point(x,z,.058)
+  p[0]=Math.round(p[0]*100)*.01;p[1]=Math.round(p[1]*100)*.01
+  return p
+ })
+ const E=apron([[35.217,3.11],[35.095,3.4],[35.095,5.815],[35.218,6.094]])
+ const S=apron([[-4.304,65.839],[-4.584,65.714],[-5.677,65.716],[-6.532,65.605]])
+ const N=apron([[4.376,-66.058],[4.665,-65.936],[6.749,-65.943],[7.029,-66.056]])
+ const cuts=[]
+ for(let i=0;i<verge.length;i++){
+  const p=verge[i],q=verge[(i+1)%verge.length]
+  if(gate(p[3],p[4])!==gate(q[3],q[4]))cuts.push(gate(p[3],p[4])?i:i+1)
+ }
+ const fence=chain=>chain.map(([x,z])=>point(x,z,.058-.042*planted(x,z)))
+ const sections=[
+  [S,[...apron([[-6.859,65.699]]),...fence(west),...apron([[4.263,-66.338]])]],
+  [N,[...apron([[7.144,-66.334],[7.151,-67.11]]),...fence(east),...apron([[36.289,2.98],[35.496,2.987]])]],
+  [E,[...apron([[35.495,6.208],[36.269,6.206]]),...fence(south)]]
+ ]
+ for(let i=0;i<3;i++){
+  const [opening,land]=sections[i],start=cuts[i*2],end=cuts[i*2+1]
+  const first=sections[(i+1)%3][0][0],last=opening[opening.length-1]
+  const back=i===2?verge.slice(end).concat(verge.slice(0,cuts[0]+1)):verge.slice(end,cuts[i*2+2]+1)
+  mat(opening.concat(verge.slice(start,end+1).reverse()),[],0)
+  mat([last,...land,first,...back.reverse()],[],6)
+ }
 }

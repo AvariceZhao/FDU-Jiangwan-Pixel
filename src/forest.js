@@ -23,6 +23,7 @@ function tree(x,z,h=12,t=-1,o={}){
   // Keep the layout RNG in step with the original nine/thirteen crown draws.
   for(let i=0;i<(h>11?13:9);i++)ran()
   const entry=[u,v,Y+lift,h,r,s,a,c,Y]
+  if(o.soil)entry.soil=o.soil
   // Cross II west court. Clearance is measured to the outside edge of the
   // window sill on each splayed wing and the cornice on the return wall.
   if(X===WCT[0]&&Z===WCT[1]){

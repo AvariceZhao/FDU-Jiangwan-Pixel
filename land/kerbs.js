@@ -208,6 +208,13 @@ function jwKerbs(){
  const nose=[]
  const returns=[
   divider,
+  // The park walks have level entrances. Turn only the stone around
+  // the inner lawn, then drop it back onto the eastern pavement.
+  [208,-1,142.86,149,-1.18,[-1,1,.816,1.72,1.42,1.32,6]],
+  // Housing loop. Keep the fourth corner flush with the building walk.
+  [186,-1,89.98,189,-4.92,[-1,1,1,1.72,1.79,1.58,8]],
+  [185,-1,73.241,189,32.443,[1,1,1,1.4,1.17,1.46,7]],
+  [185,1,66.802,189,46.234,[-1,1,1,1.72,4.76,3.32,12]],
   [142,-1,94.91664,143,87.83851],[142,1,95.65762,143,-92.52079],
   [162,1,-3.77313,161,88.96245],[162,-1,-3.734,161,-94.56588],
   // Side, height at each tangent, back width, two tangent lengths and samples.
@@ -360,7 +367,10 @@ function jwKerbs(){
   // itself. Test the actual section, just as we do for its support plane.
   const reach=max(p.limit,q.limit)
   if(l+reach*(b-a)<.007)return
-  const datum={x:p.x,z:p.z,tx,tz,nx,nz,a,b,l,h0:p.h,h1:q.h,w0:p.limit,w1:q.limit}
+  // A rounded end uses radial sections. Project each into this segment's
+  // own normal before measuring the shear, so both sides agree at the seam.
+  const datum={x:p.x,z:p.z,tx,tz,nx,nz,a:a/(p.rx*nx+p.rz*nz),b:b/(q.rx*nx+q.rz*nz),
+   l,h0:p.h,h1:q.h,w0:p.limit,w1:q.limit}
   index(edgeIndex,p.x,p.z,q.x,q.z,1.83,datum)
   for(let i=0;i<7;i++){
    const [u,y]=cuts[i],[v,h]=cuts[i+1],rim=i>=5&&grass&&max(p.limit,q.limit)>.19
@@ -589,7 +599,26 @@ function jwKerbs(){
    ;(current.libraryEdges??=[]).push(row.filter(q=>q.bend).map(q=>[q.x,q.z]))
   }
   for(const section of trim(row,id,side,w)){
+   // The separate outer walk runs behind the grass verge all the way
+   // around the loop. Ignore the obsolete rectangle in the planting mask.
+   if(id===189&&side<0)for(const p of section)p.grass=true
    shoulder(section,id)
+   // Taper outside the park bend to meet the west walk without
+   // carrying the verge across its paved entrance.
+   if(id===208&&side>0)for(const p of section)if(p.m>144.1){
+    const d=m-p.m
+    p.h=d<.01?0:1
+    p.limit=min(p.limit,.183+d*.64)
+    p.bend=true
+    const a=max(0,1-d/1.8)**2
+    p.x-=.269*a;p.z+=.337*a
+   }
+   if(id===149&&side<0)for(const p of section)if(p.m>2.72&&p.m<4.48){
+    p.bend=true
+    p.limit=min(p.limit,.183+max(0,4.28-p.m)*.78)
+    p.h=p.m<4?.816:0
+    if(!p.h){p.x=479.96;p.z=1113.52}
+   }
    pockets(section,id,side)
    if(id===161)for(const p of section){
     if(side<0&&p.m>20.19&&p.m<27.41){
@@ -602,6 +631,16 @@ function jwKerbs(){
      p.bend=true
      p.h=min(.553,p.h)
     }
+   }
+   // At Cross I leave a planted strip between the stone and the
+   // brick cycle stands. Widen it back out at each end of the strip.
+   if(id===2&&side===-1||id===3&&side===1)for(const p of section){
+    const d=id===3?max(204.1-p.m,p.m-229.84):max(196.97-p.m,p.m-244.16)
+    // The transverse landings and the existing west walk share a flush mouth.
+    if(id===2&&p.m>221.26&&p.m<225.86||id===3&&p.m>207.24&&p.m<208.96)p.h=0
+    if(d>2.3)continue
+    p.limit=min(p.limit,.318+.632*max(0,d))
+    p.grass=p.bend=true
    }
    if(id===6)roundChemistry(section,side)
    if(id===3&&side===-1)for(const p of section)if(p.z>379.2&&p.z<383.75)p.h=0
@@ -677,7 +716,7 @@ function jwKerbLevel(x,z){
   const a=x-e.x,b=z-e.z,d=a*e.nx+b*e.nz
   if(d<-.275||d>1.72)continue
   const t=(a*e.tx+b*e.tz-e.a*d)/(e.l+(e.b-e.a)*d)
-  if(t<0||t>1)continue
+  if(t< -1e-8||t>1.00000001)continue
   const limit=e.w0+(e.w1-e.w0)*t
   if(d>limit)continue
   const s=d<=.18?d:.18+(d-.18)*1.54/(limit-.18)

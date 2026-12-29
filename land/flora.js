@@ -32,16 +32,28 @@ function jwGroundFlora(site){
  }
  for(const tree of current.groveTrees||[]){
   const [x,z,,h,,s,bark,,groundY,town,wall]=tree
-  if(town||wall||tree[11]||abs(groundY)>.02||h<4||s<.19||!onCampus(x,z)||!jwGrass(x,z,.52))continue
+  // A surveyed tree has a measured pocket between two built edges.
+  // The coarse grass mask can include the older road or a buried pad.
+  if(town||wall||tree[11]||!tree.soil&&(abs(groundY)>.02||h<4||s<.19||!onCampus(x,z)||!jwGrass(x,z,.52)))continue
   let state=imul(round(x*79),0x85ebca6b)^imul(round(z*79),0xc2b2ae35)
   const rnd=()=>((state=imul(state,1664525)+1013904223>>>0)/4294967296)
   // Keep the interiors of groves sparse. A threshold per tree means a new
   // planting does not change the distribution further along the avenue.
   const verge=!jwGrass(x,z,3.9)
-  if(rnd()>(verge?.91:.236))continue
+  if(!tree.soil&&rnd()>(verge?.91:.236))continue
   let r=min(.96,.163+s*1.21)
   if(!jwGrass(x,z,r+.12))r=.483
-  if(r<s*.91||reserved(x,z,r+.22)||finish(x,z,r)<0)continue
+  if(tree.soil)r=tree.soil
+  if(r<s*.91||reserved(x,z,r+.22,!!tree.soil)||finish(x,z,tree.soil?0:r)<0)continue
+  // These measured islands include both the sloped turf against the
+  // kerb and the level grass behind it. Fit the patch inside the nearest stone.
+  if(tree.soil){
+   for(let i=0;i<16;i++){
+    const u=cos(i*TAU/16),v=sin(i*TAU/16)
+    while(r>.31&&finish(x+u*(r+.012),z+v*(r+.012))<0)r-=.02
+   }
+   if(r<max(.31,s*.67))continue
+  }
   const y=site.level(x,z),a=TAU*rnd(),n=7+(rnd()*3|0)
   const soil=tint(rnd()<.37?0x886445:0x78573c,.91+.16*rnd())
   const rise=(.055+s*.159)*(.87+.36*rnd())

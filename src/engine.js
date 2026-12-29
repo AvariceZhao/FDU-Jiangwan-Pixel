@@ -531,7 +531,9 @@ void main(){
    float snowCover=.36*ice;
    bool court=false;
    if(k==20.){
-    court=courtSurface(c);
+    // The rubber aprons between the white lines are part of the court too.
+    court=v<0.||courtSurface(c);
+    if(v< -1.5)c=vc.rgb;
     ${typeof jwPlazaShader==='undefined'?'':'jwPlazaStone(c);'}
    }
    if(court){
@@ -1128,5 +1130,3 @@ void main(){
  }
  gl_FragColor=vec4(a,c.a);
 }`
-
-

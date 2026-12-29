@@ -2178,3 +2178,141 @@ function jwLawReturns(site){
  })
  seed=saved
 }
+
+// Animal centre. The small west porch opens onto a turn at the top
+// of the ramp. Follow the annex wall, then turn out onto the drive.
+function jwAnimalApproach(site){
+ const {pt,pave,mouth,edge,group}=jwPavedYard(site,1024.364,267.909,24.141)
+ const road=0x8a8b8a,granite=0xc7c0ae,metal=0x939a98
+ // Replace the flat pad between the end of the parking and the steps.
+ // Follow the outside of the existing apron on the left of the doors.
+ const apron=[[-4.407,6.807],[-3.746,5.941],[5.31,6.07],[11.458,6.088],[11.466,5.147],
+  [13.389,5.141],[13.389,9.009],[15.68,9.019],[15.68,16.119],[12.65,16.119],
+  [12.995,12.403],[13.289,12.105],[13.601,11.544],[13.786,10.934],[13.789,10.267],
+  [13.623,9.657],[13.282,9.08],[12.748,8.565],[12.487,8.187],[11.898,7.608],
+  [11.158,7.212],[10.362,7.021],[9.541,7.053],[8.748,7.297],[8.148,7.65],
+  [4.86,7.202],[.407,6.945],[-4.024,6.957]]
+ site.fill(apron.map(([u,v])=>pt(u,v).slice(0,2)),.005,road,91,1)
+ mouth(96,12.254,14.319,8.783,18.089)
+ const a=13.532,b=15.651,rail=15.218,top=10.467,foot=16.115
+ const y=z=>.318-.26*(z-top)/(foot-top)
+ function face(q,r,s,t,c,k=91,v=2,solid=true){
+  if(k!==89)return site.quad(pt(...q),pt(...r),pt(...s),pt(...t),c,k,v,solid)
+  const axis=q[0]===s[0]?1:0
+  const cut=p=>pt(...p,p[axis]/1.016,.14)
+  site.quad(cut(q),cut(r),cut(s),cut(t),c,k,v,false)
+ }
+ // A narrow strip of edging fills the joint between the old footway
+ // and the loading kerb. Drop it to drive level where the kerb ends.
+ let prior
+ for(const [u,v,y,x,w,h] of [
+  [-4.979,2.854,.053,-4.995,2.876,.118],[-4.609,2.851,.053,-4.698,2.986,.118],
+  [-4.342,2.851,.052,-4.589,3.139,.121],[-4.334,3.202,.052,-4.517,3.236,.121],[-4.085,3.499,.04,-4.45,3.399,.119],
+  [-4.01,3.649,.046,-4.417,3.642,.102],[-3.949,3.899,.056,-4.411,3.916,.106],
+  [-3.946,5.211,.054,-4.389,5.216,.106],[-3.946,5.676,.048,-4.38,5.801,.106],
+  [-3.802,6.028,.056,-4.378,6.439,.12],[-3.64,6.103,.056,-4.266,6.662,.12],
+  [-3.45,6.179,.064,-3.997,6.766,.12],[-3.31,6.18,.064,-3.336,6.76,.115],
+  [.482,6.184,.063,.492,6.744,.106],[1.58,6.184,.065,1.58,6.807,.107],
+  [3.385,6.183,.075,3.385,6.913,.107],[4.708,6.186,.081,4.78,6.998,.107],
+  [4.994,6.273,.076,5,7.026,.107],[5.325,6.359,.075,5.332,7.072,.107],
+  [5.812,6.359,.08,5.826,7.14,.104],[6.3,6.359,.084,6.35,7.207,.094],
+  [6.761,6.359,.09,6.818,7.272,.06],[7.232,6.36,.092,7.265,7.335,.026],
+  [7.72,6.36,.094,7.554,7.397,.003],[8.19,6.36,.088,7.763,7.389,.004],
+  [8.671,6.36,.072,8.263,7.164,.004],[9.144,6.36,.054,8.77,6.736,.004],
+  [9.601,6.36,.048,9.344,6.374,.004]
+ ]){
+  const p=pt(u,v,y).slice(0,3),q=pt(x,w,h).slice(0,3)
+  if(prior)site.quad(prior[0],prior[1],q,p,0xc5bdae,91,0)
+  prior=[p,q]
+ }
+ // The lowered edge runs across the whole bottom landing. The last
+ // face follows the kerb as it starts to rise on the garden side.
+ const row=[[12.669,12.642,.006],[13.277,13.277,.032],[a,a,.058],[b,b,.058]]
+ for(let i=1;i<row.length;i++){
+  const [u,x,h]=row[i-1],[v,z,H]=row[i]
+  face([u,foot,h],[x,17.825,h],[z,17.825,H],[v,foot,H],granite,91,0)
+  face([x,17.825,h],[x,17.825,-.007],[z,17.825,-.007],[z,17.825,H],0x968f83,89,1,false)
+  if(i<row.length-1)face([u,foot,h],[v,foot,H],[v,foot,.003],[u,foot,.003],0x978e7e,89,1,false)
+ }
+ // The return fits between the support at 11.9 and the door sill.
+ pave([[12.702,8.951],[13.434,8.951],[13.434,9.521],[b,9.521],
+  [b,top],[12.702,top]],0xbab4a7,2,.318)
+ // Same gradient for the side plates, deck and handrails. The walking
+ // triangles share both end heights with their adjoining landings.
+ face([a,top,.318],[a,foot,.058],[b,foot,.058],[b,top,.318],0xbcb4a1,91,2)
+ const side=0x928979
+ face([12.702,8.951,.318],[12.702,8.951,-.003],[12.702,top,-.003],[12.702,top,.318],side,89,1,false)
+ face([12.702,top,.318],[12.702,top,-.003],[a,top,-.003],[a,top,.318],side,89,1,false)
+ face([a,top,.318],[a,top,-.003],[a,foot,-.003],[a,foot,.058],side,89,1,false)
+ for(const u of [a+.041,rail]){
+  face([u-.031,top,.322],[u-.031,foot,.062],[u+.031,foot,.062],[u+.031,top,.322],metal,6,0,false)
+ }
+ group(()=>{
+  for(const u of [a+.041,rail]){
+   const z0=u===rail?9.621:top
+   for(let k=0;k<7;k++){
+    const z=z0+(foot-.124-z0)*k/6,h=Math.min(y(z),.318)
+    B(u,z,h,.106,.118,.027,metal,6)
+    B(u,z,h+.015,.051,.051,1.046,0xa8b0af,74)
+   }
+   for(const h of [.669,1.058]){
+    if(z0<top)overheadBar(u,z0,.318+h,u,top,.318+h,.052,metal)
+    overheadBar(u,top,.318+h,u,foot-.081,y(foot-.081)+h,.052,metal)
+   }
+  }
+  // Return the handrails across the free edge of the top landing,
+  // leaving the turn at the stair open.
+  B(12.757,top,.316,.065,.065,1.064,metal,74)
+  for(const h of [.987,1.376])overheadBar(12.757,top,h,a+.041,top,h,.054,metal)
+ })
+ // A narrow grass median separates the inner and outer service lanes.
+ // The plinth and fence finish before the two drive-through openings.
+ const strip=[[35.29,14.086],[35.393,-19.313],[35.316,-20.575],[35.394,-20.786],
+  [35.969,-20.941],[36.262,-20.919],[36.464,-20.736],[36.819,-20.018],
+  [37.066,-19.077],[37.246,-16.571],[37.15,-8.375],[37.522,5.463],
+  [37.481,8.111],[37.26,10.698],[37.063,11.871],[36.405,14.073],
+  [36.3,14.229],[35.971,14.278],[35.446,14.256]]
+ pave(strip,0x85a653,6,.097)
+ edge(strip.map(([x,z])=>[x,z,.646]),1,true,0)
+ group(()=>{
+  const x=36.042
+  for(let i=0;i<=6;i++){
+   const z=-20.251+i*5.486
+   B(x,z,.09,.178,.178,2.057,0x736962,74)
+   B(x,z,2.147,.201,.201,.035,metal,6)
+   if(i===6)break
+   B(x,z+2.743,.091,.143,5.481,.576,0xbbae99,12)
+   B(x,z+2.743,.665,.192,5.481,.041,0xd3ccb9,6)
+   for(const h of [.708,1.951])B(x,z+2.743,h,.065,5.484,.057,0x363b3b,6)
+   for(let j=1;j<=20;j++)B(x,z+5.486*j/21,.717,.049,.045,1.297,0x414444,6)
+  }
+ })
+ // Keep the bike row clear of the last car slot and the corner column.
+ // Heights along the yellow lines follow the survey's sloping pavers.
+ group(()=>{
+  const ground=(u,v)=>site.level(...dot(u,v))
+  const line=(u,v)=>pt(u,v,ground(u,v)+.004)
+  const paint=0xd4bd77
+  let tail
+  for(let j=0;j<=13;j++){
+   const u=-3.526+.784*j,v=5.923
+   const p=line(u,v),q=line(u,v-.057)
+   if(tail)site.quad(tail[0],tail[1],q,p,paint,6,0,false)
+   tail=[p,q]
+   for(const w of [3.83,4.842])
+    site.quad(line(u-.022,w),line(u-.022,w+1.012),line(u+.022,w+1.012),line(u+.022,w),paint,6,0,false)
+   if(j===13)break
+   const x=u+.392+.041*Math.cos(j*2.17),z=4.765+.154*Math.sin(j*4.511)
+   const a=(j%4===1?268+4*Math.cos(j):91+5*Math.sin(j*2))*jwDegree
+   const y=.5*(ground(x+.525*Math.cos(a),z+.525*Math.sin(a))+ground(x-.525*Math.cos(a),z-.525*Math.sin(a)))
+   parkJW(x,z,y,-a,2+j*7,j!==5,j%3===1?-1:(j+1)%4,true)
+  }
+  const x=-4.142,z=3.414
+  B(x,z,.015,.099,.099,2.694,metal,74)
+  B(x,z,.044,.189,.188,.11,0x8a8c85)
+  B(x,z+.063,2.173,.571,.065,.631,0xeeede7,6)
+  B(x,z+.102,2.193,.53,.021,.59,0x286495,6)
+  lettering(x,z+.134,2.488,'P',.42,.497,0xf5f4ea)
+  B(x,z+.063,1.949,.565,.057,.177,0xd6d3c8)
+ })
+}

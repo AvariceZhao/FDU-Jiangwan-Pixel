@@ -554,16 +554,19 @@ function jwSurfacing(){
  // A light stipple of chipped corners and changes in tile colour. Clipping
  // in each yard keeps it off lawns, paths and adjoining darker surfaces.
  for(const [i,[k,pad]] of pads.entries()){
+  // The three rose-brick strips use their own faces and tree verge.
+  if(i===278||i===279||i===283||i===284)continue
   // The side court, covered passage and parking returns are modelled together.
   if(i===484||i===433||i===464||i===465||i===480)continue
   // The inset bays have asphalt footprints and a continuous sidewalk.
-  if(i===286||i===287||i===331||i===332||i===351)continue
+  if(i===286||i===287||i===326||i===331||i===332||i===351)continue
   // A single paved walk now fronts the north dining hall. The old
   // strips crossed both lawns and ended in the grass by the ramp.
   if(i>=229&&i<=232)continue
-  // Keep pad 593 on the planted verge before its turn past the hall.
+  // The rectangular trace under the housing loop crossed the sloping
+  // lawn at both bends. The paved shoulder already follows the street.
+  if(i===593)continue
   let p=pad
-  if(i===593)p=pad.map(([x,z])=>[x,min(z,866.31)])
   // Stop the old court at the rounded building line behind the mirror.
   if(i===12)p=[...pad.slice(0,3),
    ...[[-11.41,16.74],[-11.41,12.64],[-16.77,12.64],[-16.77,16.74]]
@@ -1619,11 +1622,13 @@ void jwPitchSurface(inout vec3 base,vec2 dx,vec2 dy){
  if(spread>.92)return;
  px*=1.-.227*smoothstep(.047,.282,spread);
  float ink=0.;
- vec3 chalk=vec3(.979,.953,.842),col=vec3(.797,.311,.233);
- if(q.x<25.36&&q.y<40.182){
+ vec3 chalk=vec3(.979,.953,.842),col=vec3(.743,.248,.193);
+ vec2 curve=vec2(p.x,p.y-clamp(p.y,-31.226,31.226));
+ float r=length(curve);
+ if(r<25.331&&q.y<40.182){
   float strip=mod(floor((p.y+2.055)/4.11),2.);
-  col=mix(vec3(.236,.554,.305),vec3(.265,.591,.317),strip);
-  if(q.x>25.2||q.y>39.06)col=vec3(.188,.455,.251);
+  col=mix(vec3(.217,.511,.268),vec3(.239,.552,.294),strip);
+  if(r>25.127||q.y>39.06)col=vec3(.188,.455,.251);
   vec2 frame=vec2(23.356,38.233);
   ink=sportBox(q,frame,.057,px);
   if(all(lessThan(q,frame+vec2(.095)))){
@@ -1647,8 +1652,6 @@ void jwPitchSurface(inout vec3 base,vec2 dx,vec2 dy){
    ink=max(ink,transverse*.852);
   }
  }else{
-  vec2 curve=vec2(p.x,p.y-clamp(p.y,-31.226,31.226));
-  float r=length(curve);
   bool straight=p.x< -25.331&&p.x> -35.951&&q.y<49.182;
   if(!straight&&r>33.762)return;
   if(r>=25.577&&r<=33.389){
@@ -1669,13 +1672,6 @@ void jwPitchSurface(inout vec3 base,vec2 dx,vec2 dy){
     ink=max(ink,sportStroke(line,.041,px.y));
    }
    if(q.x<25.673&&q.y<=44.03)ink=max(ink,sportStroke(abs(fract(q.y*.5+.5)-.5)*2.,.027,px.y));
-  }
-  if(p.y< -42.12&&p.y> -50.56){
-   float y=(-42.241-p.y)/8.081;
-   float left=mix(4.49,9.11,y),right=mix(19.697,11.511,y);
-   float edge=max(max(left-q.x,q.x-right),max(-y,y-1.)*8.081);
-   if(edge<0.)col=vec3(.823,.679,.456);
-   ink=max(ink,sportStroke(edge,.034,spread));
   }
   if(p.y>40.4&&p.y<42.84){
    vec2 pit=abs(p-vec2(-2.754,41.6155));
@@ -2246,8 +2242,9 @@ function jwStadiumMast(x,z,r,road){
 const jwTrackBoundary=[
     [[7.377,-67.181],[18.831,-63.685],[30.522,-55.128],[35.978,-42.245],[36.337,2.748]],
     [[36.337,6.451],[36.35,33.148],[33.171,48.069],[22.171,60.166],[11.844,65.017],[1.741,66.568]],
-    [[-12.221,64.7],[-24.077,59.153],[-32.794,51.061],[-37.246,50.942],[-37.246,-50.974],[-26.315,-51.674],[-16.08,-61.6],[1.308,-66.805],[4.039,-67.174]]
+    [[-12.221,64.7],[-24.077,59.153],[-32.794,51.061],[-37.246,50.942],[-37.246,-50.974],[-30.765,-51.551],[-25.698,-56],[-19.65,-60.914],[-12.18,-64.525],[-6.918,-65.941],[1.308,-66.805],[4.039,-67.174]]
  ]
+const jwSandFan=[[4.49,-42.241],[19.697,-42.233],[19.57,-43.299],[11.511,-50.224],[10.056,-50.051],[8.256,-48.884],[6.62,-47.183],[5.367,-45.123],[4.736,-43.744]]
 function jwFields(){
  const inside=(idx,id,build)=>{
   let [x,z,a]=jwSurvey.sports[idx]
@@ -2263,11 +2260,12 @@ function jwFields(){
  inside(0,'track',()=>{
   const course=(r,c,w=0)=>{
    pen.beginPath();pen.roundRect(-r,-31.226-r,2*r,62.452+2*r,r)
-   if(w){pen.lineWidth=w;pen.strokeStyle=c;pen.stroke()}
+   if(!c)pen.clip()
+   else if(w){pen.lineWidth=w;pen.strokeStyle=c;pen.stroke()}
    else {pen.fillStyle=c;pen.fill()}
   }
   fill(jwTrackBoundary.flat(),'#6c9f65')
-  course(35.058,'#c3bd93');course(34.728,'#9d5140')
+  course(34.375,'#9d5140')
   course(33.762,'#ce5747')
   rect(-30.641,0,10.62,98.364,'#ce5747')
   for(let k=0;k<=8;k++)course(25.681+k*.946,k===0||k===8?'#fff3d4':'#ffb59a',k===0||k===8?.396:.284)
@@ -2288,6 +2286,7 @@ function jwFields(){
    }
   }
   const turf=['#41854b','#499755','#479054']
+  pen.save();course(25.331)
   rect(0,0,50.72,80.364,turf[0])
   for(let i=-9;i<=9;i++)rect(0,i*4.11,50.4,4.11,turf[1+abs(i%2)])
   box(0,0,46.712,76.466,.468);line([[-23.356,0],[23.356,0]],.466)
@@ -2303,10 +2302,11 @@ function jwFields(){
    for(let m of [-1,1])box(m*19.693,s*19.1165,7.318,16.153,.232)
    at(0,s*38.233,s===1?0:PI,()=>jwGoal(false))
   }
+  pen.restore()
   rect(16.57,41.716,6.485,2.155,'#edce95')
   box(-2.754,41.616,32.27,2.078,.238)
   for(let s of [-1,1]){
-   const poly=[[s*4.49,-42.241],[s*19.697,-42.241],[s*11.511,-50.224],[s*9.11,-50.443]]
+   const poly=jwSandFan.map(([x,z])=>[s*x,z])
    fill(poly,'#dca36e');line(jwClosed(poly),.241)
   }
   const ratio=28/31.226
@@ -2413,6 +2413,16 @@ function jwSportTrim(){
  jwSurvey.sports.forEach(([x,z,a],j)=>jwPlace(['track','basket','volley','tennis'][j],()=>at(x,z,-a*jwDegree,()=>{
   if(j===0){
    for(let p of jwTrackBoundary)for(let i=1;i<p.length;i++)span(p[i-1],p[i],3.271)
+   // Small clipped shrubs sit just inside the mesh on the stadium side.
+   for(const lane of [-1,1]){
+    for(let i=0;i<(lane===1?14:25);i++){
+     const v=lane===1?-37+5.38*i:-38+3.14*i
+     if(lane===1&&Math.abs(v-4.59)<3.07)continue
+     const w=lane===1?.754+.097*cos(i*3.23):.351+.031*cos(i*3.23)
+     bush(lane===1?35.324+.083*sin(i*7.39):-36.856,v,w,i%3===1?0x78a135:0x649637)
+    }
+   }
+   for(let t of [13,24,37,46,128,139,146])bush(35.129*cos(t*jwDegree),31.226+35.129*sin(t*jwDegree),.738+.074*cos(t),0x729933)
    // Lockable equipment hut and a pair of panelled sandpit covers.
    at(-33.237,49.824,0,()=>{
     B(0,0,.014,4.075,1.916,.214,0xb9b5aa)
