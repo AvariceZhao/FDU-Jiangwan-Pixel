@@ -152,7 +152,11 @@ function jwArchStreet(){
    q.push([s*9.4,far(s*9.4),.138])
    q.push(...(s>0?[[12.04457,-17.96461]]:[[-10.78136,-18.77367],[-12.32724,-18.91657]]))
    let path=stone(q,-s)
-   top(path.slice(1).concat([[s*11.849,-16.078]]),.042,0xb79983)
+   // Clip the curved return to the straight edge of the existing landing.
+   const seam=-16.078,[,first,next]=path
+   const x=lerp(first[0],next[0],(seam-first[1])/(next[1]-first[1]))
+   const apron=[[x,seam],...path.slice(2),[s*11.849,seam]]
+   ;(current.archAprons??=[]).push([s,apron.map(([x,z])=>dot(x,z))])
    // Follow the southward drift of the centre line after the paving ends.
    let last=s>0?[2.84474,30.98523]:[-3.82994,30.69477]
    stone([[s*3.368,22.957],[last[0]+.13,last[1]-2.983],last],s)

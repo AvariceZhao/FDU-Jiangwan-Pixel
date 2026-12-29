@@ -302,6 +302,16 @@ float joint(float x,float halfWidth){
  float dd=max(.001,fwidth(x));
  return (1.-smoothstep(halfWidth,halfWidth+dd*.72,abs(fract(x+.5)-.5)))*(1.-smoothstep(.12,.43,dd));
 }
+// The rectangular landings and their curved returns share one world grid.
+void jwPavingJoints(inout vec3 c,float v,bool room){
+  // A negative value is the number of paving tiles per unit. Work on the
+  // stone surface itself, with the joints fading below one screen pixel.
+  vec2 grid=room?st*max(.94,-v)+.5:wp.xz*(-v)+vec2(.5,.154);
+  float fw=max(fwidth(grid.x),fwidth(grid.y)),seam=room?.011:.018;
+  float mortar=max(joint(grid.x,seam),joint(grid.y,seam));
+  float tone=hash(floor(grid))-.5;
+  c*=1.+(1.-smoothstep(.16,.92,fw))*(room?.054*tone-.123*mortar:.089*tone-.195*mortar);
+}
 #ifdef LANDING
 uniform highp sampler2D tCourt;
 float sportStroke(float d,float r,float width){
@@ -664,6 +674,11 @@ void main(){
     if(ice>0.)snowCover=jwGrassSnow(c);
     if(quarter>1.5&&quarter<2.5)jwLitter(c,snowCover);
    }
+ }else if(k==12.&&v<-.1&&top>.8){
+   vec2 a=wp.xy*vec2(.486,1.14);
+   c*=1.+(1.-smoothstep(.23,1.03,max(fwidth(a.y),fwidth(a.x))))*(hash(floor(a))-.5)*.071;
+   jwPavingJoints(c,v,false);
+   sn=top*.87*ice;
  }else if(k==10.&&quarter>2.5)c=mix(vec3(.71,.602,.393),vec3(.82,.91,.955),ice);
  #else
  if(k==70.){
@@ -812,18 +827,12 @@ void main(){
      float fine=(1.-smoothstep(.25,1.18,length(fwidth(uv))))*(hash(floor(uv))-.5);
      c*=1.+.081*fine+.054*(hash(floor(wp.xz*4.17))-.5);
    }else if(k==12.&&v<-.1&&top>.8){
-     // A negative value is the number of paving tiles per unit. Work on the
-     // stone surface itself, with the joints fading below one screen pixel.
      bool room=hall>.01&&v>-10.;
-     vec2 grid=room?st*max(.94,-v)+.5:wp.xz*(-v)+vec2(.5,.154);
-     float fw=max(fwidth(grid.x),fwidth(grid.y)),seam=room?.011:.018;
-     float mortar=max(joint(grid.x,seam),joint(grid.y,seam));
-     float tone=hash(floor(grid))-.5;
      if(room&&panelSize.x>0.){
        vec3 off=floorXY[int(panelSize.x)-1];
        c*=1.-.31*texture2D(tFloor,(wp.xz-off.xy)*off.z).r;
      }
-     c*=1.+(1.-smoothstep(.16,.92,fw))*(room?.054*tone-.123*mortar:.089*tone-.195*mortar);
+     jwPavingJoints(c,v,room);
    }
    if(k==46.&&top<.5){
     // Two terracotta courses set into the grey brick of the Law School.

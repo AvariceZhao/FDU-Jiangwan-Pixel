@@ -14,6 +14,18 @@ const jwParkingPockets=[
 
 // The gutter, riser, chamfer and back of a kerb are distinct faces. Station
 // numbers run along the road, so stone joints turn through the bend together.
+// The road flows directly to the south stairs of the maths centre.
+// Stop the verge at both garden returns, retaining a dropped end stone.
+function jwMathLip(row){
+ for(const p of row){
+  const d=Math.max(67.68-p.m,p.m-90.24,0)
+  if(d>2.78)continue
+  p.limit=Math.min(p.limit,.184+Math.max(0,d-.51)*.86)
+  p.h=Math.min(p.h,d*1.08)
+  p.bend=true
+ }
+}
+
 function jwKerbs(){
  const {cos,sin,hypot,abs,min,max,floor,ceil}=Math
  const edgeIndex=new Map(),obstacles=new Map(),landings=new Map()
@@ -35,6 +47,10 @@ function jwKerbs(){
  // Retain the finer original centre lines. The village has its own kerbs.
  const lanes=jwSurvey.paths
  // The narrow drives by Moon Lake and the south courtyard have lower stones.
+ // The two service lanes skirt Materials and the eastern bicycle shelter.
+ const serviceDrive=id=>id===34||id===35
+ // Narrow asphalt paths by the reading lawn and the housing loop.
+ const smallLane=id=>id===63||id===65||id===67||id===188
  const northDrive=id=>id===49||id===50||id===107||id===108
  const watersideLane=id=>id===142||id===160||id===162
  for(let i=0;i<lanes.length;i++){
@@ -208,6 +224,7 @@ function jwKerbs(){
  const nose=[]
  const returns=[
   divider,
+  [34,1,17.44,5,-261.12,[1,.81,1,.298,.536,.574,8]],
   [80,1,144.58,64,-4.43,[1,1,1,1.72,2.85,2.81,8]],
   // Follow the planted edge at the two bends in the residential courts.
   [187,-1,42.83,186,-47.43,[-1,1,1,1.72,1.52,1.56,7]],
@@ -254,6 +271,7 @@ function jwKerbs(){
     tail=id===2?row.filter(u=>u.m>96):[]
    }else{
     // The through road continues to the other side of the drop-off.
+    if(id===5)spans.push(tail.filter(u=>u.m<198))
     if(pair===divider&&id===103)spans.push(tail.filter(u=>u.m<71))
     tail=[end,...row.slice(j)]
    }
@@ -389,7 +407,10 @@ function jwKerbs(){
    const [r,g,b]=palette[i],base=f.p.length/3
    function end(k,s,t){
     const span=canal?(s>1.06?k.limit:s):s<=.18?s:.18+(s-.18)*(k.limit-.18)/1.54
-    f.p.push(k.x+k.rx*span,k.h*t,k.z+k.rz*span)
+    // Lower each return to the wearing course, carrying its rim to the
+    // surface instead of taking the channel under the 3 mm asphalt skin.
+    const y0=jwChannelLift(k.h,s)
+    f.p.push(k.x+k.rx*span,k.h*t+y0,k.z+k.rz*span)
     f.n.push(m0,m1,m2)
     if(canal&&rim){
      // A colour lookup beyond this verge falls in water at the bend.
@@ -580,6 +601,7 @@ function jwKerbs(){
   183:[-1,25.58,27.85],184:[-1,6.9,11.46]
  }
  function lay(id,w,ps,side){
+  if((id===63||id===67)&&side>0||(id===65||id===188)&&side<0)return
   if(id===155)ps=[...ps.slice(0,-1),...jwSouthAccess[1].slice(1)]
   // The two source centre lines split at the library. The north kerb
   // follows the older alignment and the south one follows survey 120.
@@ -736,7 +758,55 @@ function jwKerbs(){
    // Lower both sides of the approaches to the stone aprons. Use the actual
    // cut of the back slope so walks and driveways share the same transition.
    if(watersideLane(id))for(const p of section)if(p.h)p.h=p.limit<.4?.16:.74
+   if(id===6&&side>0)for(const p of section)if(p.m>128)p.h=0
+   if(serviceDrive(id))for(const p of section){
+    const m=p.m
+    // At the two walk crossings the first tile already has a short ramp.
+    if(m<1.57||id===34&&side<0&&(m>3.07&&m<31.32||m>42&&m<43||m>62.89&&m<66)
+      ||id===34&&side>0&&m>9.82&&m<13.36
+      ||id===35&&side>0&&(m>2.27&&m<12.28||m>31.19&&m<32))p.h=0
+    else if(p.h)p.h=.81
+   }
+   // Narrow asphalt meets the flat edge of the brick walk on one side.
+   // On the garden side keep a shallow kerb, clear of the tree collars.
+   if(id===63||id===65||id===67)for(const p of section){
+    const m=p.m
+    const rim=id===63?m>5.89&&m<69.49:id===65?m>0&&m<24.29:m>0&&m<8.21
+    p.h=rim?.55:0
+    p.grass=true
+    p.limit=min(p.limit,id===65?.59+.47*min(abs(m-9.1),abs(m-17.38)):1.3,id===63?1.4:1.07)
+    if(id===65&&p.limit<1.07)p.bend=true
+   }
+   if(id===188)for(const p of section){
+    const m=p.m
+    // The dormitory side is flush with the porch; the four walkways
+    // through the strip of trees on the opposite side remain open.
+    p.h=m>3.02&&m<4.52||m>8.07&&m<10.56||m>13.29&&m<27.49||
+     m>30.08&&m<39.88||m>42.65&&m<48.44?.745:0
+    p.grass=true
+    p.limit=min(p.limit,.86)
+   }
+   // End the backs where the narrow hard shoulder and its west grass
+   // island take over. Keep the original street faces and lowered entries.
+   if(id===8&&side>0)for(const p of section){
+    if(p.x>1174.4&&p.x<1209.64){p.limit=.183;p.grass=false;if(p.x<1175)p.bend=true}
+    if(p.x>1104.2&&p.x<1109.6){p.limit=.183;p.grass=true}
+   }
+   if(id===2&&side<0)for(const p of section)if(p.z>487.39&&p.z<490.67)p.limit=.183
+   if(id===3&&side>0)for(const p of section)if(p.z>475.21&&p.z<477.29)p.limit=.183
+   // Survey 211 overlaps the first 15 m of 144 at the crossroads.
+   // Follow the wider asphalt to the crossing and leave the diagonal clear.
+   if(id===144)for(const p of section)if(p.m<16.7){
+    const m=p.m
+    p.h=m>(side>0?5.17:3.31)&&m<15.83?1:0
+    p.grass=true
+    const extra=max(0,min(1,15.43-m))*(.146+side*(.00482*m-.006))
+    p.x+=p.rx*extra;p.z+=p.rz*extra
+    if(m>14.3)p.bend=true
+    if(side>0&&m<7.36){p.limit=min(p.limit,max(.183,.51*(m-4.54)));p.bend=true}
+   }
    if(northDrive(id))northVerge(section,id,side)
+   if(id===80&&side<0)jwMathLip(section)
    join(section,id,side,m)
    for(const strip of turn(section,id,side))build(strip,side)
   }
@@ -780,7 +850,7 @@ function jwKerbs(){
  }
  for(let i=0;i<lanes.length;i++){
   const [t,w,p]=lanes[i]
-  if(t!==1||w<4.56&&!watersideLane(i)&&!northDrive(i)||i>=231&&i<=236)continue
+  if(t!==1||w<4.56&&!serviceDrive(i)&&!smallLane(i)&&!watersideLane(i)&&!northDrive(i)||i>=231&&i<=236)continue
   if(lanes[i][3])centre(i,p)
   if(i===179)continue
   for(let s of [-1,1])lay(i,w,p,s)
@@ -793,6 +863,12 @@ function jwKerbs(){
  current.dividerBed=[...divider.bank.reverse(),...divider.verge].map(p=>[p.x+.18*p.rx,p.z+.18*p.rz,.108*p.h])
  current.courtOpenings=null
  current.kerbIndex=edgeIndex
+}
+
+// Feather the channel into the 3 mm road and keep its back edge below
+// grade. A shallow return retains a fine bevel across a sloping footpath.
+function jwChannelLift(h,s){
+ return (1-h)*(.003+.007*h)*(s<=.18?1:(1.72-s)/1.54)
 }
 
 // Invert the sheared section on a bend so that shoes rest on the visible
@@ -811,7 +887,8 @@ function jwKerbLevel(x,z){
   const s=e.canal?(d<=1.06?d:1.06+(d-1.06)*.66/(limit-1.06)):d<=.18?d:.18+(d-.18)*1.54/(limit-.18)
   const h=s<0?.011+.002*s/.275:s<.016?.122+s:s<.18?.138:
     s<1.06?.112-(s-.18)*.024/.88:.088-(s-1.06)*.09/.66
-  y=Math.max(y,h*(e.h0+t*(e.h1-e.h0)))
+  const grade=e.h0+t*(e.h1-e.h0)
+  y=Math.max(y,h*grade+jwChannelLift(grade,s))
  }
  return y
 }

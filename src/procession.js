@@ -476,7 +476,7 @@ function jwProcession(){
    let d=17.805/83,z=.238+(j+.5)*d
    let k=edges.findIndex(p=>p[0]>z),l=edges[k-1],r=edges[k],t=(z-l[0])/(r[0]-l[0])
    let a=lerp(l[1],r[1],t),b=lerp(l[2],r[2],t)
-   B((a+b)/2,z,-.003,b-a,d+.002,.071,tint(0x884b45,vary(.986,1.016)),12,-30)
+   B((a+b)/2,z,-.003,b-a,d,.071,tint(0x884b45,vary(.986,1.016)),12,-30)
    for(let i=0;i<3;i++){
     const x=.449*(floor(vary(a+.315,b-.315)/.449)+.5*(j%2))
     B(x,z,.068,.435,d-.012,.002,tint(0x884b43,vary(.956,1.044)),12,-30)

@@ -963,8 +963,91 @@ function jiangwanFaculties(){
    octagon(14.466*s,-1.133,2.854,19.938,b,bone,0x997962)
    attic(8.581*s,-5.714,h+.157,4.771,4.639,1.718)
   }
-  for(let north of [false,true])frame(0,north?-13.818:0,north?180:0,()=>{
-   const w=north?11.132:15.533,ht=north?8.039:6.536,q=north?3.375:4.165
+  // South portico. Four fluted piers carrying a deep brown entablature.
+  // Stone cheeks follow the stair pitch instead of stepping out to the road.
+  function southPorch(){
+   const sill=1.417,head=6.963,lintel=8.863,run=.312,count=11,rise=(sill-.003)/count
+   const walnut=0x74584a,seal=0x453b37,bronze=0x8c705a,light=0xb69778
+   B(0,1.682,0,16.82,3.364,sill,0xb8a593,12,-.86)
+   for(let j=0;j<count;j++){
+    const v=6.795-run*j,y=.003+(j+1)*rise
+    B(0,v-run*.5,0,16.124,run,y,j%3===1?0xcbbca7:0xc2b39f,12,-.825)
+    B(0,v-.021,y-.028,16.13,.058,.031,0xe8ddc9,6)
+   }
+   // The navy lettering is painted across the vertical risers.
+   const paint=[[15,16,14,1,30],[15,16,16,16,15],[17,27,21,17,17],[15,16,14,1,30]]
+   for(let i=0;i<4;i++)for(let r=0;r<5;r++){
+    const m=paint[i][r],j=7-r
+    for(let k=0;k<5;k++)if(m&(16>>k)){
+     let u=k
+     while(k<4&&(m&(8>>k)))k++
+     B((i-1.5)*.798+(u+k-4)*.065,6.798-run*j,.003+j*rise,.13*(k-u+1),.009,rise-.027,0x293d5c,6)
+    }
+   }
+   function stoneCheek(x){
+    const v=3.343,t=6.821,r=.169,hi=sill+.22,lo=.259
+    function p(u,h,z){const [i,j]=dot(u,z);return [i,h,j]}
+    const a=p(x-r,hi,v),b=p(x+r,hi,v),d=p(x-r,lo,t),e=p(x+r,lo,t)
+    const l=hypot(t-v,hi-lo)
+    face([a,b,e,d],[bb*(hi-lo)/l,(t-v)/l,aa*(hi-lo)/l],0xdfccaf,6)
+    face([a,d,p(x-r,0,t),p(x-r,0,v)].reverse(),[-aa,0,bb],0xbda783,6)
+    face([b,e,p(x+r,0,t),p(x+r,0,v)],[aa,0,-bb],0xbda783,6)
+    face([d,p(x-r,0,t),p(x+r,0,t),e],[bb,0,aa],0xbba481,6)
+    face([a,b,p(x+r,0,v),p(x-r,0,v) ],[-bb,0,-aa],0xbfaa89,6)
+    B(x,3.258,sill,.355,.201,.241,0xdfccaf,6)
+   }
+   for(const s of pair)stoneCheek(s*8.231)
+   // Recessed double doors, transoms, and separate narrow lights on each side.
+   B(0,.311,sill,15.864,.227,head-sill,seal,6)
+   for(let j of [-2,-1,0,1,2]){
+    const x=Math.sign(j)*[0,4.063,6.589][abs(j)],w=j?1.986:4.638,n=j?2:6
+    line(n,w,(u,d,i)=>{
+     B(u,.451,sill+.085,d-.061,.099,2.594,tint(0x354953,.88+.23*noise(i,j)),15,noise(i,j+7))
+     B(u,.447,sill+2.792,d-.063,.092,.777,0x364d57,15,.077)
+     B(u,.449,sill+3.69,d-.062,.098,1.589,0x344554,15,.037)
+     B(u,.511,sill+2.27,d,.063,.062,seal,6)
+    },x)
+    B(x,.512,sill+.041,w,.08,.067,bronze,6)
+    B(x,.524,sill+2.688,w,.107,.104,bronze,6)
+   }
+   B(0,1.06,sill,4.216,1.032,.015,0x4b4542,6)
+   for(const s of pair){
+    B(.118*s,.622,sill+.773,.041,.052,.785,0xcab893,6)
+    for(const y of [.88,1.482])B(.118*s,.561,sill+y,.041,.128,.026,light,6)
+    for(const u of [2.736,5.218,7.777]){
+     B(u*s,.41,sill,.548,.593,head-sill,walnut,12)
+     B(u*s,.44,sill,.719,.668,1.26,bronze,6)
+    }
+    for(const u of [2.889,7.708]){
+     const x=s*u,z=2.557
+     B(x,z,sill,.762,.803,lintel-sill,walnut,12)
+     B(x,z,sill,1.012,1.079,1.351,0x7f6756,6)
+     B(x,z,sill,1.11,1.14,.562,0x6b564a,6)
+     B(x,z,sill+1.314,1.092,1.191,.125,0x99826e,6)
+     B(x,3.114,sill+.719,.71,.048,.482,bronze,6)
+     B(x,3.141,sill+.768,.568,.045,.378,walnut,6)
+     for(const a of pair)B(x+a*.354,2.977,sill+1.433,.094,.084,5.357,bronze,6)
+     for(let i=-2;i<=2;i++)B(x+i*.125,2.968,sill+1.596,.05,.037,4.977,0x62483c,6)
+     B(x,z,lintel-.716,.92,1.072,.633,bronze,6)
+     B(x,z+.537,lintel-.583,.693,.047,.355,walnut,6)
+     B(x,z,lintel-.115,1.044,1.209,.156,0xaa8b71,6)
+    }
+    const x=5.298*s
+    B(x,2.981,head+.101,3.928,.142,1.43,0x5d483c,6)
+    line(16,3.746,(u,w)=>B(u,3.065,head+.206,w*.577,.089,1.221,0x826252,6),x)
+   }
+   B(0,1.398,head,16.322,2.812,lintel-head-.103,walnut,12)
+   B(0,1.463,lintel-.15,16.551,3.02,.175,0x9c8069,6)
+   B(0,1.36,lintel+.022,16.032,2.612,.061,0x826f61,49)
+   for(let i=-1;i<=1;i++)B(i*5.3,1.614,head-.038,.359,.226,.05,0xfff1d1,4)
+   B(0,2.85,head+.074,4.997,.374,1.462,0x583b30,6)
+   B(0,3.049,head+.196,4.776,.07,1.192,0x705143,6)
+   for(const s of pair)B(0,3.066,head+.762+s*.649,5.018,.231,.105,0x97765e,6)
+   sign(0,3.112,head+.808,'上海数学中心',4.634,.641,0xfff4dd,true)
+  }
+  southPorch()
+  frame(0,-13.818,180,()=>{
+   const w=11.132,ht=8.039,q=3.375
    B(0,.172,.171,w-.62,.622,ht,soil,12)
    B(0,.52,1.122,w-2.34,.247,ht-1.334,sky,15,.849)
    door(0,.611,min(6.184,w*.57),.95,3.36)
@@ -975,9 +1058,9 @@ function jiangwanFaculties(){
    B(0,q/2,ht-.947,w+.168,q+.281,1.375,soil,12)
    B(0,q/2,ht+.346,w+.74,q+.692,.358,biscuit,6)
    B(0,q/2,ht+.69,w+.196,q+.161,.096,0x968071,49)
-   sign(0,q+.224,ht-.198,north?'SHANGHAI CENTER FOR MATHEMATICAL SCIENCES':'上海数学中心',w-.877,north?.518:1.08,glow,true)
+   sign(0,q+.224,ht-.198,'SHANGHAI CENTER FOR MATHEMATICAL SCIENCES',w-.877,.518,glow,true)
    B(0,q/2,0,w+.532,q+.171,1.161,0xcdb493,12,-.87)
-   stair(0,q+.079,w+.1,1.155,north?2.628:2.496,8)
+   stair(0,q+.079,w+.1,1.155,2.628,8)
    for(let s of pair)B(w*.461*s,q+.159,0,.917,1.011,1.544,0xad7f5b,12)
   })
  })
@@ -1983,7 +2066,7 @@ function jiangwanFaculties(){
  place('animal',1024.364,267.909,24.141,[1002.867,293.111,1032.827,277.562],()=>{
   const p={stone:0xf0d4ac,base:0x835e4f,trim:0xffefcc,gap:2.754,piers:2,sills:true}
   frame(0,-9.2655,0,()=>{
-   wing(59.581,18.531,16.687,3.433,3,{...p,plant:true})
+   wing(59.581,18.531,16.687,3.433,3,{...p,plant:true,mask:11})
    sides(59.581,18.531,(w,i)=>{
     B(0,-.138,17.249,w,.144,.625,bronze,52)
     B(0,-.138,17.835,w,.157,.102,bronze)
@@ -1999,6 +2082,83 @@ function jiangwanFaculties(){
    lancet(0,.782,1.583,4.387,14.289,glass,2.233,cream,8)
    for(let i=0;i<4;i++)B(0,1.02,3.314+i*3.236,4.513,.241,.283,iron,6)
    for(let s of pair)post(s*2.726,.683,.496,0,17.61,bone,cream)
+  })
+  // North elevation. The two projecting stairwells interrupt a regular
+  // series of three storeys of windows over the darker stone base.
+  frame(0,-18.531,180,()=>{
+   for(let k=-10;k<=10;k++){
+    const x=k*2.772
+    if(abs(x+11.162)<3.614||x>17.644)continue
+    panes(x,.157,.781,1.541,1.922,0x364e59,15,k)
+    for(const i of [-1,0,1])B(x+i*.744,.254,.765,.044,.089,1.967,ink)
+    for(const y of [.759,2.211,2.737])B(x,.241,y-.0265,1.66,.119,.053,iron)
+    B(x,.171,.563,1.763,.356,.163,0xa1907d,6)
+    for(const [y,h] of [[3.677,3.237],[8.073,2.168]]){
+     panes(x,.123,y,1.182,h,glass,14,k)
+     B(x,.165,y-.139,1.521,.421,.146,p.trim,6)
+    }
+    lancet(x,.046,11.646,1.182,2.996,glass,.591,p.trim,4)
+    const a=x+1.386
+    B(a,.209,.391,.421,.264,2.599,bronze,12)
+    B(a,.239,3.426,.443,.439,11.779,bone,12)
+    B(a,.254,14.857,.574,.504,.351,p.trim,6)
+    B(a,.285,15.196,.647,.621,.135,sand,6)
+   }
+   for(const [u,w,n] of [[-11.162,5.896,2],[23.566,10.295,4]])frame(u,2.454,0,()=>{
+    B(0,-1.7395,3.433,w,3.479,13.758,p.stone,12)
+    B(0,-1.7395,16.735,w+.406,3.881,.211,bone,6)
+    B(0,-1.7395,17.119,w+.561,3.966,.192,p.trim,6)
+    B(0,-1.7395,17.311,w-.193,3.295,.063,0xa5a79e,49)
+    B(0,-1.521,3.098,w+.391,3.518,.357,sand,6)
+    B(0,-1.446,3.411,w+.46,3.56,.062,bone,6)
+    function wall(a,b,z=0){
+     const x=(a+b)/2,d=3.025+z
+     B(x,z-d*.5,0,b-a,d,3.132,p.base,12)
+     B(x,z-.022,.062,b-a,.23,.139,0x614f47,6)
+     cover(x,z-d*.5,b-a,d,0,.49)
+    }
+    if(n===4){
+     // The semicircular end of the west flagstone path sits beneath
+     // one recessed lower bay, clear of both jambs and the sill.
+     wall(-w/2,.209)
+     wall(.209,3.111,-1.47)
+     wall(3.111,w/2)
+    }else wall(-w/2,w/2)
+    for(let j=0;j<n;j++){
+     const x=(j+.5-n/2)*2.49
+     lancet(x,.054,3.959,1.255,10.176,glass,.6275,bone,5)
+     for(let i=1;i<6;i++)B(x,.29,3.919+1.594*i,1.263,.099,.081,iron)
+     const a=j===2?1.66:j===3?4.049:x,z=j===2?-1.47:0
+     panes(a,z+.101,.246,1.411,2.349,0x426476,14,4*j)
+     B(a,z+.12,.148,1.618,.261,.111,0xa1907d,6)
+    }
+   })
+  })
+  // Low detached service building, set back to the rear edge of the
+  // existing paved apron. Only the separate block visible on the map.
+  frame(-18.589,-32.545,0,()=>{
+   const w=18.458,d=7.689,h=4.234
+   cover(0,0,w+.171,d+.141)
+   B(0,0,0,w,d,h,0xd2c3a9,12)
+   B(0,0,.026,w+.171,d+.141,.568,0x827165,12)
+   B(0,0,h-.277,w+.303,d+.239,.132,0xb4a897,6)
+   B(0,0,h-.046,w+.212,d+.171,.101,0xaba698,49)
+   for(const s of pair)frame(0,s*d*.5,s>0?0:180,()=>{
+    for(let i=0;i<7;i++){
+     const x=(i-3)*(w-.708)/7,door=s>0&&i===1
+     const b=door?.158:1.069,W=door?1.643:1.522,H=2.883-b
+     B(x,.054,b-.089,W+.191,.153,H+.179,0xbcb19e,6)
+     panes(x,.074,b,W,H,door?0x41423c:0x3b4e58,15,i+s)
+     B(x,.186,b,.056,.062,H,0x716d65)
+     B(x,.184,b+H*.761-.0335,W,.066,.067,0x41433e)
+     if(door){
+      B(x,.239,.024,W+.171,.358,.134,0xd8d1bc,6)
+      B(x,.452,3.004,W+.552,.942,.143,0xad9d87,6)
+      for(const k of pair)B(x+k*.121,.201,1.064,.046,.076,.641,0xe2d9cb)
+     }else B(x,.061,b-.164,W+.171,.249,.149,0xebe6d1,6)
+    }
+    for(const k of pair)B((w*.5-.113)*k,-.121,h+.022,.169,.169,.344,0x868582)
+   })
   })
   frame(22.873,9.337,0,()=>{
    mass(14.168,19.238,8.172,.843,{...p,deck:0x87974e})

@@ -149,8 +149,8 @@ function jwMaterialCourt(site){
   pave(top,0x7e9948,6,.219)
  }
  for(const v of [6.34,16.4,27.75]){
-  panel(-5.596,v,5.596,v,.144,0xaf9d87)
-  panel(-5.596,v+.222,5.596,v+.222,.061,0xded4bf)
+  panel(-5.417,v,5.417,v,.144,0xaf9d87)
+  panel(-5.417,v+.222,5.417,v+.222,.061,0xded4bf)
  }
  // Short reflector cones on the paving separate parked cars from walkers.
  group(()=>{
@@ -279,8 +279,16 @@ function jwPoolApron(site){
   panel(u-s*.212,y+.131,t-s*.212,z-.013,.17,0x938e84)
   panel(u-s*.482,y+.177,t-s*.482,z-.015,.07,0xe7dfd1)
  }
- panel(-4.89,-4.883,5.857,-4.883,.169,0xb5ab9d)
- panel(-4.896,-5.192,5.846,-5.192,.088,0x8b8276)
+ // The two transverse bands terminate at the inner arris of the slanting
+ // border. Cut each end to its own mitre so neither stone crosses the other.
+ function joint(s,v){
+  const u=s<0?-5.656:5.654,t=s<0?-5.011:6.384,z=s<0?-4.047:-4.914
+  const y=Z(u,1.66)+.177,m=(t-u)/(z-.015-y)
+  return pt(u-s*(.482+.07*Math.hypot(1,m))+m*(v-y),v,.068)
+ }
+ for(const [a,b,c] of [[-5.522,-5.346,0x8b8276],[-5.285,-4.947,0xb5ab9d]]){
+  site.quad(joint(-1,a),joint(1,a),joint(1,b),joint(-1,b),c,91,2)
+ }
  // A few parked cycles stay on the two margins of the track entrance.
  // Wheel contact is on the flat stones, inside the two inlaid bands.
  group(()=>{
@@ -917,7 +925,7 @@ function jwEnvironmentCourt(site){
  tile([[left,rim(left)-.769],[left,rim(left)+.303,.008],[start,rim(start)+.303,.008],g0],slate,2)
  // The west aisle shares its street edge with the existing bike bay (pad 127).
  const lawnEnd=[26.32,6.377,.058],corner=[12.88,6.14]
- tile([[end,.29],[38.951,.29],w0,w1,[41.81,4.731,.058],[40.063,4.71,.058],[37.313,4.921,.058],[31.421,5.619,.058],lawnEnd,[26.32,5.984],corner,[12.88,10.07],[end,10.422]])
+ tile([[end,.29],[38.951,.29],w0,w1,[41.79049,4.68877,.058],[40.05083,4.71067,.058],[37.308,4.923,.058],[31.423,5.615,.058],lawnEnd,[26.32,5.984],corner,[12.88,10.07],[end,10.422]])
  tile([[12.88,8.367],t0,t1,[12.88,10.07]])
  bank([corner,[26.32,5.984],lawnEnd,t0,[12.88,8.367]],.163,.192,0x8ca854)
  bank([[end,10.422],[12.88,10.07],t1,[20.321,9.992],[20.621,rim(20.621)-.769],[end,rim(end)-.769]],.163,.223,0x91ad5c)
@@ -2422,6 +2430,13 @@ function jwAnimalApproach(site){
    site.quad(pt(u-.014,z-r,.011),pt(u+.014,z-r,.011),pt(u+.014,z+r,.011),pt(u-.014,z+r,.011),0x696965,6,0,false)
   }
  }
+ // A grout margin follows the outside of the 14 cm rim of path 99.
+ // The rounded paving and its raised stones stay completely exposed.
+ const reveal=[[-26.677,-20.985],[-26.677,-19.515],[-23.775,-19.515],
+  [-23.775,-20.985],[-23.834,-20.985],[-23.857,-20.726],[-24.067,-20.264],
+  [-24.57,-19.821],[-25.178,-19.669],[-25.543,-19.705],[-25.916,-19.855],
+  [-26.242,-20.122],[-26.451,-20.424],[-26.612,-20.985]]
+ site.fill(reveal.map(([u,v])=>pt(u,v).slice(0,2)),.096,0xa99e8f,91,2)
  // A narrow grass median separates the inner and outer service lanes.
  // The plinth and fence finish before the two drive-through openings.
  const strip=[[35.29,14.086],[35.393,-19.313],[35.316,-20.575],[35.394,-20.786],
@@ -2783,4 +2798,44 @@ function jwAnimalGrove(site){
   }
  })
  seed=prior
+}
+
+// Keep the two displaced small trees in the lawn behind the north wing.
+function jwAnimalNorthTrees(site){
+ const {pt,group}=jwPavedYard(site,1024.364,267.909,24.141)
+ const prior=seed
+ seed=294002
+ group(()=>{
+  for(const [x,z,h,t] of [[-16.61,-39.07,5.735,.318],[-8.745,-39.24,5.572,.482]]){
+   const y=site.level(...pt(x,z))
+   at(x,z,0,()=>tree(0,0,h,t,{planted:true,trunk:.626,crown:.924,soil:.517}),y-.048)
+  }
+ })
+ seed=prior
+}
+
+// Carriageway and the fan below the SCMS flight share the very same
+// perimeter, including the short straight segment near the west turn.
+function jwMathCourt(site){
+ const {edge}=jwPavedYard(site,1065.251,577.712,7.679)
+ const west=[[-12.455,7.205,0],[-11.662,7.124,.73],[-9.125,6.317,.83],[-8.427,6.261,.68]]
+ const east=[[8.429,6.148,.87],[8.502,6.535,.65],[8.534,7.026,0]]
+ const bank=[[5.63638,8.20846],[1.85844,9.52509],[-.61469,10.19153],
+  [-3.06633,10.64318],[-5.3869,10.79462],[-6.1893,10.68082],[-8.28918,9.92463],[-10.35598,8.74018]]
+ at(1065.251,577.712,-7.679*jwDegree,()=>{
+  const fan=[...west,[-8.39,6.751],[8.399,6.751],...east,...bank]
+  site.fill(fan.map(([x,z])=>dot(x,z)),.003,0x8a8b8a,91,1)
+  edge(west,-1,false,.611)
+  edge(east,-1,false,.621)
+  const saved=seed
+  seed=578419
+  for(const [x,z,h] of [[-11.062,5.294,4.18],[10.39,3.678,4.697]]){
+   at(x,z,0,()=>tree(0,0,h,.194,{planted:true,crown:.876}),site.level(...dot(x,z)))
+  }
+  for(const [x,z,col] of [[-11.874,5.723,0x507642],[-10.674,5.742,0x396044],[-9.765,5.463,0x446f3c],
+   [9.352,5.116,0x426a34],[10.496,4.765,0x43643a],[11.53,4.07,0x3e633c]]){
+   at(x,z,0,()=>bush(0,0,1.014,col),site.level(...dot(x,z))-.042)
+  }
+  seed=saved
+ })
 }

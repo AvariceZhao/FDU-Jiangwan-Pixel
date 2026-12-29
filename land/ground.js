@@ -267,7 +267,7 @@ function jwRoadPaint(rows,old=false){
  pass(0,[[-.85,'#b8b1a4']])
  pass(1,[[.18,'#898787'],[0,old?'#9b9990':'#95938c']])
  // Perimeter sidewalks cover the old ochre shoulders. Keep a grey bed at driveways.
- pass(2,[[5.04,'#8d8e87'],[.51,'#77736d'],[0,'#838682']])
+ pass(2,[[.13,'#77736d'],[0,'#838682']])
  for(let [t,w,p,dash] of rows){
   if(old&&t===2)continue // Survey dashes and white edges are raised strips.
   if(t===2||old&&dash&&w>=5.5){
@@ -394,9 +394,9 @@ function jwStreetDetails(){
   zebra(u,v,a,d*.602,10)
  }
 }
+const jwAvenueRim=[[-12.286,-10.596],[-12.286,-155.485],[-8.548,-164.159],[8.548,-164.159],[12.24,-155.485],[12.24,-10.596]]
 function jwShaohua(){
- const outline=[[-12.286,-10.596],[-12.286,-155.485],[-8.548,-164.159],[8.548,-164.159],[12.24,-155.485],[12.24,-10.596]]
- current.jwAvenuePlate=outline.map(([u,v])=>dot(u,v))
+ current.jwAvenuePlate=jwAvenueRim.map(([u,v])=>dot(u,v))
  face(current.jwAvenuePlate.map(([x,z])=>[x,.074,z]),[0,1,0],0xffffff,20)
  current.jwAvenueTrees=[]
  const tree=(u,v,h)=>current.jwAvenueTrees.push([...dot(u,v),h])
@@ -566,6 +566,8 @@ function jwSurfacing(){
   // The rectangular trace under the housing loop crossed the sloping
   // lawn at both bends. The paved shoulder already follows the street.
   if(i===593)continue
+  // The SCMS apron meets the actual sill.
+  if(i===303)continue
   let p=pad
   // Stop the old court at the rounded building line behind the mirror.
   if(i===12)p=[...pad.slice(0,3),
@@ -623,6 +625,8 @@ function jwSurfacing(){
  jwStreetDetails()
  const gate=[1081.9656,744.8873,-57.892]
  pen.save();pen.translate(gate[0],gate[1]);pen.rotate(gate[2]*jwDegree)
+ // Clip the painted courses to the same chamfers as the raised slab.
+ jwClip(jwAvenueRim)
  rect(0,-88.38,21.54,152.33,'#dbb090')
  for(let s of [-1,1]){
   for(let [u,w,c] of [[10.36,.43,'#99785f'],[9.93,.24,'#fcdfb3'],[7.92,.42,'#c0947c'],[7.45,.16,'#f6d3aa'],[3.39,.19,'#a98272']])rect(s*u,-88.38,w,152.34,c)
@@ -1251,7 +1255,7 @@ function jwLakeWays(){
    const y=.127-rise
    B(x,z,y,.225,.231,.044,0x735531)
    B(x,z,y+.037,.286,.193,.491,0xd6c6a6)
-   B(x,z,y+.037,.198,.285,.491,0xddcca9)
+   for(let s of [-1,1])B(x,z+s*.1195,y+.037,.198,.046,.491,0xddcca9)
    B(x,z,y+.526,.254,.251,.029,0xefe0b8,6,-46)
   }
   for(let i=-2;i<=2;i++)seat(1.668*i,front(1.668*i)+.212)
@@ -1267,12 +1271,12 @@ function jwLeeDeck(){
  reserve(...dot(0,-97),106,21,-71.824*jwDegree)
  function crescent(a,b,r,y,m,h,p,n,end,col){
   const arc=(s,v,w,d,c)=>ring(0,0,v-d,s,w,d,c,6,n,PI-b*jwDegree,PI-a*jwDegree)
-  arc(r-.739,y,1.507,.497,0xd5b59c)
+  arc(r-.74625,y,1.4925,.497,0xd5b59c)
   arc(r-1.466,y+.005,.107,.033,0xc0a18a)
   arc(r-.036,y+.005,.075,.037,0xbc9881)
   for(let j=0;j<m;j++){
    const s=r+(j+.5)*p,v=y-j*h
-   arc(s,v,p+.006,.754,j%2?0xc8a98e:0xd1b195)
+   arc(s,v,p,.754,j%2?0xc8a98e:0xd1b195)
    arc(s+p*.403,v+.006,.033,.029,0x92745e)
   }
   const start=r+m*p,floor=y-m*h
@@ -1866,17 +1870,31 @@ function jwPlaza(){
    // as the top, with a narrow shadow line under the split stone edge.
    for(let i=0;i<9;i++){
     const t=a+(b-a)*i/9,u=a+(b-a)*(i+1)/9
-    const face=[0xbcb4a8,0xc5bcae,0xb7b0a4,0xc2b9a9][(i+3*k)%4]
-    ring(0,0,.104,8.439,.562,.136,face,6,2,t,u)
+    const stone=[0xbcb4a8,0xc5bcae,0xb7b0a4,0xc2b9a9][(i+3*k)%4]
+    // Shared radial edges keep neighbouring, differently coloured tops apart.
+    const p=(r,t,y)=>{const [x,z]=dot(r*sin(t),r*cos(t));return [x,y,z]}
+    const cap=[0xd0c9b9,0xccc5b8,0xd6cdbe][(i+k)%3]
+    for(const s of [-1,1]){
+     const q=s<0?t:u,w=q+A
+     const ends=[p(8.162,q,.104),p(8.162,q,.255),p(8.716,q,.255),p(8.716,q,.104)]
+     if(s<0)ends.reverse()
+     face(ends,[s*cos(w),0,-s*sin(w)],stone,6)
+    }
     for(let j=0;j<2;j++){
-     const m=t+(u-t)*(j+.5)/2
-     B(8.439*sin(m),8.439*cos(m),.236,.629,.554,.019,[0xd0c9b9,0xccc5b8,0xd6cdbe][(i+k)%3],12,-25,m)
+     const a=t+(u-t)*j/2,b=t+(u-t)*(j+1)/2,m=(a+b)*.5+A
+     face([p(8.162,a,.255),p(8.716,a,.255),p(8.716,b,.255),p(8.162,b,.255)],[0,1,0],cap,6)
+     for(let s of [-1,1]){
+      const r=s>0?8.716:8.162,l=s>0?a:b,h=s>0?b:a
+      const n=[s*sin(m),0,s*cos(m)]
+      face([p(r,l,.104),p(r,h,.104),p(r,h,.236),p(r,l,.236)],n,stone,6)
+      face([p(r,l,.236),p(r,h,.236),p(r,h,.255),p(r,l,.255)],n,cap,6)
+     }
     }
     if(i)B(8.439*sin(t),8.439*cos(t),.099,.019,.582,.16,0x7a7269,6,0,t)
    }
   }
   ring(0,0,-.397,2.632,.355,.042,0x423f3d,6,48)
-  disc(0,0,-.359,2.377,.667,0x39363c,6,36)
+  disc(0,0,-.359,2.377,.652,0x39363c,6,36)
   ring(0,0,-.359,2.42,.146,.667,0x39393f,6,48)
   ring(0,0,-.297,2.491,.081,.034,0x5f5959,6,48)
   for(let i=0;i<24;i++){
