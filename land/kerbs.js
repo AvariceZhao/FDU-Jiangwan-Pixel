@@ -208,6 +208,10 @@ function jwKerbs(){
  const nose=[]
  const returns=[
   divider,
+  [80,1,144.58,64,-4.43,[1,1,1,1.72,2.85,2.81,8]],
+  // Follow the planted edge at the two bends in the residential courts.
+  [187,-1,42.83,186,-47.43,[-1,1,1,1.72,1.52,1.56,7]],
+  [195,-1,2.476,182,106.16,[1,.74,1,.82,1.05,1.25,6]],
   // The park walks have level entrances. Turn only the stone around
   // the inner lawn, then drop it back onto the eastern pavement.
   [208,-1,142.86,149,-1.18,[-1,1,.816,1.72,1.42,1.32,6]],
@@ -217,6 +221,9 @@ function jwKerbs(){
   [185,1,66.802,189,46.234,[-1,1,1,1.72,4.76,3.32,12]],
   [142,-1,94.91664,143,87.83851],[142,1,95.65762,143,-92.52079],
   [162,1,-3.77313,161,88.96245],[162,-1,-3.734,161,-94.56588],
+  // Keep the two sides of the asymmetric fork on their own tangents.
+  [162,-1,47.98,163,108.08,[1,.74,1,1.72,2.18,2.16,9]],
+  [162,1,54.22,163,128.93,[-1,.74,1,.183,.559,.565,6]],
   // Side, height at each tangent, back width, two tangent lengths and samples.
   [49,-1,-3.62,46,109.18,[-1,.816,1,.35,5.36,5.45,14,.575]],
   [49, 1,-3.61,46,118.307,[1,.76,.76,.183,.179,.184,5]],
@@ -309,7 +316,7 @@ function jwKerbs(){
  // The survey splits a few continuous roads in two. Trim the false
  // ramps only at matched, uninterrupted ends. A negative ID denotes
  // the first station, a positive ID the last, on either side of a cut.
- const continuations=[[-10,-119],[10,-126],[-13,210],[13,-123],[12,-168],[-14,-167],[144,-164]]
+ const continuations=[[-10,-119],[10,-126],[-13,210],[13,-123],[12,-168],[-14,-167],[144,-164],[215,-12]]
   .map(([a,b])=>({a,b,from:{},to:{}}))
  function join(row,id,side,length){
   for(const {a,b,from,to} of continuations){
@@ -526,7 +533,7 @@ function jwKerbs(){
  }
  // A blind drive has one continuous channel around its closed end. Start
  // the asphalt at the last bend so survey clipping leaves no straight seam.
- function terminal(row,side,r){
+ function terminal(row,side,r,extend=false){
   const end=row[row.length-1]
   let j=row.length-2
   while(j>0&&!row[j].bend)j--
@@ -536,17 +543,28 @@ function jwKerbs(){
   }
   const start=[row[j].x,row[j].z]
   if(side>0){current.driveEnd.push(start);return}
-  const points=current.driveEnd=[start,[end.x,end.z]]
-  const x=end.x-r*end.rx,z=end.z-r*end.rz,n=ceil(Math.PI*r/1.016)
+  const points=extend?null:current.driveEnd=[start,[end.x,end.z]]
+  const x=end.x-r*end.rx,z=end.z-r*end.rz,n=extend?12:ceil(Math.PI*r/1.016)
   let p={...end,limit:1.72}
   for(let i=1;i<=n;i++){
    const a=i*Math.PI/n,c=cos(a),s=sin(a)
    const rx=end.rx*c-end.rz*s,rz=end.rz*c+end.rx*s
    const q={x:x+r*rx,z:z+r*rz,rx,rz,h:1,limit:1.72,m:end.m+a*r}
-   emit(p,q,side,true)
-   points.push([q.x,q.z])
+   if(extend)row.push({...q,bend:true,grass:true})
+   else{
+    emit(p,q,side,true)
+    points.push([q.x,q.z])
+   }
    p=q
   }
+ }
+ // A T-junction's rounded exclusion can reach the far verge across
+ // the carriageway. Keep the opposite lawns intact but leave walks open.
+ const farVerge={
+  2:[-1,235.2,237.9],13:[-1,139.8,141.6],14:[1,67,69.83],
+  81:[-1,11.1,13.8],126:[-1,136.88,140.92],167:[-1,29.62,31.46],
+  180:[1,30.5,32.75,57.8,59.45],182:[-1,51.7,54.55],
+  183:[-1,25.58,27.85],184:[-1,6.9,11.46]
  }
  function lay(id,w,ps,side){
   if(id===155)ps=[...ps.slice(0,-1),...jwSouthAccess[1].slice(1)]
@@ -594,6 +612,9 @@ function jwKerbs(){
    m+=l
   }
   if(id===155)terminal(row,side,w*.5)
+  // The outside of the fork turns back around an existing asphalt cap.
+  // Extend the last station so the normal kerb cut can trim the inner tip.
+  if(id===163&&side<0)terminal(row,side,w*.5,true)
   if(id===120){
    for(let q of row)if(row[row.length-1].m-q.m<1.62)q.h=1
    ;(current.libraryEdges??=[]).push(row.filter(q=>q.bend).map(q=>[q.x,q.z]))
@@ -602,7 +623,29 @@ function jwKerbs(){
    // The separate outer walk runs behind the grass verge all the way
    // around the loop. Ignore the obsolete rectangle in the planting mask.
    if(id===189&&side<0)for(const p of section)p.grass=true
+   if(id===187&&side<0)for(const p of section)if(p.m>30)p.grass=true
+   if(id===186&&side<0)for(const p of section)if(p.m>42)p.grass=true
+   if(id===182&&side>0)for(const p of section)if(p.m>70)p.grass=true
+   if(id===184&&side<0)for(const p of section)if(p.m<18.8)p.grass=true
    shoulder(section,id)
+   const keep=farVerge[id]
+   if(keep&&side===keep[0])for(let i=1;i<keep.length;i+=2)
+    for(const p of section)if(p.m>keep[i]&&p.m<keep[i+1])p.h=1
+   if(id===186&&side>0)for(const p of section)if(p.m>31.2&&p.m<33.35){
+    p.h=1
+    p.bend=true
+   }
+   if(id===182&&side>0)for(const p of section)if(p.m>101&&p.m<106.25)p.h=1
+   // Two entries to the forecourt flank a short planted triangle.
+   // Drop the edge at each walk, never across its mouth.
+   if(id===195&&side>0)for(const p of section)p.h=0
+   if(id===182&&side<0)for(const p of section)if(p.m>99.12&&p.m<104.31){
+    p.bend=true
+    p.h=p.m>104?0:.67
+    if(p.m>104){p.x=281.594;p.z=862.949}
+    else if(p.m>103.38)p.z+=.126
+    if(p.m>101.6)p.limit=min(p.limit,.183+max(0,104.16-p.m)*.32)
+   }
    // Taper outside the park bend to meet the west walk without
    // carrying the verge across its paved entrance.
    if(id===208&&side>0)for(const p of section)if(p.m>144.1){

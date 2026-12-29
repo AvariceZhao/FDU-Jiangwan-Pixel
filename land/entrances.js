@@ -2316,3 +2316,215 @@ function jwAnimalApproach(site){
   B(x,z+.063,1.949,.565,.057,.177,0xd6d3c8)
  })
 }
+
+// Interdisciplinary I. From the north arch to the threshold of the
+// existing return drive, all paving, tread heights and planting share
+// the building axes. The north and south aprons outside remain intact.
+function jwFirstCourt(site){
+ const {cos,sin,PI,min,max,hypot}=Math
+ const X=1156.137,Z=516.823,A=-7.073
+ const {pt,group}=jwPavedYard(site,X,Z,A)
+ const level=(u,v)=>site.level(...pt(u,v))
+ const stone=0xc5bdae,cream=0xd4cebd,skirt=0x857b6b
+ const r=3.802,z0=3.628,mouth=-7.332,step=15.686
+ const hw=r/2,axis=1.751,park=3.581,end=-3.417
+ function tile(a,b,c,d,col=cream,k=0,world=false){
+  const p=q=>world?pt(...q).slice(0,3):pt(...q)
+  site.quad(p(a),p(b),p(c),p(d),col,91,k)
+ }
+ function slab(l,t,h,b,y,Y=y,col=stone){
+  tile([l,t,y],[h,t,y],[h,b,Y],[l,b,Y],col,0,true)
+ }
+ function rim(a,b,y,Y=y,side=1){
+  if(side<0)return rim(b,a,Y,y)
+  const d=-.004
+  const p=pt(...a,y,.18,.14),q=pt(...b,Y,.18+hypot(a[0]-b[0],a[1]-b[1]),.14)
+  const f=pt(...a,d,.18,.14),g=pt(...b,d,q[3],.14)
+  site.quad(p,q,g,f,skirt,89,1,false)
+ }
+ function inlay(l,t,h,b,y,col){
+  site.quad(pt(l,t,y),pt(l,b,y),pt(h,b,y),pt(h,t,y),col,6,0,false)
+ }
+ // Keep the two strips of measured paving under the side arches. Join
+ // their inside edges and run transverse stone courses to the courtyard.
+ tile([-2.826,-25.793,.062],[2.826,-25.823,.062],[2.826,-15.683,.063],[-2.826,-15.683,.063],stone,0,true)
+ slab(-3.091,-15.689,3.091,-9.777,.064,.064)
+ slab(-8.238,-9.778,8.238,-9.294,.065,.065)
+ slab(-10.668,-9.294,10.668,mouth,.065,.065)
+ for(const s of [-1,1]){
+  for(const u of [2.765,7.139])inlay(s*u-.043,-23.716,s*u+.043,u>3?-12.206:-15.934,.069,0x897968)
+  for(const z of [-23.716,-15.934,-12.206,-8.199])
+   inlay(0,z-.063,s*7.182,z+.063,.071,0x877966)
+  const x=2.716*s
+  inlay(x-.255,-24.093,x+.255,-23.821,.074,0x4f5553)
+  for(let j=-4;j<=4;j++)inlay(x+j*.053-.011,-24.088,x+j*.053+.011,-23.826,.078,0xa7a49a)
+  rim([s*10.668,mouth],[s*park,mouth],.065,.065,s)
+  // Left and right parking aprons end before the first pair of lights.
+  tile([s*hw,mouth,.065],[s*park,mouth,.065],[s*park,end,.066],[s*hw,end,.066],cream)
+  rim([s*park,mouth],[s*park,end],.065,.066,s)
+  rim([s*park,end],[s*hw,end],.066,.066,s)
+ }
+ // Run the paving up to the measured slope of the south portico. A
+ // shallow rise inside the arch meets the old sill at exactly .117.
+ slab(-7.744,step,7.744,16.15,.065,.064)
+ slab(-2.736,16.15,2.736,19.642,.064,.064)
+ slab(-2.736,19.642,2.736,21.194,.064,.117)
+ for(const s of [-1,1]){
+  rim([s*hw,step],[s*7.744,step],.065,.065,s)
+  inlay(2.51*s-.048,15.71,2.51*s+.048,19.566,.069,0x988671)
+  // Two lower stone thresholds finish flush with the existing asphalt.
+  slab(3.681*s,20.536,8.112*s,20.923,.061,.062)
+  slab(3.681*s,20.923,8.112*s,21.194,.062,.008,0xb9ac95)
+ }
+ inlay(-2.61,16.221,2.61,16.36,.068,0x998977)
+ // The roundel and the straight walk share all points of their joint.
+ // Each half arch spans eight edges of a 48-sided stone ring.
+ const arc=(j,R,y)=>[R*sin(j*PI/24),z0-R*cos(j*PI/24),y]
+ for(const s of [-1,1]){
+  const z=s<0?mouth:step
+  for(let j=-4;j<4;j++){
+   const p=arc(j,r,.071),q=arc(j+1,r,.071)
+   if(s>0){p[1]=2*z0-p[1];q[1]=2*z0-q[1]}
+   tile([p[0],z,.065],[q[0],z,.065],q,p)
+  }
+  const corner=z0+s*r*cos(PI/6)
+  for(const t of [-1,1]){
+   const x=t*hw,p=t*axis
+   tile([x,z,.069],[p,z,.069],[p,corner,.075],[x,corner,.075],0xaba597,2)
+   rim([x,z],[x,corner],.069,.075,-s*t)
+  }
+ }
+ const ring=[[r,.071],[r-.038,.08],[r-.166,.08],[r-.185,.082],
+  [2.115,.091],[2.032,.093],[.852,.099],[.745,.101],[.304,.106]]
+ for(let j=0;j<48;j++){
+  const p=(i,t=j)=>pt(...arc(t,...ring[i]))
+  for(let k=1;k<ring.length;k++){
+   const col=k===1?0xc7beaa:k===2||k===5||k===7?0x998d78:k===4?0xe0d6c2:0xd7cdb9
+   site.quad(p(k-1),p(k-1,j+1),p(k,j+1),p(k),col,91,1)
+  }
+  site.tri(p(8),p(8,j+1),pt(0,z0,.109),0xafa184,91,1)
+  if(j%2===0){
+   const e=.052
+   const v=(R,h,w)=>pt(...arc(j+w*e/R,R,h))
+   site.quad(v(2.115,.096,-1),v(2.115,.094,1),v(r-.17,.087,1),v(r-.17,.087,-1),0xb8ac99,6,0,false)
+  }
+  if(j%24>=4&&j%24<20)rim(arc(j,r).slice(0,2),arc(j+1,r).slice(0,2),.071)
+ }
+ // Progressively rounded turf from the edge of the stone to the
+ // oblique wings. Stop just behind each projecting bay plinth.
+ for(const s of [-1,1]){
+  let last
+  function section(z,inset){
+   const front=z<9.225?9.298:11.418,outer=front-.1578*z
+   const row=[]
+   for(const f of [0,.038,.174,.422,.661,.849,1]){
+    const x=inset+(outer-inset)*f
+    const y=.021+min(1,(z-mouth)*1.8,(step-z)*1.8)*sin(PI*f)*(.064+.018*sin(1.011*x+z*.836)+.015*cos(z*1.479-x))
+    row.push(pt(x*s,z,y).slice(0,3))
+   }
+   if(last)for(let i=1;i<row.length;i++)site.quad(last[i-1],last[i],row[i],row[i-1],0x85ad52,91,6)
+   last=row
+  }
+  for(let j=0;j<=4;j++)section(mouth+(end-mouth)*j/4,park-.008)
+  // The short recess follows the back, then the end, of the bike row.
+  section(end+.017,hw-.007)
+  const start=z0-r*cos(PI/6)
+  for(let j=1;j<=4;j++)section(end+(start-end)*j/4,hw-.007)
+  for(let j=5;j<=20;j++){
+   const [u,v]=arc(j,r-.007)
+   section(v,u)
+  }
+  for(const v of [8.027,9.187,9.228,9.59,10.654,11.723,12.81,13.78,14.745,step])section(v,hw-.007)
+ }
+
+ // Narrow planted returns between the angled wings and the existing
+ // stone curb. The walk retains the complete curved head of its kerb.
+ function verge(rows,f,s){
+  let last
+  for(const [z,l,h] of rows){
+   const r=f-.1578*z,mid=(l+r)*.5
+   const row=[[l,z,h],[mid,z,h+.014],[r,z,h*.83]].map(([x,v,y])=>pt(s*x,v,y).slice(0,3))
+   if(last)for(let j=1;j<=2;j++)site.quad(last[j-1],last[j],row[j],row[j-1],0x84a952,91,6)
+   last=row
+  }
+ }
+ for(const s of [-1,1]){
+  const stripe=(rows,f)=>verge(rows,f,s)
+  stripe([[-24.45,8.583,0],[-24.191,8.436,.047],[-21.664,7.974,.064],
+   [-16.058,7.97,.062],[-13.662,7.976,.068],[-13.228,8.115,.063],
+   [-12.874,8.539,.048],[-12.749,8.675,.004]],7.087)
+  stripe([[step,7.931,.021],[15.882,8.223,.048],[16.092,8.353,.061],
+   [16.58,8.356,.053],[17.152,8.355,.038],[18.326,8.333,.008]],11.418)
+ }
+ // Fit every stepping stone to the local turf, including the shaded
+ // soil at its foot. Sample the ground before the stone contributes.
+ function tread(x,z,d,phase,col){
+  const rows=[]
+  let h=level(x,z)
+  for(let n=0;n<8;n++){
+   const a=PI*n/4+.1*sin(phase)
+   const p=r=>[x+r*cos(a),z+r*sin(a)]
+   const a1=p(d-.014),b=p(d),c=p(d+.026),y=level(...b)
+   rows.push([a1,b,y,pt(...c,level(...c)+.002)])
+   h=max(h,y)
+  }
+  h+=.026+.004*sin(phase)
+  const verts=rows.map(([a,b,y,c])=>[pt(...a,h),pt(...b,h-.012),pt(...b,y+.003),c])
+  for(let n=0;n<8;n++){
+   const a=verts[n],b=verts[(n+1)%8]
+   site.tri(a[0],b[0],pt(x,z,h),col,91,1)
+   site.quad(a[0],b[0],b[1],a[1],0xbdb39f,91,1)
+   site.quad(a[1],b[1],b[2],a[2],skirt,88,0,false)
+   site.quad(a[2],b[2],b[3],a[3],0x608245,91,6,false)
+  }
+ }
+ for(const s of [-1,1]){
+  for(let j=0;j<11;j++)tread(s*(4.02+j*.416),z0+.42*sin(j*.221),.175,j,j%2?0xd6d1b5:0xddd9c3)
+  for(let j=0;j<19;j++){
+   const v=-5.891+j*1.157
+   tread(s*(8.413-.166*v+.367*sin(j*.87)),v,.215,j,0xc8c0af)
+  }
+  for(let i=0;i<4;i++){
+   const x=s*1.544,z=-3.683+5.432*i,y=level(x,z)+.005
+   const p=j=>pt(x+.084*cos(j*PI/4),z+.084*sin(j*PI/4),y)
+   for(let j=0;j<8;j++)site.tri(p(j),p(j+1),pt(x,z,y),0x656459,6,0,false)
+  }
+ }
+ group(()=>{
+  for(const s of [-1,1]){
+   for(const t of [-1,1]){
+    const x=2.515*s,z=3.149+t*6.257
+    const h=level(x,z)+.024
+    slab(x-.184,z-.184,x+.184,z+.184,h)
+    B(x,z,h-.066,.367,.367,.065,skirt,6)
+    B(x,z,h,.209,.209,.401,0x515854,6)
+    B(x,z,h+.392,.094,.094,1.912,0x465550,6)
+    B(x,z,h+2.248,.272,.272,.086,0x566760,6)
+    B(x,z,h+2.333,.219,.219,.301,0xf0e7ce,4,.88)
+    B(x,z,h+2.611,.32,.32,.078,0x515752,6)
+    for(const k of [-1,1])B(x+.118*k,z,h+2.306,.024,.049,.34,0x48504e,6)
+    const [u,v]=pt(x,z)
+    lamps.push([u,h+2.48,v,3.58])
+   }
+   for(let j=0;j<4;j++){
+    const x=s*(2.708+.035*sin(8.9*j)),z=-6.657+j*.923
+    const a=((s<0?178:0)+5*cos(j))*jwDegree
+    const height=t=>level(x+t*cos(a),z+t*sin(a))
+    parkJW(x,z,(height(-.525)+height(.525))/2,-a,j===1?(s<0?0:3):j+(s+1)*3,j!==1,-1,true)
+   }
+  }
+ })
+ return ()=>group(()=>{
+  const saved=seed
+  seed=457167
+  for(const s of [-1,1])for(let i=0;i<2;i++){
+   const x=s*(5.474-1.143*i),v=i?11.572:-3.69,h=3.691+.366*sin(3*s+i)
+   at(x,v,0,()=>tree(0,0,h,i?.34:.71,{planted:true,trunk:.688,crown:.919,soil:.385}),level(x,v)-.018)
+   for(let j=0;j<7;j++){
+    const b=.897*j,xx=x+1.083*cos(b),z=v+1.01*sin(b),w=.593+.121*cos(b)
+    at(xx,z,0,()=>bush(0,0,w,[0x699544,0x527544,0x749944][j%3]),level(xx,z)-.042)
+   }
+  }
+  seed=saved
+ })
+}

@@ -143,8 +143,10 @@ function jwRelief(){
  jwSpanReturns(site)
  jwRingVerge(site)
  jwMathSeats(site)
+ const plantFirst=jwFirstCourt(site)
  jwAnimalApproach(site)
  jwTrackLevels(site)
+ jwBallCourtLevels(site)
  current.gardenCover=site.cover
  return function finishRelief(){
   // The asphalt reaches the rounded nose below the mirror by Cross II.
@@ -169,6 +171,9 @@ function jwRelief(){
    const [x,z,h]=cornerRamp[i-1],[u,v,k]=cornerRamp[i]
    quad([x,z,.004],[u,v,.004],[u,833.104,k],[x,833.104,h],0xc5bdae,91,0)
   }
+  // The curved nose at the fork replaces a sharp V in the asphalt.
+  // Continue the asphalt just below the gutter through that small gap.
+  tri([959.91,947.21,.00293],[960.22,946.674,.00293],[960.505,947.21,.00293],0x8a8b8a,91,1)
   if(current.libraryEdges){
    const [north,south]=current.libraryEdges
    fill([...north,[922.7267,582.6406],...south.reverse()],.006,0x89898b,91,1)
@@ -196,10 +201,12 @@ function jwRelief(){
   if(plantPhysics)plantPhysics()
   if(plantBiology)plantBiology()
   plantAprons()
+  plantFirst()
   jwLawReturns(site)
   jwWestParking(site)
   jwServiceGarden(site)
   jwCycleStands(site)
+  jwCourtBankTrees(site)
   jwGroundFlora(site)
   jwQuayLawns(site)
   jwShoreGrades(site)
@@ -815,8 +822,12 @@ function jwShoreGrades(site){
   // The two sports bridges share a narrow canal. Sample its short
   // remaining bank between the posts and end the rim close to the rail.
   const returns=(x,z)=>x>464&&x<540&&z>892&&z<990||x>546&&x<591&&z>917&&z<964
-  const active=(x,z)=>j||returns(x,z)||x>555&&x<908&&z>936&&z<1078||x>1001&&x<1210&&z>547&&z<748
-  const live=(x,z)=>active(x,z)&&!jwBridge(x,z,returns(x,z)?1.23:-1.4)
+  // The inner bank runs from West Bridge past the three sports grounds.
+  // Continue around the short peninsula opposite the volleyball gate.
+  const west=jwSurvey.bridges[2],endZ=west[1]+west[4]*.5
+  const sports=(x,z)=>x>539&&x<646&&z>endZ&&z<918&&x+.5*z>978
+  const active=(x,z)=>j||sports(x,z)||returns(x,z)||x>555&&x<908&&z>936&&z<1078||x>1001&&x<1210&&z>547&&z<748
+  const live=(x,z)=>active(x,z)&&!jwBridge(x,z,returns(x,z)?1.23:sports(x,z)?-.15:-1.4)
   const ring=[]
   for(let i=0;i<loop.length;i++){
    const [x,z]=loop[i],[u,v]=loop[(i+1)%loop.length],l=hypot(u-x,v-z)
@@ -842,8 +853,12 @@ function jwShoreGrades(site){
    const crossing=returns(x,z)&&jwDeck(x,z,-4.348)>=0
    const pivot=end||deck||quay||jwBridge(x,z,crossing?-.696:-3.11)
    const open=t=>site.cover(x-t*nx,z-t*nz)>=0
-   const soft=!pivot&&open(.32)&&open(.93)&&(crossing||jwGrass(x-1.38*nx,z-1.38*nz))
-   const scale=j?.71:1
+   const abutment=sports(x,z)&&z<endZ+3.45
+   const soft=(!pivot||abutment)&&open(.32)&&open(.93)&&(crossing||jwGrass(x-1.38*nx,z-1.38*nz))
+   // The outside and inside of the hairpin cannot use the same mitre.
+   // Preserve the short wet toe and carry the grass over the old bank line.
+   const turn=sports(x,z)&&soft&&m<.94
+   const scale=j?.71:turn?.887:1
    const crest=.096+.022*sin(x*.697-z*.523)+.013*sin(station*.42)
    let blend=1
    if(soft&&crossing){
@@ -857,10 +872,15 @@ function jwShoreGrades(site){
    const width=soft?.167+blend*(scale*(1.132+.161*sin(station*.137)+.093*sin(x*.835))-.167):end?.059:.167
    const rise=soft?crest:end?.007:.032
    const ledge=soft?max(depth+.213,depth*(.758+.082*sin(station*.219)+.058*sin(z*.7-x*.62))):depth*.667
-   const land=soft&&open(1.42)?1.376:soft?.927:end?.025:.069
-   const pt=(k,y)=>[x+k*nx,z+k*nz,y,station,y]
+   const reach=turn?max(1.376,1.002/m):1.376
+   const land=soft&&open(1.42)?reach:soft?.927:end?.025:.069
+   // Trim the sloping section to the bridge face. Project along the
+   // survey line, so both the grass cap and the submerged toe end together.
+   const pt=abutment&&end?
+    (k,y)=>[x+((endZ+.012-z)*sx-k)/sz,endZ+.012,y,station,y]:
+    (k,y)=>[x+k*nx,z+k*nz,y,station,y]
    return {soft,row:[
-    pt(-land,-.023),pt(-land*.47,rise),pt(.012,rise*.726),
+    pt(-land,turn?-.002:-.023),pt(-land*.47,rise),pt(.012,rise*.726),
     pt(width*.32,ledge*.242),pt(width*.715,ledge*.807),
     pt(width*.849,ledge),pt(width,ledge-.009),
     pt(width+.017,ledge-.118),pt(width+.027,depth+.069),pt(width+.038,depth-.027)
@@ -1515,4 +1535,116 @@ function jwTrackLevels(site){
   mat(opening.concat(verge.slice(start,end+1).reverse()),[],0)
   mat([last,...land,first,...back.reverse()],[],6)
  }
+}
+
+// The three courts share their dimensions with the fence and court paint.
+// Each threshold follows the mitres of the adjoining paved walk.
+function jwBallCourtLevels(site){
+ const {cos,sin}=Math
+ const stops=[null,
+  {0:[[654.38544,753.94073,0.06109],[654.43,753.84],[654.53241,753.63586,0.063],[654.83,753.58],[657.14,753.77],[657.42,753.92],[657.50006,754.20551,0.06114]],
+   2:[[658.7749,704.04224,0.06092],[658.75,704.08],[658.6,704.33],[658.32,704.41],[656.04,704.22],[655.76,704.07],[655.7041,703.78125]],
+   3:[[683.61652,735.71063,0.05833],[683.28729,735.58014,0.063],[683.21,735.27],[683.41,732.91],[683.54138,732.60547,0.063],[683.88501,732.5517,0.0589]]},
+  {3:[[588.43427,893.26843],[588.19,893.26],[587.98,893.05],[586.96,890.73],[586.92163,890.40875,0.063],[587.10541,890.25433,0.0593]]},
+  {2:[[611.3031,931.62878,0.06339],[611.33,931.75],[611.36841,932.07159,0.063],[611.12,932.27],[609.03,933.17],[608.70874,933.198,0.063],[608.5,932.96],[608.41956,932.86011,0.0624]],
+   3:[[630.422,939.97137,0.0618],[630.28,940],[629.95837,940.02802,0.063],[629.75,939.78],[629.21,938.53],[629.18201,938.20837,0.063],[629.43,938],[629.55096,937.93146,0.06172]]}
+ ]
+ const ink=([x,z,y])=>[x,z,y,(x-current.cx)/current.texSize+.5,.5-(z-current.cz)/current.texSize]
+ for(let id=1;id<=3;id++){
+  const [cx,cz,a]=jwSurvey.sports[id],court=jwBallFields[id]
+  const {paint,frame,gaps,color}=court
+  const peak=[cx,cz,.071]
+  function pad(p,q,r){site.tri(ink(p),ink(q),ink(r),color,20,-.5)}
+  function lower(p){return [p[0],p[1],-.005,p[3],.365]}
+  function close(p,q){site.quad(q,p,lower(p),lower(q),0x726d61,91,2,false)}
+  for(let side=0;side<4;side++){
+   const i=side%2,w=paint[i]*.5,d=paint[1-i]*.5,W=frame[i]*.5,D=frame[1-i]*.5
+   const angle=a*jwDegree+side*Math.PI/2,c=cos(angle),s=sin(angle)
+   const point=(x,z,y)=>[Math.fround(cx+c*x-s*z),Math.fround(cz+s*x+c*z),y,x,.236+z-D]
+   // A shallow fall from the high spot in the centre leads to the rubber
+   // arris and a slim channel inside the concrete fence footing.
+   const rim=[
+    [w-.087,d-.087,.058],
+    [W-.184,D-.184,.054],
+    [W-.161,D-.161,.043],
+    [W-.119,D-.119,.041],
+    [W-.107,D-.107,.077],
+    [W-.09,D-.09,.086],
+    [W+.086,D+.086,.086],
+    [W+.101,D+.101,.074]
+   ]
+   const tint=[0,0x732f2d,0x484039,0x8c8579,0xd8d1be,0xb4ae9f,0x988e7d]
+   function slice(x,flush=false,corner=0){
+    // The south-west post abuts the rounded end of the river path.
+    const clip=id===2&&(side===0&&corner===-1||side===1&&corner===1)
+    return rim.map(([r,z,y],k)=>{
+     const cut=clip&&k>=6?.008:0
+     return point(corner?corner*(r-cut):x,z-cut,flush?.058:y)
+    })
+   }
+   const apron=id===2&&side===3
+   function join(p,q){
+    if(!apron)pad(peak,p[0],q[0])
+    site.quad(ink(p[0]),ink(q[0]),ink(q[1]),ink(p[1]),color,20,-.5)
+    for(let j=1;j+1<p.length;j++)site.quad(p[j],q[j],q[j+1],p[j+1],tint[j],91,j<3?1:2)
+    close(p[7],q[7])
+   }
+   const first=slice(0,false,-1),last=slice(0,false,1)
+   if(!gaps[side]){join(first,last);continue}
+   const [[x,len]]=gaps[side],l=x-len*.5+.092,r=x+len*.5-.092
+   const left=slice(l,true),right=slice(r,true)
+   const leftEnd=slice(l-.336),rightEnd=slice(r+.336)
+   join(first,leftEnd);join(leftEnd,left)
+   join(right,rightEnd);join(rightEnd,last)
+   if(!apron)pad(peak,left[0],right[0])
+   // These pegs include the outside of each dropped kerb. Only the two
+   // short ends of a sill are exposed. The paving owns the middle face.
+   const sill=stops[id][side].map(([x,z,h=.058])=>
+    [Math.fround(x),Math.fround(z),h,(x-cx)*c+(z-cz)*s,.337])
+   function panel(loop,holes=[]){
+    const ps=[...loop,...holes.flat()]
+    const vec=ring=>ring.map(([x,z])=>new T.Vector2(x,z))
+    for(const [i,j,k] of T.ShapeUtils.triangulateShape(vec(loop),holes.map(vec)))pad(ps[i],ps[j],ps[k])
+   }
+   panel([...left,...sill,...right.slice().reverse()])
+   // A row of short slotted drains crosses the red apron inside the
+   // volleyball gate. Recess the slots in the slab, leaving both jambs clear.
+   if(apron){
+    const cuts=[]
+    // Insert the opening in the same order as the other sections.
+    const whole=[peak,first[0],leftEnd[0],left[0],right[0],rightEnd[0],last[0]]
+    for(let n=0;n<28;n++){
+     const u=-6.873+.368*n
+     function slot(a,b,h){
+      const p=(x,z)=>point(u+x,9.434+z,.071-.013*(9.434+z)/(d-.087)-h)
+      return [p(-a,-b),p(a,-b),p(a,b),p(-a,b)]
+     }
+     const opening=slot(.077,.017,0),recess=slot(.07,.011,.009)
+     cuts.push(opening)
+     for(let k=0;k<4;k++){
+      const j=(k+1)%4
+      site.quad(opening[k],opening[j],recess[j],recess[k],0x5b3630,91,1)
+     }
+     site.quad(...recess,0x302626,91,1)
+    }
+    panel(whole,cuts)
+   }
+   close(left[7],sill[0]);close(sill[sill.length-1],right[7])
+  }
+ }
+}
+
+// Existing trees stop near either end of the west hedge. Fill the open
+// intervals without changing the planting sequence across the campus.
+function jwCourtBankTrees(site){
+ const grove=current.groveTrees||[],previous=seed
+ const line=[[-15.27,-18.28,9.5],[-14.77,-13.38,8.89],[-15.58,-8.71,10.05],
+  [-14.82,-3.29,9.873],[-15.465,2.21,9.37],[-15.91,19.31,9.62],[-14.78,23.82,8.93]]
+ for(const [u,v,h] of line){
+  const [x,z]=jwWorld(...jwSurvey.sports[2],u,v)
+  if(site.cover(x,z,.56)<0||grove.some(t=>Math.hypot(t[0]-x,t[1]-z)<3.65))continue
+  at(x,z,0,()=>tree(0,0,h,v===2.21?.22:.376+.092*sin(v),
+   {planted:true,trunk:.542,crown:.907,soil:.497,clearance:.21}),site.level(x,z)-.04)
+ }
+ seed=previous
 }

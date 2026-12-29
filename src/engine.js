@@ -376,7 +376,7 @@ bool courtSurface(inout vec3 base){
    continue;
   }
   float scale=max(px.x,px.y);
-  if(scale>.54)return true;
+  if(scale>.54&&roaming<.5)return true;
   float type=bounds.z;
   vec2 b=bounds.xy*vec2(type==2.?.704:type==3.?.626:.848,.822);
   vec3 border=texelFetch(tCourt,ivec2(idx,258),0).xyz;
@@ -456,7 +456,7 @@ bool courtSurface(inout vec3 base){
   }
   float fine=(1.-smoothstep(.024,.146,scale))*(hash(floor(wp.xz*21.))-.5);
   result=mix(result,paint,line)*(.99+fine*.053);
-  base=mix(result,base,smoothstep(.114,.54,scale));
+  base=roaming>.5?result:mix(result,base,smoothstep(.114,.54,scale));
   return true;
  }
  return false;
@@ -532,9 +532,11 @@ void main(){
    bool court=false;
    if(k==20.){
     // The rubber aprons between the white lines are part of the court too.
-    court=v<0.||courtSurface(c);
+    court=v<-.75||courtSurface(c);
+    // Fill the unlined run-offs up to the physical edge of each court.
+    if(v<0.&&!court){c=vc.rgb;court=true;}
     if(v< -1.5)c=vc.rgb;
-    ${typeof jwPlazaShader==='undefined'?'':'jwPlazaStone(c);'}
+    ${typeof jwPlazaShader==='undefined'?'':'if(v>-.25||v<-.75)jwPlazaStone(c);'}
    }
    if(court){
      if(ice>0.)c=mix(c,vec3(.885,.944,.979)*(.976+.024*val.g),.916*ice);
@@ -966,11 +968,25 @@ void main(){
  }else if(k==35.){
    // A negative variant is the finer square ball net. Keep all chain-link variants as diamonds.
    vec2 q=st*panelSize*mix(3.16,5.45,abs(v));
+   if(v< -1.5){
+     // Net coordinates follow the tapes continuously between both posts.
+     bool tennis=v< -1.8;
+     float dip=sin(st.x*3.14159265);
+     float lo=tennis?0.:.064*(1.-dip);
+     float hi=panelSize.y-(tennis?.157:.064)*dip;
+     q=vec2(st.x*(tennis?68.:56.),6.*(st.y*panelSize.y-lo)/max(.01,hi-lo));
+   }
    vec2 grid=v<0.?q:vec2(q.x+q.y,q.x-q.y);
    vec2 w=fwidth(grid);
    float farFade=1.-smoothstep(.089,.245,max(w.x,w.y));
    float edge=min(abs(fract(grid.x)-.5),abs(fract(grid.y)-.5));
-   if(v<0.){
+   if(v< -1.5){
+     if(q.y<0.||q.y>6.)discard;
+     vec2 weight=clamp(.47*w,.034,.143)*(1.-smoothstep(vec2(.225),vec2(.48),w));
+     vec2 strand=abs(fract(q)-.5);
+     if(all(greaterThanEqual(strand,weight)))discard;
+     edge=0.;farFade=1.;
+   }else if(v<0.){
      vec2 weft=abs(fract(grid)-.5)/max(vec2(.029),w*.493);
      edge=.047*min(weft.x,weft.y);
      farFade=1.-smoothstep(.171,.203,max(w.x,w.y));

@@ -889,7 +889,10 @@ function jiangwanFaculties(){
      for(let v of pair){
       post((open/2+.427)*t,v*depth*.5,.534,0,height-.534,bone,cream)
       B(t*(wide-.715)*.5,v*depth*.5,.157,.742,.57,height-.51,bone,12)
-      B(0,v*depth*.5,3.413,1.452,.351,.075,glow,4)
+      if(t>0){
+       B(0,v*(depth*.5-.526),3.472+rise,1.488,.361,.124,iron,6)
+       B(0,v*(depth*.5-.526),3.448+rise,1.379,.264,.036,glow,4)
+      }
      }
     }
     B(0,0,height-.395,wide+.556,depth+.566,.483,cream,6)
@@ -900,15 +903,42 @@ function jiangwanFaculties(){
      eye(0,depth*.5+.093,height+1.016,.694,0x486e7e,sand)
      for(let s of pair)for(let i=0;i<3;i++)B(s*(1.3+i*.779),depth*.5+.052,height+.572,.316,.145,.768,iron,18)
     }
-    sign(0,depth*.5+.132,height-1.621,name,wide-.96,1.241,0x754d35)
+    sign(0,depth*.5+.143,height-1.621,name,open+.073,front?.78:1.041,0x754d35)
    })
   }
   gallery(-19.581,7.643,9.622,8.363,'一号交叉学科楼',true)
   gallery(18.387,5.611,7.447,6.786,'一号楼',false)
-  B(0,-2.306,.037,5.472,47.002,.08,0xd5be9d,12,-.775)
-  for(let s of pair){
-   garden(5.793*s,1.341,5.714,22.195,s)
-   for(let j=0;j<3;j++)B(s*3.316,6.184-j*5.42,.158,1.013,3.281,.515,0xaf6945,6)
+  // Two short columns of bronze plaques on each stone pier.
+  for(const s of pair){
+   B(s*3.946,-23.655,.866,1.428,.102,2.636,0xe7d9c4,12)
+   for(let col=0;col<2;col++)for(let j=0;j<3+col;j++){
+    const x=s*(3.61+.661*col),y=2.977-.514*j
+    B(x,-23.725,y-.212,.557,.049,.424,0x775738,6)
+    B(x,-23.756,y-.195,.527,.023,.393,0xd3ad60,6)
+    B(x-.147,-23.772,y+.077,.056,.014,.064,0x85643e,6)
+    for(let k=0;k<2;k++)B(x,-23.773,y-.032-.057*k,.394-.127*k,.013,.023,0x695434,6)
+   }
+   // Recessed glass screens on both side bays of the north arcade.
+   const v=-19.661
+   B(8.123*s,v,.042,.176,4.456,4.212,0xd6cbb7,12)
+   B(8.044*s,v,.041,.129,4.218,3.92,0x55493e,6)
+   B(7.983*s,v,.1,.071,4.107,3.743,0x2e4857,3,.401)
+   for(let j=-2;j<=2;j++)B(7.951*s,v+1.033*j,.055,.084,.075,3.807,0x80766b,6)
+   for(let y of [.129,.932,2.611,3.788])B(7.932*s,v,y,.084,4.182,.077,0x776d62,6)
+   for(const u of pair){
+    B(7.742*s,v+.129*u,1.031,.043,.04,.702,0xd5be92,6)
+    for(let y of [1.059,1.648])B(7.838*s,v+.129*u,y,.194,.042,.034,0x916f52,6)
+   }
+   // Paired shafts beneath the flat lintel flank the narrower side aisles.
+   B(6.567*s,-23.313,4.149,3.593,.506,.293,stone,12)
+   B(6.567*s,-23.313,4.119,3.612,.541,.061,sand,6)
+   for(const q of [5.017,5.402,7.45,7.835]){
+    B(q*s,-23.326,.052,.37,.382,.262,stone,12)
+    B(q*s,-23.326,.282,.342,.355,.089,cream,6)
+    for(const a of [0,Math.PI/4])B(q*s,-23.326,.366,.248,.248,3.551,bone,12,0,a)
+    B(q*s,-23.326,3.891,.327,.33,.101,cream,6)
+    B(q*s,-23.326,3.977,.379,.393,.159,stone,12)
+   }
   }
  })
  // 日湖北岸的数学中心，两翼与入口夹 44.831°。

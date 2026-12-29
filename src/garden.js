@@ -58,6 +58,8 @@ function jwGarden(){
  cache(1166.8,423.6,40.8,36.1,cos(.074),sin(.074))
  cache(1166.9,465.27,48.6,3.17,cos(.082),sin(.082))
  cache(1097,353,33.7,22,cos(.26),sin(.26))
+ // The inner court is planted as part of its own paving pass.
+ cache(1156.231,517.581,3.824,7.061,cos(7.073*rad),sin(7.073*rad))
  for(let [x,z,h] of current.jwPlanters){
   if(h===1.75){
    jwBoxwood(x,z,.136,.999,1.189)
@@ -187,4 +189,3 @@ function jwGarden(){
  }
  seed=prior
 }
-

@@ -2164,8 +2164,37 @@ function jwGoal(small){
  }
  for(let j=1;j<6;j++)B(0,top*j/6,H-.155*j/6,2*w,.026,.027,0xe9e9d6,6)
 }
+// Paint dimensions, outer fence, opening centre and clear span in survey metres.
+const jwBallFields=[null,
+ {paint:[44.48,49.32],frame:[45.12,49.889,3.992],color:0xd45f50,inlay:'#36a186',gaps:{0:[[-3.348,3.568]],2:[[6.34,3.534]],3:[[-2.817,3.662]]}},
+ {paint:[23.02,52.224],frame:[23.432,52.593,3.955],color:0xb63b3e,inlay:'#378d72',gaps:{3:[[-1.923,3.846]]}},
+ {paint:[30.68,27.12],frame:[31.533,27.922,3.755],color:0xc5564c,inlay:'#359688',gaps:{2:[[0,3.572]],3:[[0,2.606]]}}
+]
+// Slatted court-side seat inside the fence, immediately north of the east gate.
+function jwVolleySeat(){
+ const iron=0x344944,seat=0xa05b35
+ at(11.26,-1.73,Math.PI/2,()=>{
+  for(let k=0;k<5;k++)B(0,(k-2)*.092,.466,1.862,.081,.045,k%2?0x925033:seat,6)
+  for(let k=0;k<4;k++)B(0,.227+.018*k,.567+.095*k,1.861,.045,.077,k%2?seat:0x914f34,6)
+  for(let s of [-1,1]){
+   const x=s*.79
+   for(let side of [-1,1]){
+    B(x,.181*side,.052,.107,.148,.045,iron,6)
+    overheadBar(x,.198*side,.096,x,.128*side,.435,.048,iron)
+   }
+   B(x,0,.414,.064,.456,.055,iron,6)
+   overheadBar(x,.153,.297,x,.321,.934,.043,iron)
+   overheadBar(x,-.168,.428,x,-.174,.628,.038,iron)
+   overheadBar(x,-.181,.627,x,-.122,.679,.038,iron)
+   overheadBar(x,-.121,.679,x,.202,.679,.038,iron)
+  }
+ })
+ bush(12.471,-1.347,.908,0x699534)
+ // Low leaves behind the west mesh stand in front of the riverside trees.
+ for(let j=0;j<53;j++)bush(-12.462+.04*cos(7*j),-24.69+.946*j,1.048+.087*sin(4.71*j),j%4===1?0x48763b:0x527e43)
+}
 function jwCourtNet(tennis){
- const w=tennis?4.973:4.194,y=tennis?1.109:2.316,low=tennis?.163:y-.868
+ const w=tennis?4.973:4.194,y=tennis?1.143:2.376,low=tennis?.102:y-.89
  const hue=tennis?0x40524f:0x205299
  for(let s of [-1,1]){
   B(w*s,0,.01,.114,.11,y+.16,hue)
@@ -2175,12 +2204,21 @@ function jwCourtNet(tennis){
   B(w*s,0,.945,.16,.12,.124,0x83817c)
   B(s*(w-.194),0,low-.021,.048,.035,y-low,0xf0eee2)
  }
- const x=k=>w*(k/7-1),sag=k=>(tennis?.163:.083)*sin(PI*k/14)
+ // A single panel follows the top and bottom tapes. The lower tennis tape
+ // stays just clear of the rubber, even where the centre strap pulls down.
+ const dip=tennis?.157:.064
+ const x=k=>w*(k/7-1),sag=k=>dip*sin(PI*k/14)
  for(let i=0;i<14;i++){
   const u=x(i),v=x(i+1),a=sag(i),b=sag(i+1)
-  for(let h of [y,low])overheadBar(u,0,h-a,v,0,h-b,h===y?.066:.039,0xfff7df)
-  B((u+v)*.5,0,low-(a+b)*.5,v-u,.022,y-low,0x2e3534,35,-1.64)
+  overheadBar(u,0,y-a,v,0,y-b,.064,0xfff7df)
+  if(!tennis)overheadBar(u,0,low-a,v,0,low-b,.034,0xfff7df)
  }
+ if(tennis){
+  B(0,0,low-.021,w*2,.041,.04,0xdddacb,6)
+  B(0,0,.069,.051,.044,y-dip-.069,0xf0e5cc,6)
+ }
+ const base=tennis?low:low-dip
+ B(0,0,base,w*2,.02,y-base,0x2e3534,35,tennis?-2:-1.64)
 }
 function jwHoop(){
  const dark=0x1c5146,white=0xf4f2df,red=0xe05830
@@ -2316,9 +2354,8 @@ function jwFields(){
  })
  for(let idx of [1,2,3])inside(idx,['','basket','volley','tennis'][idx],()=>{
   const basketball=idx===1,volley=idx===2
-  const [w,d]=basketball?[44.48,49.32]:volley?[23.02,52.224]:[30.68,27.12]
-  const colors=[basketball?'#d06b53':volley?'#bf564e':'#bf6452',basketball?'#389b80':volley?'#409875':'#378b80','#d56754']
-  rect(0,0,w+1.31,d+1.31,'#c6ba99')
+  const {paint:[w,d],color,inlay}=jwBallFields[idx]
+  const colors=['#'+color.toString(16),inlay,'#d45949']
   rect(0,0,w,d,colors[0]);reserve(X,Z,w,d,A)
   for(let j=0;j<(basketball?6:volley?5:2);j++){
    const u=basketball?(j%3-1)*14.221:volley?0:(j-.5)*14.873
@@ -2355,7 +2392,10 @@ function jwSportTrim(){
  jwStadiumMast(674.316,700.967,1.996,false)
  jwStadiumMast(526.385,963.871,3.388,true)
  const steel=0x285b50,mesh=0x2b6f62
- function span([x,z],[u,v],h){
+ function net(x,z,u,v,y,thick,h){
+  B((x+u)*.5,(z+v)*.5,y,hypot(u-x,v-z),thick,h,mesh,35,.79,atan2(z-v,u-x))
+ }
+ function span([x,z],[u,v],h,id=0,retaining=false){
   const len=hypot(u-x,v-z)
   if(len<.12)return
   const n=ceil(len/3.527)
@@ -2365,17 +2405,24 @@ function jwSportTrim(){
    B(x+(u-x)*t,z+(v-z)*t,.043,.183,.18,.265,0x5c6357,6)
    B(x+(u-x)*t,z+(v-z)*t,h+.056,.137,.141,.093,0x2f4f47,6)
   }
-  stroke(x,z,u,v,.153,.087,.088,steel,6)
+  if(retaining){
+   stroke(x,z,u,v,.076,.157,.629,0x467662,6)
+   stroke(x,z,u,v,.703,.166,.049,0x305341,6)
+  }else stroke(x,z,u,v,.153,.087,.088,steel,6)
   stroke(x,z,u,v,1.314,.048,.051,steel,6)
   stroke(x,z,u,v,h,.089,.083,steel,6)
-  stroke(x,z,u,v,.195,.021,h-.199,mesh,35)
+  if(id){
+   const y=retaining?.751:.195
+   net(x,z,u,v,y,.021,h-y-.004)
+  }else stroke(x,z,u,v,.195,.021,h-.199,mesh,35)
  }
- function fence(w,d,h,gaps){
+ function fence(id){
+  const {frame:[w,d,h],gaps}=jwBallFields[id]
   for(let j=0;j<4;j++)at(0,0,-j*PI/2,()=>{
    const half=(j%2?d:w)*.5,z=(j%2?w:d)*.5
    let a=-half
    for(let [x,l] of gaps[j]||[]){
-    span([a,z],[x-l/2,z],h)
+    span([a,z],[x-l/2,z],h,id)
     const A=x-l/2,C=x+l/2
     for(let u of [A,C]){
      B(u,z,.043,.166,.151,h+.012,steel,6)
@@ -2383,17 +2430,25 @@ function jwSportTrim(){
     }
     B(x,z,2.359,l,.106,.097,steel,6)
     B(x,z,h,l,.125,.105,steel,6)
-    B(x,z,2.427,l,.036,h-2.427,mesh,35)
+    net(x-l/2,z,x+l/2,z,2.427,.036,h-2.427)
     if(l>=3.27)for(let s of [-1,1]){
-     const u=x+s*(l/2-.068),v=z-l*.471
-     const t=u+s*.17
-     span([u,z],[t,v],2.171)
-     for(let y of [.362,1.903])B(u,z-.045,y-.097,.103,.143,.213,0x687675,6)
-     if(s<0)B(t+.023,v+.121,1.057,.157,.231,.096,0x384643,6)
+     // Keep both leaves clear of the entrance and angle the south latch inward.
+     // Hinged frames hang from the jambs, without a footing at the free end.
+     const angled=id===2&&s<0,u=x+s*(l/2-.068)
+     const t=angled?u+l*.17:u+s*.174,v=z-l*(angled?.439:.471)
+     for(const [a,b] of [[u,z],[t,v]])B(a,b,.131,.058,.058,2.064,steel,6)
+     for(const h of [.129,2.151])stroke(u,z,t,v,h,.065,.064,steel,6)
+     net(u,z,t,v,.192,.021,1.963)
+     for(let y of [.362,1.903])B(u,z-.045,y-.097,.101,.143,.139,0x687675,6)
+     if(s<0){
+      const a=(u-t)*.168,b=(z-v)*.168
+      stroke(t,v,t+a,v+b,1.049,.094,.056,0x475953,6)
+      B(t+a*.5,v+b*.5,1.01,.064,.067,.127,0x353938,6)
+     }
     }
     a=C
    }
-   span([a,z],[half,z],h)
+   span([a,z],[half,z],h,id,id===2&&j===0)
   })
  }
  function flood(u,v,t){
@@ -2447,13 +2502,17 @@ function jwSportTrim(){
    // Smaller cross-field goals share the touchline.
    for(let s of [-1,1])for(let t of [-1,1])at(s*23.356,t*19.1165,s*PI/2,()=>jwGoal(true))
   }else if(j===1){
-   fence(45.12,49.889,3.992,{0:[[-3.348,3.568]],2:[[6.34,3.534]],3:[[-2.817,3.662]]})
+   fence(1)
+   // The south verge narrows to a point. Keep the shrubs clear of the gate.
+   for(const x of [-20.31,-17.39,-14.13,-11.22,-8.076,-.76,2.47,5.52,8.64,11.81])
+    bush(x,25.427-.004*x,.558-.006*x,x<0?0x60913a:0x6b953e)
    for(let s of [-1,1])for(let k of [-1,0,1])flood(s*21.701,k*20.973,-s*PI/2)
   }else if(j===2){
-   fence(23.432,52.593,3.955,{3:[[-1.923,3.846]]})
+   fence(2)
+   jwVolleySeat()
    for(let s of [-1,1])for(let k of [-2,-.5,.5,2])flood(s*11.075,k*10.124,-s*PI/2)
   }else{
-   fence(31.533,27.922,3.755,{2:[[0,3.572]],3:[[0,2.606]]})
+   fence(3)
    for(let s of [-1,1])for(let k of [-1,1])flood(s*15.066,k*9.055,-s*PI/2)
   }
  })))

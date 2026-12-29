@@ -90,9 +90,40 @@ run(async p=>{
     table.set(axis,(table.get(axis)||0)+1)
    }
   }
+  // An open courtyard is continuous weathered paving, not an instanced
+  // room slab. Verify the actual indexed surface, its outdoor material
+  // and its contact height at the same point as the camera and walker.
+  function courtStone(f){
+   for(const mesh of j.world.children){
+    const g=mesh.geometry
+    if(!mesh.isMesh||mesh.isInstancedMesh||!g?.index)continue
+    const {tone,position:p,code}=g.attributes
+    if(!tone||!code||code.itemSize!==2)continue
+    const idx=g.index.array
+    for(let n=0;n<idx.length;n+=3){
+     const a=idx[n],b=idx[n+1],c=idx[n+2]
+     if(tone.getW(a)!==91||code.getY(a)!==0)continue
+     const x=p.getX(a),z=p.getZ(a),dx=f.x-x,dz=f.z-z
+     const u=p.getX(b)-x,v=p.getZ(b)-z,s=p.getX(c)-x,t=p.getZ(c)-z
+     const det=u*t-v*s
+     if(Math.abs(det)<1e-6)continue
+     const P=(dx*t-dz*s)/det,Q=(u*dz-v*dx)/det
+     if(P<0||Q<0||P+Q>1)continue
+     const h=p.getY(a)*(1-P-Q)+p.getY(b)*P+p.getY(c)*Q
+     if(Math.abs(h-f.y)<.001&&Math.abs(j.jwGroundHeight(f.x,f.z)-h)<.001)return h
+    }
+   }
+   throw Error('Missing weathered courtyard surface at '+f.name)
+  }
   const {width,height,data}=j.uni.tFloor.value.image
   for(const f of floors){
    const label=f.site+' '+f.name
+   if(f.site==='cross1'){
+    const y=courtStone(f),floor=j.landAt(f.x,f.z,f.y)
+    if(f.hit||f.indoor)throw Error('Old room slab overlaps the court at '+label)
+    if(floor==null||Math.abs(y-floor)>.001)throw Error('Courtyard level mismatch at '+label)
+    continue
+   }
    if(f.hit?.lit!==f.indoor)throw Error('Floor weather mismatch at '+label)
    if(!f.indoor)continue
    const offset=j.uni.floorXY.value[f.hit.slice-1]
