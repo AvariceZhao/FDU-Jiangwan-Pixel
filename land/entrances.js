@@ -1930,6 +1930,122 @@ function jwBioShelter(site){
 
 // Lane 2 looking south. Positive offsets are against Life Sciences.
 // The cycle strip is the east extension of the sidewalk at 58 mm.
+// The greenhouse lane is narrower than the laboratory streets. Put
+// fixtures on the finished walk and leave the drop-off lane clear.
+function jwGreenhouseCourts(site,car){
+ const {pt,group}=jwPavedYard(site,834.822,425.4508,-44.142)
+ const zinc=0xa0a7a4,dark=0x434948
+ const saved=seed
+ seed=67052
+ group(()=>{
+  const level=(u,v)=>site.level(...dot(u,v))
+  function bollard(x,z){
+   const y=level(x,z)-.006
+   B(x,z,y,.184,.184,.071,0x555e61,6)
+   B(x,z,y+.066,.108,.108,.741,0x747e82,6)
+   B(x,z,y+.582,.124,.124,.105,0xe3bb5c,6)
+   B(x,z,y+.778,.131,.131,.067,zinc,6)
+  }
+  for(const x of [-29.587,-22.681,-19.328,-12.591,-6.611])bollard(x,10.484)
+  for(const x of [7.582,11.214])bollard(x,13.605)
+  // Individual slotted galvanised gratings share one level datum.
+  function drain(a,b,z){
+   const cells=Math.round((b-a)/1.04),dx=(b-a)/cells
+   for(let i=0;i<cells;i++){
+    const u=a+dx*(i+.5)
+    B(u,z,.05,dx-.006,.206,.013,dark,6)
+    for(let j=-4;j<=4;j++)B(u+j*dx/9,z,.062,.039,.166,.009,0x888e90,6)
+   }
+   for(const side of duo)B((a+b)*.5,z+side*.094,.061,b-a,.023,.013,zinc,6)
+  }
+  drain(-30.084,-3.201,10.818)
+  drain(7.389,11.426,12.804)
+  for(const x of [-26.81,-24.136,-17.756,-14.757]){
+   const z=9.841
+   site.fill([[-.832,-.228],[-.691,-.328],[.697,-.328],[.832,-.24],
+    [.832,.24],[.681,.331],[-.697,.331],[-.832,.232]].map(([u,v])=>dot(x+u,z+v)),
+    .0608,0x9e9589,91,0,false)
+   B(x,z,.464,1.724,.637,.065,0x667073,6)
+   for(const side of duo){
+    B(x+side*.716,z,.055,.062,.528,.416,dark,6)
+    B(x,z+side*.29,.372,1.587,.035,.098,0x7a8587,6)
+   }
+   for(let i=-1;i<=1;i++){
+    const u=x+.532*i,r=Math.cos(u*1.73)
+    B(u,z,.519,.321,.319,.216,0x9e5938,6)
+    B(u,z,.724,.364,.359,.062,0xbf7954,6)
+    B(u,z,.779,.293,.292,.019,0x4c392d,6)
+    B(u,z,.798,.072,.062,.239,0x586f42,6)
+    B(u-.074,z,.87,.264,.247,.167,i?0x4f8a42:0x669c46,2)
+    B(u+.095,z,.928,.211,.201,.194+.085*r,0x74a854,2)
+   }
+  }
+  // The exposed soil slots stop at the middle block. No pots inside it.
+  for(const x of [-24.15,-21.72,-19.29,-16.86,-14.43,-4.49,-2.28,.15]){
+   const z=-7.346,w=x===-4.49?1.273:1.746
+   B(x,z,-.012,w,1.016,.462,0x945f42,6)
+   B(x,z,.448,w+.053,1.078,.09,0xb67851,6)
+   B(x,z,.538,w-.127,.881,.043,0x584632,6)
+   for(let j=-1;j<=1;j++){
+    const u=x+j*w*.276
+    B(u,z,.571,w*.314,.683,.345,0x45724c,2)
+    B(u-.035,z,.861,w*.239,.537,.241+.111*cos(u*7.77),j?0x759a5e:0x8aa654,2)
+   }
+  }
+  // The removed pots left two notches around the turning head. Reuse
+  // the roadway vertices in world coordinates for a flush, tiled lip.
+  const infill=[
+   [833.66,415.86,4],[833.54,415.78,9],[832.39,416.9,9],[832.45,417.02,4],
+   [831.94,417.58,4],[831.79,417.47,11],[831.51,417.77,15],[831.22,418.06,22],
+   [830.93,418.35,31],[830.64,418.65,41],[830.98,418.97,30],[831.32,419.29,21],
+   [831.69,418.94,4],[831.69,418.92],[831.68,418.93],[831.64,418.53],
+   [831.71,418.06],[831.90,417.63],[831.93,417.60],[831.89,417.57,5.5],
+   [831.90,417.56,5.5],[831.94,417.59],[832.46,417.02],[832.43,416.97,6],
+   [832.44,416.96,6],[832.47,417.01],[833.64,415.87],[833.60,415.85,5.5],
+   [833.61,415.84,5.5],[833.66,415.87]
+  ].map(([x,z,h=4])=>[Math.fround(x),Math.fround(z),h*.001])
+  // Follow the measured fall of the two kerb drops. A generic earcut
+  // joins collinear survey points and produces near-vertical spikes.
+  const paving=[
+   [0,28,29],[0,1,28],[1,27,28],[1,2,27],[2,26,27],[2,24,26],[2,23,24],
+   [2,3,23],[3,22,23],[3,4,22],[4,21,22],[4,20,21],[4,5,20],[5,19,20],
+   [5,6,19],[6,17,19],[6,7,17],[7,16,17],[7,15,16],[7,10,15],[7,8,10],
+   [8,9,10],[10,14,15],[10,11,14],[11,12,14],[12,13,14],[17,18,19],[24,25,26]
+  ]
+  for(const [i,j,k] of paving)site.tri(infill[i],infill[j],infill[k],0xc5bdae,91,0)
+  // Ramp stripes and contact shadows follow the same triangulated
+  // profile as the wearing surface. Wheels rest on either side of it.
+  function ribbon(x,w,stations,color,kind,offset){
+   let l,r
+   for(const [v,s=1] of stations){
+    const point=u=>pt(u,v,level(u,v)+offset)
+    const a=point(x-s*w),b=point(x+s*w)
+    if(l)site.quad(l,r,b,a,color,kind,1,false)
+    l=a;r=b
+   }
+  }
+  for(let j=0;j<=5;j++){
+   const x=13.671+2.798*j
+   ribbon(x,.043,[[-12.185],[-9.276],[-9.148],[-9.063],[-8.98],[-8.707],[-8.294],[-7.971]],0xefece4,88,.006)
+   if(j===5)break
+   const cx=x+1.399
+   for(const side of duo){
+    const u=cx+side*.676
+    B(u,-11.969,.056,.586,.144,.117,dark,6)
+    B(u,-11.958,.118,.287,.143,.069,0xeab957,6)
+   }
+   if(j===2||j===4)continue
+   const z=j===3?-10.107:-10.146
+   ribbon(cx,.91,[[z-2.033,.836],[z-1.713],[-9.312],[-9.187],[-9.105],[-9.013],[-8.723],[z+1.72],[z+2.032,.802]],0x54565a,91,.0039)
+   at(cx,z,0,()=>car([0xd7d5ca,0x303133,0,0xb3bdc3][j],j===3?2:0,true),.058)
+  }
+  for(const [x,z,h,t] of [[-26.82,17.651,6.734,.356],[-15.078,17.849,5.391,.532],[-6.813,17.549,6.911,.327]]){
+   at(x,z,0,()=>tree(0,0,h,t,{planted:true,trunk:.687,crown:.861,soil:.446}),level(x,z)-.045)
+  }
+ })
+ seed=saved
+}
+
 function jwWestParking(site){
  const {sin,cos,PI,hypot,atan2}=Math
  const lane=jwSurvey.paths[2][2]
@@ -1947,7 +2063,7 @@ function jwWestParking(site){
  seed=340012
  // The first small hatch has a short, steep rear window and red
  // corner lamps. The other cars share its chassis and wheel mesh.
- function car(col,body){
+ function car(col,body,graded=false){
   const hatch=body===0,tall=body===2,plain=body===1
   const tyre=0x292c31,trim=0x393d42,sill=tint(col,.73),light=tint(col,1.067)
   const steel=0xb2b8b7,glass=tall?0x374953:hatch?0x364955:0x435565
@@ -1956,7 +2072,7 @@ function jwWestParking(site){
   soft(0,0,1.985,4.372,0,1.65)
   // Thin polygon under each parked car restores the occlusion lost
   // where the raised asphalt covers the static terrain contact pass.
-  site.fill([[-.758,-2.035],[.758,-2.035],[.916,-1.711],[.916,1.732],[.726,2.032],[-.726,2.032],[-.916,1.732],[-.916,-1.711]].map(([x,z])=>dot(x,z)),Y+.0018,0x54565a,91,1,false)
+  if(!graded)site.fill([[-.758,-2.035],[.758,-2.035],[.916,-1.711],[.916,1.732],[.726,2.032],[-.726,2.032],[-.916,1.732],[-.916,-1.711]].map(([x,z])=>dot(x,z)),Y+.0018,0x54565a,91,1,false)
   B(0,0,.173,1.466,3.961,.391,tyre,6)
   B(0,0,.274,1.733,1.965,.39,col,6)
   B(0,0,.231,1.74,1.954,.057,sill,6)
@@ -1975,9 +2091,10 @@ function jwWestParking(site){
    for(const j of [-.158,-.051,.021,.083,.146])B(j,a*2.161,.579,.037,.007,.054,0xa9bfcb,6)
    for(const b of duo){
     B(a*.776,b*1.324,.295,.149,.738,.351,tyre,6)
-    at(a*.808,b*1.324,PI/2,()=>jwWheel(0,.329,.187,tint(col,.96),true,false))
-    for(let n=0;n<3;n++)B(a*.913,b*1.324,.307,.39,.023,.043,0x99a5a8,overheadSteel,n*PI/3,PI/2)
-    B(a*.924,b*1.324,.295,.023,.071,.072,0xbfc4bf,6)
+    const gap=graded?site.level(...dot(a*.808,b*1.324))-Y:0
+    at(a*.808,b*1.324,PI/2,()=>jwWheel(0,.329,.187,tint(col,.96),true,false),gap)
+    for(let n=0;n<3;n++)B(a*.913,b*1.324,.307+gap,.39,.023,.043,0x99a5a8,overheadSteel,n*PI/3,PI/2)
+    B(a*.924,b*1.324,.295+gap,.023,.071,.072,0xbfc4bf,6)
     B(a*.865,b*.566,belt-.14,.049,.181,.036,sill,6)
     B(a*.869,b*.566,belt-.123,.049,.163,.027,light,6)
     B(a*.827,b*1.821,.37,.079,.262,.26,col,6)
@@ -2176,6 +2293,7 @@ function jwWestParking(site){
   }
  }
  jwInsetParking(site,car)
+ jwGreenhouseCourts(site,car)
  seed=saved
 }
 

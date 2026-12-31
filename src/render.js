@@ -23,7 +23,8 @@ function buildJiangwan(){
  if(typeof jwForecourts==='function')jwPhase('forecourt',jwForecourts)
  if(typeof jwTownAprons==='function')jwTownAprons()
  if(typeof jwArchStreet==='function')jwPhase('archStreet',jwArchStreet)
- if(typeof jwCampusLife==='function')jwPhase('campusLife',jwCampusLife)
+ // Hold the inside of the shuttle arcade clear during planting.
+ if(typeof jwCampusLife==='function')busy.push([841+12*cos(-36*rad),725.5+12*sin(-36*rad),3.2])
  const finishRelief=jwRelief()
  jwPhase('green',jwCrossGreen)
  if(typeof jwGarden==='function')jwPhase('garden',jwGarden)
@@ -31,9 +32,9 @@ function buildJiangwan(){
  if(typeof jwPerimeter==='function')jwPhase('town',jwPerimeter)
  if(typeof jwWaymarks==='function')jwPhase('streetSigns',jwWaymarks)
  current.roads=roads;current.spots=spots;current.by=by;current.hot=hot
- jwPhase('cast',cast)
  jwPhase('kerbs',jwKerbs)
  jwPhase('relief',finishRelief)
+ jwPhase('cast',cast)
  jwStats.glyphs=glyphTable.size;jwStats.blocks=boxes.length/11;jwStats.trees=treeCount
  jwPhase('terrain',finishTerrain)
  jwPhase('batches',()=>buildWalkWorld(boxes))

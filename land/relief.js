@@ -301,11 +301,18 @@ function jwRelief(){
   plantChemistry()
   jwChemistrySapling(site)
   plantSouthCourt()
+  // Final verge grades and the paving index must be available before
+  // placing furniture. Painted contact shadows are batched afterwards.
+  current.reliefLevel=level
+  if(typeof jwCampusLife==='function')jwPhase('campusLife',()=>jwCampusLife(site))
+  if(current.jwLateGround){
+   for(const place of current.jwLateGround)place(site)
+   current.jwLateGround=null
+  }
   jwGroundFlora(site)
   jwQuayLawns(site)
   jwShoreGrades(site)
   current.gardenCover=null
-  current.reliefLevel=level
   f=null
  }
 }

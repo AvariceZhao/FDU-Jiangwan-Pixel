@@ -99,7 +99,7 @@ function jwGroundHeight(x,z){
   if(r<5.97)return -.385
   return .087-.118*Math.max(0,Math.min(4,(8.38-r)/.548))
  }
- if(r<30)return .087*Math.min(1,(30-r)/6)
+ if(r<jwPlazaOuter)return jwPlazaGrade(r)
  if(r<46){
   const [u,v]=jwLocal(x,z,918,642,71.824)
   if(v< -34.36&&v> -43.46&&Math.abs(u)<4.75)return .182
@@ -203,9 +203,45 @@ function jwArea(p){
 }
 // A cutout through the same terrain mesh creates actual banks with continuous
 // texture coordinates. The levels give the moon pier and bridges clearance.
+// Lift the plaza where its paving, steps, lettering and embedded lights
+// meet. The outward fall runs out before the granite approach to Shaohua.
+const jwPlazaCrown=.087,jwPlazaFlat=23.76,jwPlazaOuter=29.356
+function jwPlazaGrade(r){
+ return jwPlazaCrown*clamp((jwPlazaOuter-r)/(jwPlazaOuter-jwPlazaFlat),0,1)
+}
+function jwPlazaPaving(basin,outer){
+ // A shared edge at every change in grade, including the outer boundary
+ // used by the campus terrain. No ground triangle below the annulus.
+ const {p,i,n,c,uv,code}=facets
+ const count=outer.length
+ const loop=(r,h,ring,k)=>{
+  const start=p.length/3
+  for(let j=0;j<count;j++){
+   const t=j*TAU/count,x=ring?ring[j][0]:918+r*cos(t),z=ring?ring[j][1]:642+r*sin(t)
+   const m=hypot(1,k)
+   p.push(x,h,z);n.push(-k*cos(t)/m,1/m,-k*sin(t)/m)
+   c.push(1,1,1,20);code.push(0,.25)
+   uv.push((x-current.cx)/current.texSize+.5,.5-(z-current.cz)/current.texSize)
+  }
+  return start
+ }
+ function band(r,h,r2,h2,a=null,b=null){
+  const fall=(h2-h)/(r2-r)
+  const u=loop(r,h,a,fall),v=loop(r2,h2,b,fall)
+  for(let j=0;j<count;j++){
+   const t=(j+1)%count
+   i.push(u+j,u+t,v+j,v+j,u+t,v+t)
+  }
+ }
+ band(8.696,.085,8.992,jwPlazaCrown,basin)
+ band(8.992,jwPlazaCrown,jwPlazaFlat,jwPlazaCrown)
+ band(jwPlazaFlat,jwPlazaCrown,jwPlazaOuter,0,null,outer)
+}
+
 function jwLandform(){
- const basin=Array.from({length:64},(_,i)=>[918+8.696*Math.cos(i*PI/32),642+8.696*Math.sin(i*PI/32)])
- const rings=[...current.jwBanks,basin]
+ const circle=r=>Array.from({length:144},(_,i)=>[918+r*cos(i*PI/72),642+r*sin(i*PI/72)])
+ const basin=circle(8.696),outer=circle(jwPlazaOuter)
+ const rings=[...current.jwBanks,outer]
  const {p,i,uv,n,c,code}=facets
  const rim=jwArea(jwRim)>0?jwRim:[...jwRim].reverse()
  const start=i.length,base=p.length/3
@@ -229,10 +265,11 @@ function jwLandform(){
    face([[x,high,z],[u,high,v],[u,low,v],[x,low,z]],[(v-z)/d,0,(x-u)/d],col)
   }
  }
- for(const [j,loop] of rings.entries()){
+ jwPlazaPaving(basin,outer)
+ for(const [j,loop] of [...current.jwBanks,basin].entries()){
   const bottom=[-1.32,jwLotusY,-.84,-.385][j]
   face(loop.map(([x,z])=>[x,bottom,z]),[0,1,0],0xffffff,20)
-  if(j===3){course(loop,0,bottom,0xbb9b80);continue}
+  if(j===3){course(loop,.085,bottom,0xbb9b80);continue}
   course(loop,0,-.17,0xd2bc94)
   course(loop,-.17,bottom+.173,j===1?0x828e6e:0x908573)
   course(loop,bottom+.173,bottom-.012,0x635d51)
@@ -576,6 +613,8 @@ function jwSurfacing(){
   if(i===593)continue
   // The SCMS apron meets the actual sill.
   if(i===303)continue
+  // The greenhouse wings now carry their own stone foundations.
+  if(i===352||i===353)continue
   // The Dorm 18 and 19 ramps replace their old flat underpaint aprons.
   if(i===576||i===580)continue
   let p=pad
@@ -1795,8 +1834,10 @@ void jwAvenueStone(inout vec3 base,vec2 px){
 void jwPlazaStone(inout vec3 base){
  vec2 p=wp.xz-vec2(918.,642.);
  vec2 dx=dFdx(p),dy=dFdy(p),px=abs(dx)+abs(dy);
- if(abs(wp.y-.074)<.001||(abs(wp.y-.078)<.001&&p.x>131.&&p.y>63.)){jwAvenueStone(base,px);return;}
- if(wp.y>.035&&wp.y<.14&&p.x>23.&&p.x<114.&&p.y> -89.&&p.y<41.){jwLeeStone(base,p,px);return;}
+ if(abs(id.y-.25)>.01){
+  if(abs(wp.y-.074)<.001||(abs(wp.y-.078)<.001&&p.x>131.&&p.y>63.)){jwAvenueStone(base,px);return;}
+  if(wp.y>.035&&wp.y<.14&&p.x>23.&&p.x<114.&&p.y> -89.&&p.y<41.){jwLeeStone(base,p,px);return;}
+ }
  if(wp.x>577.&&wp.x<685.&&wp.z>748.&&wp.z<902.)jwPitchSurface(base,dx,dy);
  float width=max(.002,max(px.x,px.y));
  if(any(greaterThan(abs(p),vec2(30.)))||width>.83)return;
@@ -1826,14 +1867,21 @@ void jwPlazaStone(inout vec3 base){
  float groove=(1.-smoothstep(.006,.012+aa,seam))*(1.-smoothstep(.014,.167,width));
  float grain=hash(floor(tile));
  float speck=hash(floor(p*7.34));
- vec3 stone=mix(vec3(.817,.628,.543),vec3(.77,.624,.552),smoothstep(21.4,23.65,r));
+ vec3 stone=mix(vec3(.746,.579,.491),vec3(.727,.584,.522),smoothstep(21.4,23.65,r));
  vec3 cut=mix(vec3(.898,.861,.775),vec3(.786,.748,.69),smoothstep(22.4,24.15,r));
  vec3 c=mix(stone,cut,line);
- c*=1.+.087*(grain-.5)+.048*(speck-.5)*(1.-smoothstep(.041,.18,width))-.319*groove;
+ // Neighbouring granite courses vary in warmth and wear. Keep the
+ // sand-coloured dividers independent of the rose-coloured setts.
+ c+=vec3(.065,.019,-.012)*(grain-.5)*(1.-line);
+ c*=1.+.142*(grain-.5)+.060*(speck-.5)*(1.-smoothstep(.041,.18,width))-.319*groove;
  if(r<5.98)c*=.724+.232*smoothstep(.0,.63,min(r-2.52,5.99-r));
  if(r>8.65&&r<9.3)c*=.831+.169*smoothstep(8.65,9.3,r);
  // Retain the cast shadows of the planter trees at the outside edge.
  float contact=mix(1.,clamp(base.g/.774,.63,1.11),smoothstep(20.2,22.3,r));
+ if(r>12.8&&r<16.){
+  vec2 m=vec2(dot(p,vec2(.531517,-.847048)),dot(p,vec2(.847048,.531517))-14.4);
+  contact*=.64+.36*smoothstep(.0,.38,length(max(abs(m)-vec2(2.74,.30),vec2(0.))));
+ }
  base=mix(c*contact,base,max(smoothstep(.228,.83,width),smoothstep(29.025,29.95,r)));
 }
 `}
@@ -1929,7 +1977,7 @@ function jwPlaza(){
   }
   B(0,0,.323,.186,.182,.057,0xa28864,6)
   B(0,0,.371,.143,.147,1.086,0xc2f9fb,24,.09)
-  const station=(t,r,fn)=>at(r*sin(t*jwDegree),-r*cos(t*jwDegree),-t*jwDegree,fn)
+  const station=(t,r,fn)=>at(r*sin(t*jwDegree),-r*cos(t*jwDegree),-t*jwDegree,fn,jwPlazaGrade(r))
   // Four overlapping bars give a true octagonal silhouette without a new
   // mesh or material. Stagger the tops very slightly to avoid coplanar faces.
   function oct(x,z,y,d,h,color,kind=6){
@@ -1942,7 +1990,7 @@ function jwPlaza(){
   for(let j=0;j<36;j++)station(j*10,9.928,()=>well(0,0))
   function seat(a,r,stripes){
    station(a,r,()=>{
-    B(0,0,.01,1.335,.48,.144,0x696860)
+    B(0,0,-.007,1.335,.48,.161,0x696860)
     B(0,0,.154,1.393,.529,.34,0xb6b2a8)
     B(0,0,.494,1.378,.514,.018,0xccc4b5,6)
     if(stripes)for(let s of [-1,1])for(let b of [-1,1]){
@@ -1969,13 +2017,13 @@ function jwPlaza(){
     if([74.2,91.7,109.1,150.3].includes(a))seat((a+4.293)*s,23.286,true)
    }
    for(let a of [83.1,92.1,101.3,109.9,118.9,141.1,150.1,159.4])station(a*s,28.118,()=>{
-    disc(0,0,.003,1.154,.128,0x9d9a8d,6,9)
+    disc(0,0,-.022,1.154,.153,0x9d9a8d,6,9)
     disc(0,0,.128,1.063,.019,0x524732,6,9)
     current.jwPlanters.push([...dot(0,0),1.75])
    })
    for(let a of [37.779,45.902])seat(a*s,26.057,false)
    for(let a of [70.53,96.7,116.08,145.9,164.2])station(a*s,a<80?27.201:28.144,()=>{
-    B(0,0,.013,.113,.112,3.91,0x838884)
+    B(0,0,-.007,.113,.112,3.93,0x838884)
     B(0,0,.047,.248,.245,.589,0x7c7f78)
     B(0,0,3.868,.561,.563,.061,0xf5eacb,4)
     B(0,0,3.929,.654,.644,.087,0x747c79,6)
@@ -2008,11 +2056,11 @@ function jwPlaza(){
   }
   // Five flat-faced granite blocks with paired recessed lights along the
   // avenue. The library has only two, clear of the centre of its approach.
-  for(let i=-2;i<=2;i++){
+  at(0,0,0,()=>{for(let i=-2;i<=2;i++){
    const x=i*1.631
    squarePost(x,23.27)
    if(i<2)for(let j of [.487,1.144])well(x+j,23.27)
-  }
+  }},jwPlazaCrown)
   station(129.716,23.27,()=>{
    for(let s of [-1,1])squarePost(s*1.957,0)
   })

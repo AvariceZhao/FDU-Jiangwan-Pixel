@@ -1,7 +1,7 @@
 // Verified outdoor campus landmarks and street furniture grounded in real-world
 // photographs, campus video walkthroughs and official Jiangwan Campus notices.
 // Shared identically between the local full edition and the public edition.
-function jwCampusLife(){
+function jwCampusLife(site){
  const prior=seed
  seed=741923
  const metal=0xa5b0b3,dark=0x313944,bright=0xdde4df
@@ -50,7 +50,7 @@ function jwCampusLife(){
      B(bx,.195*t,gy+.64,.34,.025,.12,0x1d2024,6)
     }
     at(0,0,0,()=>lettering(bx,.215,gy+.42,s<0?'可回收':'其他',.28,.085,chalk,false,false))
-    at(0,0,PI,()=>lettering(-bx,.215,gy+.42,s<0?'其他':'可回收',.28,.085,chalk,false,false))
+    at(0,0,PI,()=>lettering(-bx,.215,gy+.42,s<0?'可回收':'其他',.28,.085,chalk,false,false))
    }
   })
  }
@@ -272,7 +272,6 @@ function jwCampusLife(){
     })
    })
   }
-  busy.push([cx+12*cos(-36*rad),cz+12*sin(-36*rad),3.2])
  })()
 
  // 2. 路口复旦蓝立式校园电子信息柱 (NE corner lawn, facing SW directly at intersection)
@@ -294,41 +293,98 @@ function jwCampusLife(){
   B(0,0,gy+2.60,1.18,.30,.06,0x16396d,6)
  })
 
- // 3. 中心广场 · 红色校训立体雕塑 ("博学而笃志 切问而近思")
- // Sits cleanly on the flat red-brick plaza at r=14.4m SE of the sunken fountain
- // centre — BEHIND 2-front camera [928.38,648.51] so 2-front remains unobstructed
- // while plaza views match v3_tour 02:02..02:32 exactly!
- {
-  const px=918,pz=642,lx=863,lz=608
-  const dx=lx-px,dz=lz-pz,L=hypot(dx,dz),ux=dx/L,uz=dz/L
-  const sx=px-ux*14.4,sz=pz-uz*14.4
-  // Local +Z points SE (toward viewer looking NW at Law School), local -X points SW (left)
-  const yaw=atan2(-ux,-uz)
-  at(sx,sz,yaw,()=>{
-   const gy=max(0,jwGroundHeight(sx,sz))
-   soft(0,0,6.2,1.45,0,1.05)
-   B(0,0,gy,5.75,1.12,.26,fudanRed,6)
-   B(0,0,gy+.26,5.48,.96,.10,0xc72d2d,6)
-   for(const s of duo){
-    disc(s*2.72,0,gy,.56,.26,fudanRed,6,12)
-    disc(s*2.58,0,gy+.26,.48,.10,0xc72d2d,6,12)
+ // The two rows in front of the Law School are freestanding metal letters.
+ // Build the strokes in relief so the fountain shows through and between them.
+ ;(function motto(){
+  const x=918,z=642,angle=57.892*rad
+  const sx=x+14.4*sin(angle),sz=z+14.4*cos(angle)
+  at(sx,sz,angle,()=>{
+   const scarlet=0x9f1226,edge=0x85162a,gloss=0xc91e30,page=0xfff8ee
+   soft(0,0,6.32,.98,0,.92)
+   // The ends are round in elevation. The stone beneath stays visible
+   // around both feet and the centre line is continuous along the base.
+   B(0,0,0,5.446,.68,.039,edge,6)
+   const h=.465,half=2.733,bands=13
+   for(let j=0;j<bands;j++){
+    const q=2*(j+.5)/bands-1
+    B(0,0,.027+j*h/bands,2*half+h*sqrt(1-q*q),.781,h/bands,j===0?edge:j===bands-1?gloss:scarlet,6)
+    B(0,.394,.027+j*h/bands,2*half+h*sqrt(1-q*q),.007,h/bands,0x771323,71)
    }
-   // Left stacked 3D open-book emblem (local -X -> left side when facing Law School)
+   const base=.027+h
+   // Three staggered books. The two page blocks meet at a recessed
+   // spine. A pair of continuous red covers frames each white edge.
+   const cx=-1.969
    for(let j=0;j<3;j++){
-    const by=gy+.36+j*.30,shift=j===1?.09:0
-    B(-1.82+shift,0,by,1.18,.50,.20,fudanRed,6)
-    B(-1.82+shift,0,by+.04,1.08,.42,.12,chalk,6)
+    const y=base+.036+j*.279,offset=j===1?.059:-.026
+    const slope=.283,side=.636,dy=side*slope
+    for(const sign of duo){
+     const start=cx+offset
+     const bar=(l,r,b,t,w,col)=>{
+      const rmid=(r+l)/2
+      B(start+sign*rmid,0,y+b+slope*rmid-t/2,(r-l)*Math.hypot(1,slope),w,t,col,overheadSteel,sign*atan2(slope,1))
+     }
+     bar(.008,side,.002,.045,.351,scarlet)
+     bar(.017,side-.017,.126,.224,.31,page)
+     for(let i=0;i<12;i++){
+      const a=(i+.5)*.048
+      B(start+sign*(.035+a),.158,y+.038+slope*a,.048,.012,.194,0xedecdf,71)
+     }
+     bar(.003,side,.254,.045,.351,scarlet)
+     const left=(j===1)=== (sign>0)
+     B(start+sign*(side-.006),0,y+dy-.007,left?.069:.042,.344,.277,scarlet,6)
+     if(left)B(start+sign*(side+.026),0,y+dy+.029,.032,.303,.204,edge,6)
+    }
+    B(cx+offset,0,y-.012,.047,.335,.282,scarlet,6)
+    if(j===2){
+     for(let i=-14;i<=14;i++){
+      const q=i/14,b=1-abs(q)
+      B(cx+offset+i*.044,0,y+.264+abs(q)*.173,.044,.348,.021+.345*b,scarlet,6)
+     }
+    }
    }
-   B(-1.80,0,gy+1.26,1.22,.54,.09,fudanRed,6)
-   // Bold white two-line sculptural motto panel — proper PI rotation on back face!
-   B(.62,0,gy+.36,3.42,.18,.94,0x8f1a1a,6)
-   for(const s of duo)at(.62,0,s>0?0:PI,()=>{
-    lettering(0,.105,gy+1.06,'博学而笃志',3.28,.46,chalk,false,true,true)
-    lettering(0,.105,gy+.60,'切问而近思',3.28,.46,chalk,false,true,true)
-    B(0,.095,gy+.36,3.34,.06,.06,chalk,6)
-   })
-  })
- }
+   // A 32-unit drawing grid keeps the same outline on phones and on
+   // machines with no CJK fonts. The paired horizontal/vertical pieces
+   // are merged before instancing to preserve the counters in each glyph.
+   const strokes={
+    博:[[4,1,4,31],[0,9,11,3],[11,4,21,3],[19,0,3,19],[25,0,4,3],[12,8,19,3],[12,9,3,10],[28,9,3,10],[12,12,19,2],[14,16,15,2],[10,20,22,3],[24,18,4,14],[20,29,7,3],[13,24,4,3],[15,26,4,2]],
+    学:[[3,1,4,3],[5,3,4,3],[12,0,4,3],[14,2,4,4],[25,0,4,3],[23,3,4,3],[1,6,30,4],[1,9,4,5],[27,9,4,5],[7,12,18,3],[20,14,5,2],[17,16,5,2],[14,18,5,2],[0,20,32,4],[14,19,4,13],[8,28,8,4]],
+    而:[[0,1,32,4],[14,4,5,3],[12,7,5,3],[1,9,30,4],[1,11,4,21],[10,12,4,19],[18,12,4,19],[27,11,4,21],[24,28,4,4]],
+    笃:[[4,0,5,3],[3,2,4,3],[1,5,4,3],[0,7,3,2],[5,3,10,3],[8,6,4,3],[20,0,5,3],[18,2,4,3],[16,5,4,3],[15,7,3,2],[20,3,12,3],[24,6,4,3],[5,10,22,3],[23,12,4,7],[5,15,4,6],[4,18,26,4],[26,21,4,11],[20,29,7,3],[1,24,23,3]],
+    志:[[14,0,4,14],[1,4,30,4],[4,12,24,4],[2,20,4,5],[1,24,4,4],[0,27,4,3],[8,19,4,12],[9,28,15,4],[21,24,4,7],[13,17,4,3],[15,19,4,3],[17,21,4,2],[25,19,4,4],[27,22,4,4],[28,25,4,4]],
+    切:[[0,9,14,4],[5,1,4,26],[6,24,5,3],[9,22,4,3],[12,20,3,3],[13,3,19,4],[17,6,4,11],[16,16,4,6],[14,21,5,4],[12,25,5,3],[9,28,5,3],[27,6,5,13],[26,19,5,10],[25,28,5,3],[20,28,7,4]],
+    问:[[2,1,5,3],[5,3,4,3],[1,7,4,25],[11,2,20,4],[27,5,4,27],[22,28,6,4],[8,10,16,4],[8,13,4,12],[20,13,4,12],[10,21,12,4]],
+    近:[[2,0,4,3],[4,2,5,3],[7,4,4,3],[1,10,8,4],[5,12,4,15],[3,26,5,4],[0,28,4,3],[7,25,5,3],[10,27,5,3],[13,28,19,4],[24,0,6,3],[19,1,9,3],[13,3,10,4],[13,6,4,12],[12,16,4,5],[10,20,5,4],[15,10,17,4],[22,13,4,13]],
+    思:[[3,1,26,3],[3,3,4,13],[14,3,4,13],[25,3,4,13],[6,7,21,3],[3,13,26,3],[2,20,4,5],[1,24,4,4],[0,27,4,3],[8,19,4,12],[9,28,15,4],[21,24,4,7],[13,17,4,3],[15,19,4,3],[17,21,4,2],[25,19,4,4],[27,22,4,4],[28,25,4,4]]
+   }
+   const unit=.0194
+   function castLetter(x,y,ch){
+    const grid=new Uint8Array(32*32)
+    for(const [ix,iy,w,d] of strokes[ch])
+     for(let k=iy;k<min(32,iy+d);k++)grid.fill(1,k*32+ix,k*32+ix+w)
+    for(let v=0;v<32;v++)for(let u=0;u<32;u++){
+     if(!grid[v*32+u])continue
+     let w=1,d=1
+     while(u+w<32&&grid[v*32+u+w])w++
+     rows:while(v+d<32){
+      for(let j=0;j<w;j++)if(!grid[(v+d)*32+u+j])break rows
+      d++
+     }
+     for(let j=0;j<d;j++)grid.fill(0,(v+j)*32+u,(v+j)*32+u+w)
+     const px=x+(u+w*.5-16)*unit,py=y+(32-v-d)*unit
+     B(px,-.006,py,unit*w,.134,d*unit,0xe7e9eb,6)
+     B(px,.068,py,unit*w,.014,d*unit,0xf2f1e9,71)
+    }
+   }
+   for(const side of [0,1]){
+    const line=side?'博学而笃志':'切问而近思'
+    for(let i=0;i<line.length;i++)castLetter(.799+(i-2)*.725,base+.015+side*.652,line[i])
+   }
+   for(const dy of [0,.652]){
+    B(.799,-.054,base+dy,3.538,.055,.023,0xb3b7b7,6)
+    for(let i=-2;i<=2;i++)B(.799+.727*i,-.090,base+dy,.029,.029,.656,0xd6d8d6,6)
+   }
+  },jwGroundHeight(sx,sz))
+ })()
 
  // 4. 校园多向双语导览指示牌 (curved dark-grey aluminum twin-post totems)
  // Proper PI rotation on back face so Chinese & English read left-to-right on BOTH sides!
@@ -420,81 +476,45 @@ function jwCampusLife(){
   }
  })
 
- // 7. 温室周边精细补全 (linear drainage trench, steel bollards, potted plant benches)
+ // 7. Protective screens, exterior drains and ventilation grilles.
+ // The trench, bollards and growing racks use the finished yard height
+ // in jwGreenhouseCourts. Keep the overhead equipment on the wall grid.
  at(834.822,425.4508,44.142*rad,()=>{
-  // Anchor directly to the "温 室" main wing frame(9.401, 4.199)
-  at(9.401,4.199,0,()=>{
-   // Linear slotted drainage trench across entry apron
-   for(let j=-9;j<=9;j++){
-    const u=j*1.05,v=10.6
-    B(u,v,0,.96,.34,.025,0x34393e,6)
-    for(let k=-4;k<=4;k++)B(u+k*.10,v,.022,.03,.30,.012,0x7d8488,6)
-    for(const s of duo)B(u,v+s*.155,.022,.96,.03,.014,0x646a6e,6)
-   }
-   // Safety bollards framing the greenhouse drop-off apron (leaving wide center door open)
-   for(const u of [-9.5,-6.5,-3.6,3.6,6.5,9.5]){
-    const v=11.15
-    B(u,v,0,.18,.18,.08,0x575d63,6)
-    B(u,v,.08,.11,.11,.74,0x363d45,6)
-    B(u,v,.64,.12,.12,.09,0xe6ecef,6)
-    B(u,v,.82,.12,.12,.04,0x5a626b,6)
-   }
-  })
-  // Outdoor experimental potted plant racks flanking the left glasshouse apron
-  for(let j=0;j<4;j++){
-   const u=-26.8+j*3.0,v=9.85
-   B(u,v,0,1.65,.68,.46,0x5d6265,6)
-   for(let k=-1;k<=1;k++){
-    disc(u+k*.50,v,.46,.20,.26,0x9e5938,6,8)
-    B(u+k*.50,v,.72,.34,.34,.28,k===0?0x4f8a42:0x669c46,2)
-   }
-  }
-  // External roof sun-shading trellis, PVC downspouts & gable louvered exhaust boxes
-  // Verified against real exterior photo (houlei.tuchong.com/17045729/)
   function greenhouseRig(cx,cz,w,d,h,cols){
    at(cx,cz,0,()=>{
-    const ridge=h+d*.10,top=ridge+1.08
-    const postC=0xbcc4c7,trussC=0x39414a,wireC=0x4f5963,pvc=0xe8ecee
-    // Elevated galvanized posts along eaves and centerline + dark truss beams
+    const top=h+d*.0995+1.08
+    const post=0xbcc4c7,truss=0x39414a,wire=0x606c71,pvc=0xe8ecee
+    // A post at each eave and in the valley bears on the gutter below.
     for(let i=0;i<=cols;i++){
      const u=(i/cols-.5)*w
-     for(const s of [-1,0,1]){
-      const v=s*(d*.46)
-      const base=s===0?ridge-.04:h-.06
-      B(u,v,base,.11,.11,top-base,postC,6)
-     }
-     // Crosswise dark-steel truss bar spanning north-south over each bay
-     B(u,0,top-.06,.10,d+.68,.12,trussC,6)
-     // Diagonal gable knee-braces near top posts
-     for(const s of duo)overheadBar(u,s*d*.46,top-.42,u,s*d*.26,top-.02,.045,trussC)
-    }
-    // Longitudinal ridge rail & tensioned parallel shading wires/cables
-    for(let k=-4;k<=4;k++){
-     const v=k*(d*.112)
-     overheadBar(-w*.5-.18,v,top+.02,w*.5+.18,v,top+.02,k===0?.085:.036,k===0?trussC:wireC)
-    }
-    // Subtle translucent retracted shading cloth bands bundled at outer ends
-    for(const s of duo)B(s*(w*.455),0,top+.03,.85,d+.40,.08,0x343b42,6)
-    // White vertical PVC downspouts running down outer face of bay columns
-    for(let i=0;i<=cols;i++){
-     const u=(i/cols-.5)*w
+     for(const s of [-1,0,1])B(u,s*d*.5,h-.027,.096,.101,top-h+.027,post,6)
+     B(u,0,top-.063,.106,d+.534,.121,truss,6)
      for(const s of duo){
-      const v=s*(d*.5+.14)
-      B(u,v,.12,.09,.09,h-.16,pvc,6)
-      B(u,v,.06,.14,.14,.10,0x7d8589,6)
+      overheadBar(u,s*d*.5,top-.412,u,s*d*.317,top-.029,.051,truss)
+      if(s>0&&abs(cx+u-(cols===8?3.644:-20.82))<1.315)continue
+      if(s>0&&cols===8&&cx+u> -12.51&&cx+u< -5.24)continue
+      const v=s*(d*.5+.132)
+      B(u,v,.082,.083,.094,h-.11,pvc,6)
+      B(u,v,0,.132,.133,.139,0x7d8589,6)
+      B(u,v,h-.141,.095,.139,.104,post,6)
      }
     }
-    // Mid-lower 1.0m x 1.0m louvered exhaust boxes on both gable ends
+    for(let i=-4;i<=4;i++){
+     const v=i*d*.122
+     B(0,v,top+.035,w+.238,i%4?.026:.074,i%4?.029:.061,i%4?wire:truss,6)
+    }
     for(const s of duo){
-     const u=s*(w*.5+.12)
-     B(u,0,1.15,.22,1.06,1.06,0xbfc6c9,6)
-     B(u+s*.10,0,1.22,.06,.92,.92,0x8b9398,6)
-     for(let j=0;j<6;j++)B(u+s*.13,0,1.27+j*.145,.04,.88,.055,0x4c545b,6)
+     B(s*(w*.5-.732),0,top+.091,.925,d+.257,.082,truss,6)
+     if(cols===4&&s>0)continue
+     const u=s*(w*.5+.119)
+     B(u,0,1.247,.217,1.062,1.055,post,6)
+     B(u+s*.109,0,1.301,.045,.925,.928,0x58676c,6)
+     for(let j=0;j<6;j++)B(u+s*.141,0,1.343+j*.146,.048,.91,.048,0x92a3a3,6)
     }
    })
   }
-  greenhouseRig(-6.9685,-12.9515,37.999,8.625,3.617,6)
-  greenhouseRig(-20.8105,5.775,16.989,5.832,3.174,3)
+  greenhouseRig(-6.9685,-12.9515,37.999,8.625,3.617,8)
+  greenhouseRig(-20.8105,5.775,16.989,5.832,3.174,4)
  })
 
  // 8. 生命科学学院楼前庭蓝色立式学院公告栏 (matches archive photo 10-02)

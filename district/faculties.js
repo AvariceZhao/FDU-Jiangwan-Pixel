@@ -2820,48 +2820,200 @@ function jiangwanFaculties(){
   cover(0,0,w,d)
  })
  place('greenhouse',834.822,425.4508,-44.142,[833.425,450.048,831.568,438.769],()=>{
-  function grow(x,z,w,d,h,n){
-   frame(x+w/2,z+d/2,0,()=>{
-    B(0,0,0,w+.284,d+.241,.508,cement,12)
-    B(0,0,.476,w,d,h-.476,0x6eaaab,15,.417)
-    sides(w,d,(l,i)=>{
-     let count=i%2?6:n
-     line(count,l,(u,gap,j)=>{
-      B(u-gap/2,.078,.427,.111,.14,h-.343,0xe6ead5,6)
-      if(j%4===0)B(u,.083,.428,gap-.144,.116,1.05,0x49734f,6)
-      if(j%5===1)B(u,.092,h-.921,gap-.075,.179,.814,0xb0b8a1,18)
-     })
-     B(0,0,h*.589,l,.219,.104,cream,6)
-     B(0,0,h-.183,l+.137,.253,.223,cream,6)
-    })
-    for(let s of pair)frame(0,s*d*.25,0,()=>{
-     let dz=d*.5
-     for(let j=0;j<4;j++){
-      let dp=dz*(1-j*.25)
-      B(0,0,h+j*dz*.05,w+.043,dp,dz*.05+.027,tint(sea,1+j*.055),31)
-      for(let v of pair)B(v*w*.497,0,h+j*.05*dz,.215,dp+.127,dz*.05+.036,cream,6)
+  // Two long glasshouses. Each half pitch rises to its own ridge,
+  // leaving a common valley gutter under the centre of the shade frame.
+  const zinc=0xc4cdca,gasket=0x43585b,rail=0x8f9fa0
+  function entry(x,z,y,w,h){
+   frame(x,z,0,()=>{
+    B(0,.057,y,w,.169,h,gasket,6)
+    for(const side of pair){
+     const u=side*w*.244
+     B(u,.162,y+.117,w*.458,.066,h-.186,0x6492a2,15,.281)
+     B(u,.202,y+h*.769,w*.459,.047,.049,ink,6)
+     B(u,.202,y+.053,w*.459,.047,.126,steel,6)
+     B(side*w*.479,.19,y,.068,.076,h,zinc,6)
+     B(side*.131,.268,y+.804,.034,.038,.503,zinc,6)
+     for(const b of [.813,1.282])B(side*.131,.232,y+b,.034,.082,.037,rail,6)
+    }
+    B(0,.21,y,.062,.069,h,ink,6)
+    B(0,.15,y+h-.024,w+.203,.367,.084,rail,6)
+   })
+  }
+  function grow(x,z,w,d,h,n,gate){
+   const dx=w/n,r=d*.25,rise=r*.398,slope=atan2(rise,r),len=hypot(r,rise)
+   frame(x+w*.5,z+d*.5,0,()=>{
+    const u0=gate-(x+w*.5)
+    B(0,0,0,w+.293,d+.204,.436,0x8e887b,12)
+    B(0,0,.419,w+.312,d+.236,.066,0xd1cec1,6)
+    // Recessed individual ranges pick up the classroom glow in the evening.
+    const groups=n/4,step=(w-.163)/groups
+    for(let i=0;i<groups;i++){
+     const v=(i+.5-groups/2)*step
+     B(v,0,.468,step,d-.442,h-.47,tint(0x63939c,.935+.13*noise(v,z)),15,i===1||i===5?.536:.22)
+    }
+    // Sidelights run from the foundation to the sloped ridge at each end.
+    for(const side of pair){
+     const u=side*w*.5
+     for(const t of pair)for(const b of pair){
+      const v=t*r,l=v+(b<0?-r:0),m=l+r
+      const y0=b<0?h:h+rise,y1=b<0?h+rise:h
+      const pane=[[l,.468],[l,y0],[m,y1],[m,.468]]
+      if(side<0)pane.reverse()
+      face(pane.map(([j,y])=>{
+       const [a,c]=dot(u,j)
+       return [a,y,c]
+      }),[side*aa,0,-side*bb],b<0?0x829fa7:0x69919c,6)
+      overheadBar(u,l,y0+.028,u,m,y1+.028,.079,zinc)
+      overheadBar(u,l,y0-.12,u,m,y1-.12,.034,gasket)
      }
-     B(0,0,h+dz*.2,w+.292,.319,.191,cream,6)
-    })
+     for(const t of pair){
+      B(u+side*.011,t*r,.47,.013,r*2-.019,h-.531,0x658995,15,t<0?.218:.385)
+      B(u+side*.026,t*r,h-.012,.091,.107,rise+.044,rail,6)
+     }
+     for(let i=-6;i<=6;i++){
+      const v=i*r/3,t=rise*(1-abs(abs(i)-3)/3)
+      B(u,v,.456,i%3?.069:.109,.059,h+t-.412,zinc,6)
+     }
+     for(const y of [1.184,h-.639,h-.047])B(u,0,y,.121,d+.065,.076,rail,6)
+    }
+    // Pitched panes, extruded glazing bars, and bays of hinged roof vents.
+    for(const t of pair){
+     const v=t*r
+     for(const side of pair){
+      const p=v+side*r*.5
+      B(0,p,h+rise*.5-.037,len,w,.06,side<0?0x749ca8:0x8cb0ba,overheadSteel,-side*slope,-PI/2)
+      B(0,p,h+rise*.5+.009,w+.014,.057,.046,rail,6)
+      for(let i=1;i<n;i++){
+       const u=dx*i-w*.5
+       overheadBar(u,v,h+rise+.015,u,v+side*r,h+.018,i%4?.041:.064,zinc)
+      }
+     }
+     B(0,v,h+rise+.017,w+.197,.131,.077,rail,6)
+     if(t>0)continue
+     for(let i=1;i<n-1;i+=6){
+      const u=dx*(i+1)-w*.5
+      B(u,v+.352,h+rise+.143,.748,dx*1.971,.032,0x93b7c0,overheadSteel,.316,-PI/2)
+      B(u,v+.7,h+rise+.25,dx*2,.043,.053,zinc,6)
+      for(const side of pair){
+       const q=u+side*(dx-.021)
+       overheadBar(q,v,h+rise+.048,q,v+.708,h+rise+.28,.046,zinc)
+       overheadBar(q,v+.685,h+rise-.281,q,v+.685,h+rise+.262,.031,gasket)
+      }
+     }
+    }
+    B(0,0,h-.053,w+.174,.146,.119,rail,6)
+    // Set back the panes to leave the sill and plant trays in relief.
+    for(const side of pair){
+     const v=side*d*.5
+     B(0,v,h-.114,w+.199,.193,.145,rail,6)
+     for(let i=0;i<=n;i++){
+      const u=dx*i-w*.5
+      if(side>0&&abs(u-u0)<.274){
+       B(u,v,2.742,.072,.162,h-2.715,zinc,6)
+       continue
+      }
+      B(u,v,.429,i%4?.055:.092,.151,h-.399,zinc,6)
+     }
+     const mid=side>0?u0:0,voidHalf=side>0?1.062:0
+     for(const b of pair){
+      const l=w*.5-b*mid-voidHalf
+      for(const y of [1.193,h-.641])
+       B(mid+b*(l*.5+voidHalf),v,y,l,.088,.061,zinc,6)
+     }
+     for(let i=1;i<n;i+=3){
+      const u=(i+.5)*dx-w*.5
+      if(side>0&&abs(u-u0)<1.994)continue
+      B(u,v-side*.12,.704,dx*.95,.18,.083,gasket,6)
+      for(let j=-1;j<=1;j++){
+       const q=u+j*dx*.287,t=noise(q,v)
+       B(q,v-side*.124,.776,.187,.154,.162,t<.5?0x805140:0x66544a,6)
+       B(q,v-side*.118,.914,.229,.166,.117+t*.132,t<.42?0x526d4e:0x517d62,6)
+      }
+     }
+    }
+    entry(u0,d*.5+.064,.22,2.161,2.465)
+    B(u0,d*.5+.153,2.837,.609,.246,.073,gasket,6)
+    B(u0,d*.5+.216,2.826,.488,.104,.017,0xfff1be,4)
+    B(u0,d*.5+.41,0,2.508,.851,.213,0xb2aa99,12)
+    B(u0,d*.5+.83,.161,2.519,.073,.058,0xd8d5c9,6)
     cover(0,0,w,d)
    })
   }
-  grow(-25.968,-17.264,37.999,8.625,3.617,32)
-  grow(-29.305,2.859,16.989,5.832,3.174,15)
-  frame(9.401,4.199,0,()=>{
-   wing(27.755,14.378,4.687,1.179,1,{stone:0xf0e4c7,base:steel,gap:2.48,open:[2.639],deck:0x96a499,mask:13})
-   door(0,7.254,3.846,0,3.12)
-   canopy(0,7.462,5.13,3.45,1.596,steel)
-   board(0,9.074,3.413,'温 室',3.651,.802,0x3a766a,cream)
-   for(let s of pair)B(s*6.613,.282,4.946,9.061,8.131,.311,0x628fa0,31)
-  })
-  frame(-8.857,-.032,0,()=>wing(7.133,17.328,3.568,.84,1,{stone:0xe2d9bf,base:steel,gap:2.59}))
-  for(let i=0;i<13;i++){
-   let x=-24.15+2.43*i,z=-7.346
-   B(x,z,.072,1.679,.972,.488,0xa97152,6)
-   B(x,z,.531,1.825,1.036,.56,0x59814c,6)
-   B(x,z,1.035,1.115,.691,.321,i%2?0x83aa53:0x5c9c61,6)
+  grow(-25.968,-17.264,37.999,8.625,3.617,32,3.644)
+  grow(-29.305,2.859,16.989,5.832,3.174,16,-20.82)
+  // Low service halls. Their smaller sill windows and louvres leave room
+  // for the plant parapet, common pipe run and individual fan units above.
+  function service(w,d,h,tower){
+   const shell=0xccc9bb,foot=0x81786c
+   B(0,0,0,w+.141,d+.159,.718,foot,12)
+   B(0,0,.699,w,d,h-.722,shell,12)
+   B(0,0,.702,w+.162,d+.166,.106,0xdad8c9,6)
+   B(0,0,h-.265,w+.312,d+.297,.242,rail,6)
+   B(0,0,h-.031,w+.074,d+.072,.045,0x767b73,6)
+   sides(w,d,(l,i)=>{
+    B(0,0,h-.034,l+.133,.197,.337,shell,6)
+    B(0,0,h+.302,l+.224,.221,.065,rail,6)
+    if(i%2){
+     for(let j=0;j<2;j++){
+      const u=(j-.5)*d*.466
+      if(tower&&i===1&&u>2)continue
+      B(u,.042,1.021,d*.283,.081,1.972,gasket,6)
+      for(let k=0;k<12;k++)B(u,.091,1.071+k*.159,d*.279,.092,.076,rail,6)
+     }
+     return
+    }
+    if(tower&&i===2)return
+    line(tower?3:11,l-.71,(u,gap,j)=>{
+     if(!i&&abs(u)<1.5)return
+     if(tower)gap=1.36
+     B(u,.037,1.264,gap-.205,.116,1.724,gasket,6)
+     B(u,.127,1.359,gap-.346,.074,1.524,0x598191,15,.244+.43*noise(j,u))
+     for(const b of pair)B(u+b*(gap-.31)/6,.176,1.334,.053,.049,1.584,rail,6)
+     B(u,.167,2.503,gap-.27,.11,.055,zinc,6)
+     B(u,.119,1.219,gap-.138,.227,.088,0xd8d2c4,6)
+    })
+    if(!tower)for(const t of pair){
+     const span=i?l*.5:l*.5-2.377
+     const u=t*(l-span)*.5
+     B(u,.079,3.467,span,.131,.489,gasket,6)
+     for(let j=0;j<5;j++)B(u,.151,3.484+j*.101,span,.11,.053,rail,6)
+    }
+   })
+   frame(0,d*.5,0,()=>{
+    entry(0,.201,.264,2.823,2.762)
+    B(0,.43,0,3.949,1.006,.253,0xa79f91,12)
+    B(0,.93,.191,3.982,.087,.066,0xd2cbbc,6)
+    B(0,1.126,0,4.186,.393,.146,0xbdb6aa,12)
+    if(tower)B(0,1.23,3.145,1.421,.32,.063,0xffedc5,4)
+    if(!tower){
+     for(const s of pair){
+      B(s*1.669,.139,.061,.396,.563,3.188,rail,6)
+      B(s*1.647,.453,2.462,.252,.08,.133,0xffe9c1,4)
+     }
+     board(0,1.817,3.294,'温 室',3.669,.788,0x3a766a,cream)
+    }
+    B(0,.786,3.189,4.226,1.93,.118,rail,6)
+    B(0,1.773,3.161,4.261,.093,.124,ink,6)
+    for(const s of pair)overheadBar(s*1.658,.156,2.711,s*1.658,1.456,3.183,.056,gasket)
+   })
+   B(0,.62,h+.074,w-.993,.828,.272,0x9ba8a8,6)
+   line(tower?3:8,tower?5.26:25.483,u=>{
+    const v=-1.647
+    B(u,v,h+.006,1.689,1.303,.221,rail,6)
+    B(u,v,h+.226,1.573,1.096,1.023,0xd1d7cd,6)
+    for(const s of pair){
+     B(u+s*.385,v,h+1.244,.623,.726,.071,gasket,6)
+     B(u+s*.385,v,h+1.311,.247,.24,.052,zinc,6)
+    }
+    B(u,v+.561,h+.381,1.38,.052,.71,rail,18)
+    B(u,v+1.369,h+.089,.41,1.686,.221,zinc,6)
+    overheadBar(u,v-.531,h+.583,u,v-1.485,h+.084,.106,steel)
+   })
+   cover(0,0,w,d)
   }
+  frame(9.401,4.199,0,()=>service(27.755,14.378,4.687,false))
+  frame(-8.857,-.032,0,()=>service(7.133,17.328,3.568,true))
+
  })
  // 北区公寓以北食堂为放样原点。立面分成 19 层，中间的井道一直开到屋面。
  const canteen=[886.992,351.611,-49]

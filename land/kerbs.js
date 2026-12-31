@@ -552,8 +552,11 @@ function jwKerbs(){
    }else if(id===108){
     if(side<0){
      if(m<6.7)width=.183
-     if(m<5.62||m>=51)p.h=0
+     // Open the entrance ramp and both ends of the greenhouse lane.
+     if(m<5.62||m>=51||m>10.87&&m<16.43)p.h=0
      if(m>43)width=.42
+    }else if(m>51.4&&m<64.33||m>70.71){
+     p.h=0
     }else if(m<27){
      width=.183
      inset=.163*max(0,min(1,(26.7-m)/2.3))
