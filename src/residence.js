@@ -320,10 +320,16 @@ function jwResidenceDetails(){
     if(z<-111&&z>-141&&s===1)x+=.927
     if(z<-68&&z>-112&&s<0)x=-4.56
     if(z===-73.44)z=-71.29
-    canopy(x,z,10.24+ran()*2.11,4.12+ran()*.95,i+3)
+    // Move the last tree off the flared garage entrance, onto the lawn.
+    const lawn=z===-171.482
+    if(lawn){x=13.025;z=-157.62}
+    canopy(x,z,10.24+ran()*2.11,4.12+ran()*.95,i+3,lawn)
    }
    const poles=s<0?[-23.241,-42.881,-58.107,-70.976,-86.868,-103.053,-124.693,-147.262,-168.017]:[-19.832,-36.071,-51.272,-79.368,-98.618,-119.983,-137.602,-169.81]
-   for(let v of poles)lightPost(s*(v<-62?4.493:4.733),v,4.239+.265*ran(),s<0?0:PI)
+   for(const v of poles){
+    const mouth=v===-169.81
+    lightPost(mouth?11.521:s*(v<-62?4.493:4.733),mouth?-168.27:v,4.239+.265*ran(),s<0?0:PI)
+   }
   }
   for(let [x,z,h,r] of [[-12.686,-3.142,11.468,4.236],[17.057,-2.084,10.089,4.718],[22.819,-2.355,11.125,4.817],[32.853,-2.788,10.198,4.319],[-28.067,7.088,6.233,2.253],[-43.185,7.376,5.846,1.898],[-57.902,5.57,8.507,3.35]]){
    canopy(x,z,h,r,round(abs(x)))
@@ -349,29 +355,7 @@ function jwResidenceDetails(){
   // 光面沥青的指向箭头、端点留白和两道橡胶减速带。
   for(let z=-14;z>-170;z-=6.68){
    if(abs(z+63.53)<5.94||abs(z+115.31)<4.64)continue
-   B(.081,z,.013,.142,2.824,.014,0xf3c65c)
-  }
-  for(let z of [-12.84,-31.342,-49.596,-80.451,-99.326,-135.162,-165.41])for(let s of duo){
-   at(s*1.78,z,s<0?PI:0,()=>{
-    B(0,0,.028,.149,2.241,.011,0xfbf2e1)
-    for(let t of duo)stroke(0,-1.091,.499*t,-.394,.028,.156,.012,0xfbf2e1)
-   })
-  }
-  for(let z of [-24.07,-113.04]){
-   B(.071,z,.014,7.07,.366,.069,0x373634)
-   for(let i=-5;i<=5;i++)B(.072+i*.635,z,.079,.318,.345,.021,0xe7ae36)
-  }
-  for(let v of [-28.72,-72.94,-98.941,-145.87]){
-   disc(.881,v,.018,.339,.019,0x4c4842,6,8)
-   for(let i=-3;i<=3;i++)B(.881,v+i*.069,.036,.412-abs(i)*.039,.027,.009,0x7c7669)
-  }
-  for(let u=-8.739;u<-5.15;u+=.577){
-   B(u,-86.985,.012,.572,.434,.064,coal)
-   B(u,-86.985,.073,.289,.386,.024,0xf1af26)
-  }
-  for(let v of [-75.914,-96.513]){
-   B(-7.851,v,.059,.142,1.662,.013,milk)
-   for(let t of duo)stroke(-7.851,v-.813,-7.851+t*.402,v-.193,.059,.133,.012,milk)
+   B(.081,z,.003,.142,2.824,.009,0xf3c65c,6,-48)
   }
   keep(0,-87,9.31,166.41)
  }
@@ -544,24 +528,151 @@ function jwResidenceDetails(){
   poles(-9.887,-120.529,2,[null,[.632,1.252,0xcfcfbc]])
   poles(-8.462,-148.019,4,[[.874,1.026,0xedeee8],null,[1.537,1.258,0xacb2b3]])
   poles(-6.837,-149.49,4,[null,[1.224,1.394,0xe5e4d8]])
-  // 车库坡道的白色挡墙、金属扶手、止滑条与入口短桩。
-  B(7.487,-158.051,.004,6.916,21.746,.063,0xab9d8a,12,-.691)
-  for(let s of duo){
-   let x=7.441+s*3.115
-   for(let j=0;j<=20;j++){
-    let v=-148.078-j*.996,y=1.363-.765*j/20
-    B(x,v,.048,.381,.998,y,j===0||j===20?0x894440:0xd9d6c8)
-    B(x,v,y+.05,.437,1.014,.109,0x795546)
-    if(j%2===0)B(x,v,y+.115,.056,.056,.314,0x84745a)
-   }
-   overheadBar(x,-148.078,1.794,x,-167.998,1.029,.061,0x796143)
-   for(let z of [-169.366,-167.832])B(7.441+s*2.379,z,.073,.096,.096,1.044,0xa18e77)
-  }
-  for(let j=0;j<29;j++)B(7.448,-156.337-.331*j,.068,5.748,.068,.021,0x746b60)
-  B(7.446,-147.521,.031,6.65,.322,1.494,0xdbd8ce)
-  B(7.446,-147.521,1.517,6.83,.371,.087,0x79554a)
-  for(let i=0;i<3;i++)B(7.446,-165.713-i*.536,.087,5.861,.196,.038,i===1?coal:0xe0ba5b)
+  // Leave space for the floor and retaining walls before planting the lawn.
   keep(7.501,-158.325,7.247,23.67)
+  ;(current.jwLateGround??=[]).push(site=>own('village',()=>at(445.583,912.679,60.634*rad,()=>{
+   avenuePaint(site)
+   const edge=[[9.851,-170.748,.06],[10.692,-170.185,.52],[10.898,-169.817,.75],
+    [10.911,-168.689,.89],[10.709,-168.307,.7],[10.556,-168.12,.068]]
+   // Share the road survey's exact centimetre points along the bend.
+   const flare=[[303.58,828.42],[301.46,827.1],[299.71,825.7],[298.16,823.96],[297.07,822.53],[297.2011,822.3511],
+    ...[[5.68854,-171.91043],[7.564,-171.701],[8.111,-171.56],...edge,[4.326,-168.12],[4.106,-167.53],[4.067,-166.71]].map(([u,v])=>dot(u,v))]
+   site.fill(flare,.003,0x8a8b8a,91,1)
+   jwPavedYard(site,...jwVillageAxis).edge(edge,-1,false,.29)
+   at(7.441,-168.12,0,()=>parking(site))
+  })))
+ }
+ function parking(site){
+  const y=jwVillageGrade,white=0xd9dbd2,cap=0x694735,paint=0xdfb453
+  const grade=(x,t)=>[...dot(x,t),y(t),x,t]
+  // Traction strips occupy sections of the slab rather than hovering
+  // above it. The two narrow side channels share every change in pitch.
+  function span(l,r,a,b,col){
+   site.quad(grade(l,a),grade(r,a),grade(r,b),grade(l,b),col,91,1,false)
+  }
+  let t=0
+  function course(end,col){
+   span(-2.713,2.713,t,end,col)
+   for(const s of duo){
+    span(s*2.713,s*2.905,t,end,0x6a6965)
+    span(s*2.905,s*3.115,t,end,0xa6a498)
+   }
+   t=end
+  }
+  const top=0xa19d90
+  course(.527,top)
+  course(.609,0x58564d)
+  course(.765,0x414446)
+  course(.831,0x696865)
+  course(1.16,top)
+  for(let i=0;i<3;i++){
+   course(1.38+i*.57,top)
+   course(1.57+i*.57,i===1?coal:paint)
+  }
+  course(3.30,top)
+  for(let j=0;j<35;j++){
+   const t0=3.519+j*.396
+   course(t0,tint(0xa39d8e,.996-.0087*j))
+   course(t0+.063,tint(0x77766c,.966-.008*j))
+  }
+  course(17.35,0x797567)
+  course(19.58,0x6f6b60)
+  course(19.798,0x343637)
+  course(20.58,0x67625b)
+  for(let i=-19;i<=19;i++)B(.137*i,.688,.002,.033,.16,.009,0x81817e,6)
+  const offset=3.115,L=20.54
+  for(const s of duo){
+   const x=s*offset
+   // Each white panel continues below grade. Weather caps follow the
+   // parapet in shallow steps, with a continuous brass handrail above it.
+   const height=t=>.592+.872*t/L
+   for(let i=0;i<20;i++){
+    const p=L*(i+.5)/20,h=height(p),side=i===0||i===19
+    B(x,p,-2.642,.369,L/20,h+2.642,side?0x7e4a3d:tint(white,.981+.021*cos(i)),12)
+    B(x,p,h,.406,L/20,.083,cap,6)
+    B(x,p,h+.083,.421,L/20-.007,.041,0x986e57,6)
+    if(i%2===0){
+     B(x,p,h+.115,.103,.096,.059,0x785f44,6)
+     B(x,p,h+.153,.044,.045,.363,0x887456,6)
+    }
+   }
+   B(x,L-.123,height(L)-.025,.048,.048,.553,0x887456,6)
+   overheadBar(x,.381,height(.381)+.506,x,L-.104,height(L-.104)+.506,.053,0x796143)
+   const breaks=[0,1.16,3.3,17.35,19.58,20.39]
+   for(let j=1;j<breaks.length;j++){
+    const t=breaks[j-1],v=breaks[j]
+    overheadBar(s*2.884,t,y(t)+.029,s*2.884,v,y(v)+.029,.084,0x737068)
+   }
+   for(const z of [-.471,1.072]){
+    const u=s*2.528
+    B(u,z,.002,.175,.175,.048,0x626461,6)
+    B(u,z,.05,.095,.095,.878,0xaa9468,6)
+    B(u,z,.714,.102,.102,.021,0xf9e2a0,6)
+    B(u,z,.902,.103,.103,.031,0xd5c4a3,6)
+   }
+  }
+  // End the public portion of the drive at a recessed shutter. From
+  // the avenue the white return conceals the opening below street level.
+  const bed=y(20.44)
+  B(0,20.58,.022,6.564,.356,1.475,0xd9d9d1,12)
+  B(0,20.58,1.494,6.638,.407,.097,cap,6)
+  B(0,20.548,bed-.174,6.214,.241,.251-bed,0x303335,6)
+  for(const side of duo){
+   const x=side*2.758
+   B(x,20.252,bed-.145,.361,.496,.298-bed,0x9e9a8a,12)
+   for(let j=0;j<6;j++){
+    B(x,19.989,bed+.074+j*.268,.341,.04,.27,j%2?0x4a4540:paint,6)
+   }
+  }
+  for(let i=0;i<17;i++)B(0,20.396,bed+i*.129,5.127,.078,.119,tint(0x585b5c,.831+.137*cos(i*.26)),6)
+  B(0,20.202,-.149,5.825,.476,.267,0x6a6561,6)
+  B(0,19.962,-.145,1.163,.034,.056,0xffedc8,4)
+ }
+ // The slab here is 3 mm above datum, including the separate cycle lane.
+ // Keep the paint below the top of a shoe, and bolt each cushion to it.
+ function avenuePaint(site){
+  const dark=0x35383a,white=0xfbf2e1
+  function arrow(x,z,s,scale=1){
+   const p=[[0,-1.21],[.488,-.391],[.101,-.575],[.101,1.139],
+    [-.101,1.139],[-.101,-.575],[-.488,-.391]]
+   site.fill(p.map(([u,v])=>dot(x+s*scale*u,z+s*scale*v)),.012,white,91,1,false)
+  }
+  for(const z of [-12.84,-31.342,-49.596,-80.451,-99.326,-135.162,-165.41])
+   for(const s of duo)arrow(s*1.78,z,s)
+  for(const v of [-75.914,-96.513])arrow(-7.851,v,1,.806)
+  function cushion(x,z,w,n){
+   const step=w/n,section=[[-.21,.003],[-.156,.032],[-.072,.055],[.072,.055],[.156,.032],[.21,.003]]
+   // Roll both ends down across the last two modules, leaving the
+   // channel beside the stone free for drainage.
+   function taper(u){return min(1,max(0,(w*.5-abs(u))/(2*step)))}
+   function point(u,j){
+    const [v,h]=section[j]
+    return [...dot(x+u,z+v),.003+(h-.003)*taper(u),u,v]
+   }
+   for(let i=0;i<n;i++){
+    const l=i*step-w/2,r=l+step
+    const col=i%2?0xe0ac32:dark
+    for(let j=1;j<section.length;j++)site.quad(point(l,j-1),point(r,j-1),point(r,j),point(l,j),col,91,1)
+    if(i>=2&&i<n-2&&i%2===0)for(const t of duo)B(x+(l+r)*.5+t*.079,z,.054,.033,.035,.005,0x7e7974,6)
+   }
+  }
+  for(const z of [-24.07,-113.04])cushion(.071,z,7.07,23)
+  cushion(-7.603,-86.985,4.272,13)
+  // Recessed cast-iron lids. The annular lip and plate meet at a bevel.
+  for(const z of [-28.72,-72.94,-98.941,-145.87]){
+   function p(i,r,h){
+    const angle=TAU*i/20
+    return [...dot(.881+r*cos(angle),z+r*sin(angle)),h]
+   }
+   for(let i=0;i<20;i++){
+    site.quad(p(i,.351,.003),p(i+1,.351,.003),p(i+1,.321,.014),p(i,.321,.014),0x6e6b60,91,1,false)
+    site.tri(p(i,.321,.014),p(i+1,.321,.014),p(i,0,.014),0x494747,91,1,false)
+   }
+   for(let i=-3;i<=3;i++){
+    const w=.481-.026*i*i
+    B(.881,z+i*.064,.013,w,.021,.005,0x77736b,6)
+   }
+  }
  }
  seed=481472
  own('village',()=>{

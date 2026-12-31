@@ -68,6 +68,51 @@ function jwPavements(site){
    prior=[p,q,r,toe,end,rise,skirt>width+.021,nose]
   }
  }
+ // The SCMS guest-lodge approach continues the asphalt of the loop.
+ // Split only the surveyed court, carrying the height of each parent
+ // triangle right through both parking joints and the angled threshold.
+ function guestLane(a,b,c,colour,k,v){
+  const xmin=min(a[0],b[0],c[0]),xmax=max(a[0],b[0],c[0])
+  const zmin=min(a[1],b[1],c[1]),zmax=max(a[1],b[1],c[1])
+  if(zmin<1082.54||zmin>1104.01||xmin<811||xmax>831||xmin>828.91||xmax<813.91)
+   return site.tri(a,b,c,colour,k,v)
+  if(zmax<=1088.25)return site.tri(a,b,c,0x808081,91,1)
+  if(xmin>826.8||xmax<817.8)return site.tri(a,b,c,colour,k,v)
+  const emit=(ps,road)=>{
+   for(let i=2;i<ps.length;i++)site.tri(ps[0],ps[i-1],ps[i],road?0x808081:colour,91,road?1:0)
+  }
+  function split(region,distance){
+   if(!region.length)return [[],[]]
+   const inside=[],outside=[]
+   let p=region[region.length-1],u=distance(p)
+   for(const q of region){
+    const r=distance(q)
+    if((r<0&&u>0)||(r>0&&u<0)){
+     const w=u/(u-r)
+     const e=[fround(p[0]+w*(q[0]-p[0])),fround(p[1]+w*(q[1]-p[1])),p[2]+w*(q[2]-p[2])]
+     inside.push(e);outside.push(e)
+    }
+    if(r>=0)inside.push(q)
+    if(r<=0)outside.push(q)
+    p=q;u=r
+   }
+   return [inside,outside]
+  }
+  // The flare follows the dropped kerb across the sidewalk. Leave
+  // the original cross slope and the continuous walk on either side.
+  function cut(region,side,splay,change){
+   const [near,far]=split(region,p=>change-p[1])
+   const [q,u]=split(near,side),[r,v]=split(far,splay)
+   emit(u,false);emit(v,false)
+   return [q,r]
+  }
+  const [near,far]=cut([a,b,c],p=>p[0]-818.88,p=>p[0]-818.88+.521*(p[1]-1097.993),1097.993)
+  const [q,u]=cut(near,p=>824.02-p[0],p=>824.02-p[0]+.964*(p[1]-1094.88),1094.88)
+  emit(q,true);emit(u,true)
+  const [tail,a1]=split(far,p=>p[0]-817.845)
+  const [mouth,a2]=split(tail,p=>824.02-p[0]+.964*(p[1]-1094.88))
+  emit(a1,false);emit(a2,false);emit(mouth,true)
+ }
  while(at<bytes.length){
   const tag=read(),kind=tag&3,lane=kind===1,asphalt=lane||kind===2,rose=kind===3,n=tag>>2
   const ramp=read(),rings=[],loop=[],pts=[]
@@ -124,6 +169,7 @@ function jwPavements(site){
   }
   const stone=asphalt?0x8a8b8a:brick?0xc59479:rose?0xc99f88:0xc5bdae
   const finishId=asphalt?1:brick?3:rose?7:0
+  const lay=finishId===0&&pts.some(q=>abs(q[0]-821.447)<6&&abs(q[1]-1090.081)<7)?guestLane:site.tri
   if(ramp){
    // Start with the first directed boundary edge. Bit 2 chooses the
    // nearer endpoint for the signed vertex offset. The two low bits
@@ -132,7 +178,7 @@ function jwPavements(site){
    while(todo.length){
     const b=todo.pop(),a=todo.pop(),cmd=read(),n=cmd>>>3
     const c=(cmd&4?b:a)+((n>>>1)^-(n&1))
-    site.tri(pts[a],pts[b],pts[c],stone,91,finishId)
+    lay(pts[a],pts[b],pts[c],stone,91,finishId)
     if(cmd&2)todo.push(c,b)
     if(cmd&1)todo.push(a,c)
    }
@@ -141,7 +187,7 @@ function jwPavements(site){
    for(const [i,j,k] of faces){
     const a=pts[i],b=pts[j],c=pts[k]
     if(abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))<.000001)continue
-    site.tri(a,b,c,stone,91,finishId)
+    lay(a,b,c,stone,91,finishId)
    }
   }
   if(!lane)for(const ps of loop)finish(ps)

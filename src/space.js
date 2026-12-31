@@ -12,7 +12,39 @@ const jwPairIndex=(()=>{
  for(const [i,face] of [0,2,4,1,3,5].entries())order.set(all.subarray(face*6,face*6+6),i*6)
  return new T.Uint16BufferAttribute(order,1)
 })()
+// Render the thin sports-fence panels together after opaque surfaces.
+// Each diagonal family covers a fraction of a pixel. Integrate both bands
+// separately so grazing angles never turn a strand into a row of dots.
+function jwSportsWire(){
+ return new T.ShaderMaterial({
+  uniforms:uni,defines:{JW_FACE_PAIRS:1},vertexShader:vs,
+  transparent:true,depthWrite:false,
+  fragmentShader:`
+flat in vec4 vc;
+flat in vec2 id;
+flat in vec2 panelSize;
+varying vec2 st;
+varying vec3 vn;
+varying vec3 wp;
+uniform vec3 ambient,sunColor,sunDir;
+uniform float haze;
+void main(){
+ if(panelSize.x<.09||abs(vn.y)>.1)discard;
+ vec2 q=st*panelSize*mix(3.16,5.45,id.y);
+ vec2 grid=vec2(q.x+q.y,q.x-q.y);
+ vec2 w=max(fwidth(grid),vec2(.0001));
+ vec2 reach=.5*w-abs(fract(grid)-.5);
+ vec2 cover=(clamp(reach+.036,vec2(0.),w)-clamp(reach-.036,vec2(0.),w))/w;
+ cover*=1.-smoothstep(vec2(.157),vec2(.483),w);
+ float a=cover.x+cover.y-cover.x*cover.y;
+ if(a<.005)discard;
+ vec3 lit=vc.rgb*(ambient+sunColor*(.37+.38*abs(dot(vn,sunDir))));
+ gl_FragColor=vec4(lit,a*exp(-.028*haze*distance(cameraPosition,wp)));
+}`
+ })
+}
 function buildWalkWorld(arr){
+ const wire=[]
  const tiles=new Map(),cells=current.walkCells=new Map(),batches=current.batches=[]
  function obstacle(o){
   const {x,z,w,d,c,s}=o,dx=abs(c)*w+abs(s)*d+.74,dz=abs(s)*w+abs(c)*d+.74
@@ -34,7 +66,9 @@ function buildWalkWorld(arr){
   if(frame&&i>=frame.start&&i<frame.end)level=frame.levels[(i-frame.start)/11]??level
   // Winter trees lose their canopy in the shadow and reflection passes too.
   const drops=kind===65||kind===59||(kind===1||kind===56)&&arr[i+8]>=.24||kind===jwLeafTips
-  let key=(floor(x/124)+128*floor(z/124))*8+(drops?4:0)+level,bucket=tiles.get(key)
+  const fence=kind===35&&arr[i+8]>=0&&d<.05
+  const key=(floor(x/124)+128*floor(z/124))*8+(drops?4:0)+level
+  let bucket=fence?wire:tiles.get(key)
   if(!bucket){bucket=[];tiles.set(key,bucket)}
   // Tile only offsets. The source records stay intact until upload.
   bucket.push(i)
@@ -93,6 +127,7 @@ function buildWalkWorld(arr){
   return m
  }
  for(let [key,bucket] of tiles)put(key,arr,124,bucket)
+ if(wire.length)put(3,arr,0,wire).material=jwSportsWire()
  current.avenueFrame=null
  jwGroveMeshes(put)
  // Only one phase of the pond goes through the view and its mirror.

@@ -923,7 +923,7 @@ function jwRingVerge(site){
 // wall remains behind these faces at the deck and bridge cutouts.
 function jwShoreGrades(site){
  const {min,max,hypot,abs,sin}=Math
- const mathBank=[]
+ const mathBank=[],moonBank=[]
  for(let j=0;j<2;j++){
   const loop=current.jwBanks[j],depth=j?jwLotusY:jwLakeY
   // The two sports bridges share a narrow canal. Sample its short
@@ -1076,6 +1076,7 @@ function jwShoreGrades(site){
     const [x,z]=a[2],phase=sin(x*.52-z*.613)+.74*sin(z*.318+x*.241)
     if(brook(x,z)&&prev.soft&&cur.soft)jwBrookRushes(site,a,b)
     if(!j&&x>1037&&x<1104&&z>584&&z<611&&prev.soft&&cur.soft)mathBank.push([a,b])
+    if(!j&&x>653.5&&x<761.5&&z>950&&z<977&&prev.soft&&cur.soft)moonBank.push([a,b])
     // Low growth stays in pockets along the quieter reaches. Keep the
     // gate crossings, ramp ends and trampled bank open to the water.
     if(arm(x,z)&&x+.5*z<972&&z>726&&z<894&&prev.soft&&cur.soft)jwWestBrush(site,a,b)
@@ -1106,6 +1107,86 @@ function jwShoreGrades(site){
   }
  }
  jwMathBank(site,mathBank)
+ jwMoonRail(site,moonBank)
+}
+
+// The athletics fields and the gym face a run of low granite posts with
+// three chains on Moon Lake. The paved approach to the jetty stays open.
+function jwMoonRail(site,rows){
+ if(!rows.length)return
+ const {sin,cos,PI,atan2}=Math
+ const start=rows[0][0][2][3],length=rows[rows.length-1][1][2][3]-start
+ const spans=Math.round(length/2.58),iron=0x403e39,holes=[.384,.637,.89]
+ let n=0,prev
+ for(let i=0;i<=spans;i++){
+  const station=start+length*i/spans
+  while(n+1<rows.length&&rows[n][1][2][3]<station)n++
+  const [a,b]=rows[n],u=a[2],v=b[2],t=(station-u[3])/(v[3]-u[3])
+  const [x,z,y]=[0,1,2].map(k=>u[k]+(v[k]-u[k])*t)
+  const yaw=atan2(u[1]-v[1],v[0]-u[0]),stone=i%3===1?0xceba99:0xd6c3a6
+  at(x,z,yaw,()=>{
+   B(0,0,-.261,.276,.276,.347,0x9a8a74,6)
+   B(0,0,.083,.217,.217,.873,stone,6)
+   for(const s of [-1,1]){
+    B(0,s*.108,.152,.151,.013,.707,0xab987d,6)
+    B(0,s*.114,.163,.136,.009,.684,stone,6)
+   }
+   B(0,0,.931,.223,.223,.038,0x90816e,6)
+   B(0,0,.968,.264,.264,.071,0xddcdb5,6)
+   B(0,0,1.038,.208,.208,.023,0xebdbc2,6)
+   for(const h of holes)B(0,0,h-.023,.283,.058,.046,iron,6)
+  },y)
+  if(prev){
+   const [p,q,g]=prev
+   // The endpoints sit inside the eyelets even on the tighter bends.
+   const cable=(s,h)=>{
+    const f=.047+.906*s
+    return [p+(x-p)*f,q+(z-q)*f,g+(y-g)*f+h-.729*s*(1-s)]
+   }
+   for(const h of holes){
+    let last=cable(0,h)
+    for(let k=1;k<=6;k++){
+     const next=cable(k/6,h)
+     overheadBar(...last,...next,.027,iron)
+     last=next
+    }
+   }
+   if(i%2===1){
+    const [cx,cz,cy]=cable(.5,holes[2])
+    at(cx,cz,atan2(q-z,x-p),()=>{
+     B(0,0,-.217,.336,.028,.207,0x899394,6)
+     B(0,0,-.203,.307,.034,.181,0xd2d9d6,6)
+     for(const d of [-.127,.127])B(d,0,-.049,.016,.034,.066,iron,6)
+    },cy)
+   }
+  }
+  prev=[x,z,y]
+ }
+ // Patchy rushes grow at the foot of the slope below the rail.
+ for(const [a,b] of rows){
+  const x=(a[2][0]+b[2][0])*.5
+  if(sin(.732*x)+.581*sin(1.543*x)>.04)jwBrookRushes(site,a,b)
+ }
+ // Small groups of pale boulders interrupt the wet toe below the reeds.
+ // The bottom ring reaches below the waterline, the cap leans inland.
+ for(const [x,rx,rz,h] of [[699.8,.84,.63,.71],[718.8,.98,.63,.88],[727.9,.73,.64,.79],[729.1,1.12,.71,.69],[744.17,.76,.53,.64]]){
+  const row=rows.find(([a,b])=>x>=a[5][0]&&x<b[5][0])
+  if(!row)continue
+  const [a,b]=row,u=a[5],v=b[5],t=(x-u[0])/(v[0]-u[0])
+  const z=u[1]+(v[1]-u[1])*t+.083,base=jwLakeY
+  const cap=[x-.13*rx,z-.17*rz,base+h],rim=[]
+  for(let i=0;i<8;i++){
+   const angle=i*PI/4+.227*sin(4.65*i+x)
+   const dx=cos(angle)*rx*(1+.146*cos(x+4.7*i)),dz=sin(angle)*rz
+   const p=(r,y)=>[x+dx*r,z+dz*r,base+y]
+   rim.push([p(1,-.183),p(.961,.183),p(.893,h*(.654+.139*sin(i+x))),p(.642,h*(.858+.115*sin(i+x)))])
+  }
+  for(let i=0;i<8;i++){
+   const a=rim[i],b=rim[(i+1)%8]
+   for(let j=0;j<3;j++)site.quad(a[j],a[j+1],b[j+1],b[j],[0x746c5e,0x999081,0xada694][j],91,1,false)
+   site.tri(a[3],b[3],cap,0xbfb6a4,91,1,false)
+  }
+ }
 }
 
 // At the Shanghai Center for Mathematical Sciences the low stone

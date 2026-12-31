@@ -74,7 +74,21 @@ function jwBridge(x,z,pad=0){
 const jwPoolDrive=[715.015,897.617,-1.524]
 const jwPoolMouth=[[-10.3,-50.68],[-6.98,-50.68],[-6.98,-36.15],[-10.3,-36.15]]
  .map(([u,v])=>jwWorld(...jwPoolDrive,u,v))
+// Underground parking beside No. 15. Keep the trench clear of the
+// neighbouring road and off the curved path into the residential garden.
+const jwVillageAxis=[445.583,912.679,-60.634]
+const jwVillageMouth=[[-3.115,0],[3.115,0],[3.115,20.66],[-3.115,20.66]]
+ .map(([x,t])=>jwWorld(...jwVillageAxis,x+7.441,t-168.12))
+// Short easing slopes at both ends of the long run. The mesh and the
+// walk surface share all four break points, including the level threshold.
+function jwVillageGrade(t){
+ return .003-.073*min(2.14,max(0,t-1.16))-.151*min(14.05,max(0,t-3.30))-.067*min(2.23,max(0,t-17.35))
+}
 function jwGroundHeight(x,z){
+ if(x>300&&x<323&&z>820&&z<837){
+  const [u,v]=jwLocal(x,z,...jwVillageAxis)
+  if(u>=4.326&&u<=10.556&&v>=-168.12&&v<=-147.46)return jwVillageGrade(v+168.12)
+ }
  if(x>703&&x<708&&z>847&&z<862){
   const [u,v]=jwLocal(x,z,...jwPoolDrive)
   if(u>=-10.3&&u<=-6.98&&v>=-50.68&&v<=-36.15)return .058-.154*(min(v,-36.4)+50.68)
@@ -247,10 +261,17 @@ function jwPlazaPaving(basin,outer){
  band(jwPlazaFlat,jwPlazaCrown,jwPlazaOuter,0,null,outer)
 }
 
+// North residence court. The stair linings and the two openings in
+// the ground share the same footprint in the local garden frame.
+const jwDormWells=[[-37.622,-4.993,-90,3.173,1.923,.83],[-4.105,-5.792,0,2.672,1.466,.951]]
 function jwLandform(){
  const circle=r=>Array.from({length:144},(_,i)=>[918+r*cos(i*PI/72),642+r*sin(i*PI/72)])
  const basin=circle(8.696),outer=circle(jwPlazaOuter)
- const rings=[...current.jwBanks,outer,jwPoolMouth]
+ const rings=[...current.jwBanks,outer,jwPoolMouth,jwVillageMouth]
+ for(const [x,z,rot,w,d] of jwDormWells){
+  const centre=jwWorld(945,300,-49,x,z),u=w*.5-.063,v=d*.5-.066
+  rings.push([[-u,-v],[u,-v],[u,v],[-u,v]].map(p=>jwWorld(...centre,-49-rot,...p)))
+ }
  const {p,i,uv,n,c,code}=facets
  const rim=jwArea(jwRim)>0?jwRim:[...jwRim].reverse()
  const start=i.length,base=p.length/3
@@ -2559,19 +2580,32 @@ function jwFields(){
 function jwSportTrim(){
  jwStadiumMast(674.316,700.967,1.996,false)
  jwStadiumMast(526.385,963.871,3.388,true)
- const steel=0x285b50,mesh=0x2b6f62
- function net(x,z,u,v,y,thick,h){
-  B((x+u)*.5,(z+v)*.5,y,hypot(u-x,v-z),thick,h,mesh,35,.79,atan2(z-v,u-x))
+ const steel=0x285b50,mesh=0x2b6f62,rim=0x3a574c,cap=0x25453c
+ function net(x,z,u,v,y,thick,h,pitch=false){
+  B((x+u)*.5,(z+v)*.5,y,hypot(u-x,v-z),thick,h,pitch?0x496455:mesh,35,pitch?1.21:.79,atan2(z-v,u-x))
  }
- function span([x,z],[u,v],h,id=0,retaining=false){
+ function upright(x,z,h,id,jamb=false){
+  const w=jamb?.163:id?.112:.083
+  B(x,z,-.009,w,w,h+.052,id?steel:rim,6)
+  B(x,z,-.011,w+.071,w+.067,id?.319:.184,id?0x5c6357:0x526259,6)
+  B(x,z,h+.024,w+.027,w+.029,id?.125:.081,id?0x2f4f47:cap,6)
+ }
+ // Each bend shares one post and foundation. The ball courts close on
+ // themselves, while the three separate stretches of the track do not.
+ function span([x,z],[u,v],h,id=0,{first=!id,last=true,retaining=false}={}){
   const len=hypot(u-x,v-z)
   if(len<.12)return
   const n=ceil(len/3.527)
-  for(let k=0;k<=n;k++){
+  for(let k=first?0:1;k<=(last?n:n-1);k++){
    const t=k/n
-   B(x+(u-x)*t,z+(v-z)*t,.016,.112,.112,h+.064,steel,6)
-   B(x+(u-x)*t,z+(v-z)*t,.043,.183,.18,.265,0x5c6357,6)
-   B(x+(u-x)*t,z+(v-z)*t,h+.056,.137,.141,.093,0x2f4f47,6)
+   upright(x+(u-x)*t,z+(v-z)*t,h,id)
+  }
+  if(!id){
+   // The stadium has a finer dark mesh between just two tubular rails.
+   stroke(x,z,u,v,.132,.054,.063,rim,6,-.047)
+   stroke(x,z,u,v,h,.064,.064,rim,6,-.047)
+   net(x,z,u,v,.174,.012,h-.171,true)
+   return
   }
   if(retaining){
    stroke(x,z,u,v,.076,.157,.629,0x467662,6)
@@ -2579,10 +2613,81 @@ function jwSportTrim(){
   }else stroke(x,z,u,v,.153,.087,.088,steel,6)
   stroke(x,z,u,v,1.314,.048,.051,steel,6)
   stroke(x,z,u,v,h,.089,.083,steel,6)
-  if(id){
-   const y=retaining?.751:.195
-   net(x,z,u,v,y,.021,h-y-.004)
-  }else stroke(x,z,u,v,.195,.021,h-.199,mesh,35)
+  const y=retaining?.751:.195
+  net(x,z,u,v,y,.021,h-y-.004)
+ }
+ // North entrance towards the basketball courts. The mesh leaves fold
+ // back on the outside, keeping the full width of the tiled walk clear.
+ function trackDoors(){
+  for(const s of [-1,1]){
+   const [x,z]=s<0?jwTrackBoundary[2].at(-1):jwTrackBoundary[0][0]
+   const a=x+s*.027,b=z-.137,u=a+s*.352,v=b-1.487
+   B(x,z,.126,.133,.134,2.314,cap,6)
+   B(x,z,2.359,.158,.159,.075,rim,6)
+   for(const y of [.343,2.057]){
+    B(x,z-.092,y-.049,.082,.151,.099,0x8e9184,6)
+    B(a,b,y-.086,.085,.083,.181,0x6a786e,6)
+   }
+   for(const [p,q] of [[a,b],[u,v]])B(p,q,.152,.062,.06,2.123,cap,6)
+   for(const y of [.151,2.217])stroke(a,b,u,v,y,.059,.059,rim,6)
+   net(a,b,u,v,.201,.011,2.026,true)
+   const c=u-.28*(u-a),d=v-.28*(v-b)
+   stroke(c,d,u,v,1.042,.093,.073,0x4f6257,6)
+   B(u,v,.987,.115,.101,.178,0x263931,6)
+   if(s<0){
+    overheadBar(c,d,1.074,c-s*.127,d,1.048,.039,0xa1a294)
+    B(c-s*.127,d,1.017,.037,.147,.039,0xa1a294,6)
+   }
+  }
+ }
+ // The slim unflagged pole at the halfway line sits on a round pad just
+ // inside the gym-side fence. Its base and collar are visible from lane 8.
+ function halfwayPole(){
+  at(35.347,.051,0,()=>{
+   const plate=0x686f65,zinc=0xc2c2b8
+   disc(0,0,-.011,.619,.14,0x8e8679,6,9)
+   disc(0,0,.122,.568,.027,0xbab2a2,6,9)
+   B(0,0,.148,.414,.413,.041,plate,6)
+   for(const s of [-1,1])for(const t of [-1,1]){
+    B(.164*s,.164*t,.189,.047,.046,.038,zinc,6)
+    overheadBar(.142*s,.142*t,.194,.067*s,.067*t,.412,.031,0x8f9285)
+   }
+   B(0,0,.18,.201,.201,.349,plate,6)
+   for(const [y,d,h,c] of [[.519,.162,2.427,0xaaa99e],[2.937,.129,6.168,zinc],[9.097,.093,5.037,0xd4d3c7]]){
+    B(0,0,y,d,d,h,c,6)
+    B(0,0,y+.005,d+.03,d+.03,.067,0x8b928b,6)
+   }
+   B(0,0,14.103,.181,.176,.101,0x81877d,6)
+   B(0,0,14.201,.113,.114,.054,zinc,6)
+   B(-.117,0,1.003,.113,.042,.05,plate,6)
+   B(-.168,0,.959,.032,.029,.152,zinc,6)
+  })
+ }
+ // The clipped canal-side shrubs stand outside the wire, not on the
+ // narrow inner gutter. Pin their spacing to the long row of posts.
+ function trackGreen(){
+  const [x,z]=jwTrackBoundary[2][3],end=jwTrackBoundary[2][4][1],n=ceil((z-end)/3.527)
+  for(let i=0;i<=n;i++){
+   const v=lerp(z,end,i/n),u=x-.567+.041*cos(i*3.17),w=.804+.084*cos(i*1.783),color=i%3?0x52793d:0x668b43
+   B(u,v,-.024,.104,.11,.351,0x5f4b31,6)
+   B(u,v,.139,w*.682,w*.756,.621,tint(color,.84),2)
+   B(u,v,.222,w,w*.67,.424,color,2)
+   B(u,v,.204,w*.708,w,.456,tint(color,.96),2)
+   B(u,v,.63,w*.548,w*.614,.226+.073*sin(i*2.87),tint(color,1.13),2)
+   soft(u,v,w,w,0,.62)
+  }
+  for(let i=0;i<14;i++){
+   const v=i===7?-1.883:-37+5.38*i
+   if(abs(v-4.59)<3.07)continue
+   const u=35.324+.083*sin(i*7.39),w=.919+.133*cos(i*3.23)
+   if(i%3===1){bush(u,v,w,0x769339);continue}
+   B(u,v,-.012,.107,.102,1.078,0x6f533b,6)
+   B(u,v,.597,w*.71,w*.705,.895,0x426630,2)
+   B(u,v,.746,w,w*.809,.623,0x5e8337,2)
+   B(u,v,.831,w*.783,w,.557,0x53813a,2)
+   B(u,v,1.415,w*.483,w*.564,.201+.079*cos(i*3.113),0x6b8c43,2)
+   soft(u,v,w,w,0,.58)
+  }
  }
  function fence(id){
   const {frame:[w,d,h],gaps}=jwBallFields[id]
@@ -2590,10 +2695,10 @@ function jwSportTrim(){
    const half=(j%2?d:w)*.5,z=(j%2?w:d)*.5
    let a=-half
    for(let [x,l] of gaps[j]||[]){
-    span([a,z],[x-l/2,z],h,id)
+    span([a,z],[x-l/2,z],h,id,{last:false})
     const A=x-l/2,C=x+l/2
     for(let u of [A,C]){
-     B(u,z,.043,.166,.151,h+.012,steel,6)
+     upright(u,z,h,id,true)
      B(u,z,.85,.189,.183,.091,0xebc474,6)
     }
     B(x,z,2.359,l,.106,.097,steel,6)
@@ -2616,7 +2721,7 @@ function jwSportTrim(){
     }
     a=C
    }
-   span([a,z],[half,z],h,id,id===2&&j===0)
+   span([a,z],[half,z],h,id,{retaining:id===2&&j===0})
   })
  }
  function flood(u,v,t){
@@ -2635,16 +2740,10 @@ function jwSportTrim(){
  }
  jwSurvey.sports.forEach(([x,z,a],j)=>jwPlace(['track','basket','volley','tennis'][j],()=>at(x,z,-a*jwDegree,()=>{
   if(j===0){
-   for(let p of jwTrackBoundary)for(let i=1;i<p.length;i++)span(p[i-1],p[i],3.271)
-   // Small clipped shrubs sit just inside the mesh on the stadium side.
-   for(const lane of [-1,1]){
-    for(let i=0;i<(lane===1?14:25);i++){
-     const v=lane===1?-37+5.38*i:-38+3.14*i
-     if(lane===1&&Math.abs(v-4.59)<3.07)continue
-     const w=lane===1?.754+.097*cos(i*3.23):.351+.031*cos(i*3.23)
-     bush(lane===1?35.324+.083*sin(i*7.39):-36.856,v,w,i%3===1?0x78a135:0x649637)
-    }
-   }
+   for(const p of jwTrackBoundary)for(let i=1;i<p.length;i++)span(p[i-1],p[i],3.271,0,{first:i===1})
+   trackDoors()
+   halfwayPole()
+   trackGreen()
    for(let t of [13,24,37,46,128,139,146])bush(35.129*cos(t*jwDegree),31.226+35.129*sin(t*jwDegree),.738+.074*cos(t),0x729933)
    // Lockable equipment hut. The sandpit sheets follow the finished surface.
    at(-33.237,49.824,0,()=>{
@@ -2679,31 +2778,68 @@ function jwSportTrim(){
    for(let s of [-1,1])for(let k of [-1,1])flood(s*15.066,k*9.055,-s*PI/2)
   }
  })))
+ // South warm-up area. The gap between the fences stays open beside
+ // the clipped red hedge. A separate walk leads past the equipment hut.
  reserve(606.873,898.424,21,14.92,23.672*jwDegree)
  at(606.873,898.424,23.672*jwDegree,()=>{
-  let p=[[-10,-7.93],[-2.791,-7.94],[7.251,-3.763],[10.094,-2.3],[10.11,6.852],[-10,6.852]].map(v=>dot(...v))
-  track(jwClosed(p),.45,'#c7b69b');fill(p,'#4b9a83')
-  for(let i=0;i<14;i++)at(-7.521+.807*i,-6.046+.321*i,-21.67*jwDegree,()=>{
-   B(0,0,.019,.871,.838,.704,0x69382f,2)
-   B(0,0,.524,.729,.746,.477+.098*cos(i*1.37),i%3?0x99483a:0x813832,2)
-  })
-  for(let [x,z,w,d] of [[.478,6.941,20.392,.887],[10.273,1.924,.809,9.439],[-9.523,1.917,.835,9.521]]){
-   B(x,z,.011,w,d,.473,0x557f3c,2)
-   B(x,z,.46,w*.974,d*.956,.102,0x77a749,2)
-  }
-  for(let k=0;k<8;k++){
-   const u=-7.837+2.189*k
-   B(u,4.85,0,.122,.122,2.487,0x355456,6)
-   B(u,4.85,2.462,.145,.145,.066,0xeac56c,6)
-   if(k<7)B(u+1.094,4.85,2.353-.198*(k%3),2.19,.081,.091,0xdcd4b7,6)
-  }
-  for(let i=-2;i<=2;i++)for(let s of [-1,1]){
-   const v=.718+s*.384,u=i*3.789
-   for(let k of [-1,1]){
-    B(u+.874*k,v,0,.13,.13,1.279,0xf0edd9,6)
-    B(u+.874*k,v,0,.154,.154,.245,0x3a6979,6)
+  const outline=[[-9.967,-7.93],[-2.791,-7.94],[2.384,-5.673],[6.186,-4.226],
+   [10.094,-2.3],[10.11,6.852],[-9.914,6.852]]
+  const y=.069,ivory=0xeeeadd,marine=0x335859,shoe=0x355364
+  const edge=outline.map(p=>dot(...p))
+  const inner=outline.map(([u,v])=>dot(u*.989,v*.984))
+  // Cast the sloped perimeter in a single loop with the top. The lip
+  // runs down to grade between the southern gate and the parallel bars.
+  ;(current.jwLateGround??=[]).push(site=>{
+   site.fill(inner,y,0x3c9d84,91,1)
+   for(let i=0;i<edge.length;i++){
+    const j=(i+1)%edge.length,a=edge[i],b=edge[j]
+    site.quad([...a,-.016],[...a,.027],[...b,.027],[...b,-.016],0x29594d,91,1,false)
+    site.quad([...a,.027],[...inner[i],y],[...inner[j],y],[...b,.027],0x458b73,91,1)
    }
-   B(u,v,1.269,2.21,.091,.102,0xf7f4d8,6)
+  })
+  // Low clipped hedge on the track side, with three pale wall bars.
+  at(-7.521,-6.046,-atan2(.321,.807),()=>{
+   const step=hypot(.807,.321),mid=6.5*step
+   B(mid,0,y,(step*14)+.039,.787,.127,0x4d4737,6)
+   B(mid,0,y+.123,step*14,.827,.743,0x72362c,2)
+   for(let i=0;i<14;i++){
+    const u=i*step
+    B(u,.009*sin(i*2.84),y+.63,step-.006,.887+.033*sin(i*4.78),.303+.045*cos(i*2.816),i%3?0x964335:0xa85441,2)
+   }
+   for(const i of [-1,0,1])at(mid+i*2.97,1.157,0,()=>{
+    for(const s of [-1,1]){
+     const x=s*.794
+     B(x,0,y,.156,.167,.186,shoe,6)
+     B(x,0,y+.152,.086,.089,1.947,ivory,6)
+     B(x,0,y+2.061,.104,.103,.101,0xc5c6b6,6)
+    }
+    for(let j=0;j<9;j++)B(0,0,y+.236+j*.227,1.563,.057,.049,0xd8daca,6)
+    B(0,0,y+2.071,1.878,.114,.099,0xf7f4df,6)
+   })
+  })
+  for(const [u,v,w,d] of [[.243,6.725,19.773,.831],[9.863,2.073,.774,8.431],[-9.511,1.922,.712,8.774]]){
+   B(u,v,-.019,w,d,.527,0x517934,2)
+   B(u,v,.441,w*.991,d*.961,.137,0x83a644,2)
+  }
+  // Height-adjusted high bars. Collars and end caps meet the uprights.
+  for(let i=0;i<8;i++){
+   const u=-7.837+2.189*i
+   B(u,4.85,y,.19,.193,.146,0x686f66,6)
+   B(u,4.85,y+.13,.103,.104,2.338,marine,6)
+   B(u,4.85,y+2.453,.137,.138,.057,0xd2c7a9,6)
+   if(i===7)continue
+   const h=y+2.324-.176*(i%3)
+   B(u+1.0945,4.85,h,2.181,.052,.053,0xd8d1bb,6)
+   for(const dx of [0,2.189])B(u+dx,4.85,h-.036,.135,.136,.116,0x547574,6)
+  }
+  for(let i=-2;i<=2;i++)for(const s of [-1,1]){
+   const v=.718+s*.384,u=i*3.789
+   for(const dx of [-.874,.874]){
+    B(u+dx,v,y,.148,.151,.178,shoe,6)
+    B(u+dx,v,y+.164,.092,.092,1.086,marine,6)
+    B(u+dx,v,y+1.218,.125,.121,.079,0x879690,6)
+   }
+   B(u,v,y+1.282,2.21,.073,.068,ivory,6)
   }
  })
 }

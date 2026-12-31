@@ -2042,6 +2042,7 @@ function jwCampusLife(site){
 
  // The pair of planters stands inside the turning loop, alongside the porch.
  at(821.447,1070.081,0,()=>{
+  jwGuestYard()
   for(const s of duo){
    const x=s*3.61,z=7.86,y=jwGroundHeight(...dot(x,z))
    soft(x,z,1.029,.889,0,.8)
@@ -2247,39 +2248,78 @@ function jwCampusLife(site){
     soft(0,0,len+.12,.872,0,.67)
    })
   }
-  function well(x,z,rot,w,d,h,open=false){
+  function well(x,z,rot,w,d,h){
    at(x,z,rot,()=>{
     B(0,0,-.012,w,d,.135,0x736d60,6)
     B(0,0,.12,w-.182,d-.182,.039,0x393e40,6)
     for(const s of duo){
      B(0,s*(d*.5-.068),.108,w,.136,h,0xd4c09e,12)
      B(0,s*(d*.5-.068),h+.108,w+.061,.191,.082,0xeee1c5,6)
-     if(!open||s>0){
-      B(s*(w*.5-.068),0,.108,.136,d-.272,h,0xdac5a2,12)
-      B(s*(w*.5-.068),0,h+.108,.193,d-.129,.082,0xe6d8bd,6)
-     }
+     B(s*(w*.5-.068),0,.108,.136,d-.272,h,0xdac5a2,12)
+     B(s*(w*.5-.068),0,h+.108,.193,d-.129,.082,0xe6d8bd,6)
      B(0,s*(d*.5-.156),h-.124,w-.244,.048,.081,0xaca693,6)
     }
-    if(open){
-     // Darkening successive treads keeps the entry legible above the
-     // terrain mesh without opening a false passage below the campus.
-     for(let j=0;j<8;j++){
-      const u=-w*.5+(j+.5)*(w-.185)/8
-      B(u,0,.152,(w-.185)/8,d-.295,.095-j*.01,tint(0xb29f86,1-.082*j),6)
-     }
-     for(const s of duo){
-      const v=s*(d/2-.205)
-      overheadBar(-w/2+.13,v,.949,w/2-.335,v,.362,.046,0x9c9589)
-      B(-w/2+.13,v,.185,.04,.04,.771,0x938878,6)
-     }
-    }else{
-     const n=ceil((w-.28)/.155)
-     for(let j=0;j<n;j++)B((j+.5-n/2)*(w-.28)/n,0,h-.037,.043,d-.258,.065,0x6b7778,6)
-     for(const z of [-.33,.33])B(0,z,h-.054,w-.243,.044,.029,0x465055,6)
-    }
+    const n=ceil((w-.28)/.155)
+    for(let j=0;j<n;j++)B((j+.5-n/2)*(w-.28)/n,0,h-.037,.043,d-.258,.065,0x6b7778,6)
+    for(const z of [-.33,.33])B(0,z,h-.054,w-.243,.044,.029,0x465055,6)
     soft(0,0,w+.39,d+.327,0,.81)
     reserve(...dot(0,0),w,d,A)
    })
+  }
+  function stairWell(w,d,h){
+   const l=-w/2,r=w/2-.136,v=d/2-.136,start=l+.396,end=r-.585
+   const n=Math.round((end-start)/.238),run=(end-start)/n,rise=.145
+   const top=.188,mid=top-n*rise,bottom=mid-n*rise,edge=h+.108
+   const iron=0x4c4c4e
+   // The light falls off beneath the white stone coping. Carry the
+   // same lining over the mitres and down to the lower landing.
+   const lining=(.328-bottom)/5
+   for(let i=0;i<5;i++){
+    const y=.108-(i+1)*lining,c=tint(0xc2ae93,.906-.121*i)
+    for(const s of duo)B(0,s*(v+.068),y,w,.136,lining,c,6)
+    B(r+.068,0,y,.136,2*v,lining,tint(c,.942),6)
+   }
+   for(const s of duo){
+    B(0,s*(v+.068),.108,w,.136,h,0xd4c09e,12)
+    B(0,s*(v+.068),edge,w+.061,.191,.082,0xeee1c5,6)
+   }
+   B(r+.068,0,.108,.136,2*v,h,0xdac5a2,12)
+   B(r+.068,0,edge,.193,d-.129,.082,0xe6d8bd,6)
+   B(l+.068,0,bottom-.22,.136,2*v,top-bottom+.14,0x564e43,6)
+   B(l+.198,0,top-.127,.396,2*v,.127,0xbdb19c,6)
+   B((end+r)/2,0,mid-.191,r-end,2*v,.191,0x877d70,6)
+   B(0,0,bottom-.217,w,2*v,.217,0x474540,6)
+   // Flights return under the head landing. The central handrails have
+   // separate slopes and meet at the turn, clear of the top landing.
+   for(const s of duo){
+    const left=s<0?top:bottom,z=s*v*.5
+    for(let j=0;j<n;j++){
+     const x=start+(j+.5)*run,y=left+s*rise*(s<0?j+1:j)
+     const c=tint(0xb8ab96,1-.244*(top-y))
+     B(x,z,y-.201,run,v-.022,.201,c,6)
+     B(x+s*(run*.5-.031),z,y-.035,.046,v-.047,.044,tint(c,1.135),6)
+    }
+    const rail=s*.035,mast=.722
+    for(let i=0;i<=2;i++){
+     const x=start+(end-start)*i/2,y=left+(mid-left)*i/2
+     B(x,rail,y-.191,.037,.039,mast+.191,iron,6)
+     B(x,s*(v-.036),y+.624,.036,.088,.036,0x73695a,6)
+    }
+    overheadBar(start,rail,left+mast,end,rail,mid+mast,.048,iron)
+    overheadBar(start,s*(v-.073),left+.651,end,s*(v-.073),mid+.651,.041,0x928777)
+   }
+   B(end,0,mid+.699,.057,.107,.046,iron,6)
+   B(start,(v-.048)*.5,top+.676,.05,v+.048,.047,iron,6)
+   B(start-.094,-v+.073,top+.629,.196,.043,.043,0x928777,6)
+   B(start-.185,-v+.037,top+.629,.034,.086,.043,0x73695a,6)
+   B(start-.064,-v*.5,top-.012,.043,v-.022,.017,0x978c7b,6)
+   for(let i=1;i<5;i++)B(start,v*.2*i,top,.027,.027,.696,iron,6)
+   // The accommodation block has no playable basement. Keep the visible
+   // landing accessible but stop the walker at the first nosing.
+   const [x,z]=dot((start+r)/2,0)
+   ;(current.walkExtras??=[]).push({x,z,w:(r-start)/2,d:v,c:aa,s:bb,base:bottom,top:edge,n:part,kind:6})
+   soft(0,0,w+.39,d+.327,0,.81)
+   reserve(...dot(0,0),w,d,A)
   }
   for(let [i,x] of [-31.72,-26.66,-20.733,-14.51].entries()){
    stake(x,-7.149,5.48+.34*(i%3),.423+i*.044)
@@ -2288,10 +2328,11 @@ function jwCampusLife(site){
   for(let j=0;j<3;j++)stake(-10.26,-7.645+2.103*j,4.712+.317*j,.638-.073*j)
   stake(-2.746,-7.838,5.971,.448)
   stake(-2.528,-3.822,5.438,.543)
-  well(-37.622,-4.993,-H,3.173,1.923,.83,true)
-  well(-4.105,-5.792,0,2.672,1.466,.951,true)
+  for(const [x,z,a,w,d,h] of jwDormWells)at(x,z,a*rad,()=>stairWell(w,d,h))
   B(-37.622,-7.136,-.01,1.821,1.121,.197,0xbaa993,12)
-  B(-35.754,-7.342,-.01,1.776,.713,.15,0xc2baa6,12)
+  // The west approach turns onto the lower stone tread at the kerb.
+  B(-35.754,-7.342,-.01,1.923,.713,.15,0xc2baa6,12)
+  for(let i=0;i<2;i++)B(-36.601+i*.065,-7.342,.137,.028,.66,.009,0x8d8174,6)
   B(-5.804,-5.792,-.01,.748,1.446,.194,0xbcb2a0,12)
   border(-4.48,-3.331,3.014,0,.336)
   border(-4.22,-8.15,2.816,0,.323)
@@ -2304,17 +2345,31 @@ function jwCampusLife(site){
    B(u,-5.633,-.01,.124,4.841,.177,0xb8b2a7,6)
    B(u,-5.633,.166,.16,4.887,.056,0xdad5cb,6)
   }
-  for(let j=0;j<3;j++){
-   const x=-31.786+2.373*j
-   B(x,-2.985,-.01,2.371,.494,.356,0x9e8770,6)
-   for(let k=0;k<5;k++)B(x,-3.198+k*.105,.345,2.352,.099,.067,k%2?0x99634b:0xa77155,6)
+  // Continuous slatted seats along both long edges of the eight-tree
+  // garden. The plinth is recessed behind the outer edge of the wood.
+  const run=19.266,bay=run/8,cedar=[0xaa7154,0x9f684f,0xb3795f,0x99614b,0xb47c5f]
+  for(const side of duo){
+   const z=-5.662+side*2.702
+   for(let j=0;j<8;j++){
+    const x=-23.173+bay*(j-3.5)
+    B(x,z,-.019,bay-.003,.404,.296,0x8f7e6e,6)
+    B(x,z,.275,bay-.016,.466,.034,0x634739,6)
+    for(let k=0;k<5;k++){
+     const v=z+(k-2)*.101
+     B(x,v,.308,bay-.015,.093,.061,cedar[(k+3*j)%5],6)
+    }
+    for(const s of duo){
+     B(x+s*(bay*.5-.141),z,.226,.084,.475,.083,0x50463c,6)
+     for(const k of [-1,1])B(x+s*(bay*.5-.141),z+k*.202,.368,.019,.019,.005,0x71675a,6)
+    }
+   }
   }
-  for(const [x,v] of [[-23.12,-4.962],[-20.518,-7.809]]){
+  for(const [x,v] of [[-23.12,-4.962],[-19.76,-7.491]]){
    B(x,v,-.017,.812,.778,.098,0xb3b39f,6)
    B(x,v,.081,.619,.616,.023,0x909995,6)
    B(x+.168,v,.103,.091,.04,.013,0x555f63,6)
   }
-  for(const [x,v] of [[-32.75,-3.33],[-13.467,-3.297],[-8.332,-3.456],[-4.621,-3.995],[-21.161,-8.172]]){
+  for(const [x,v] of [[-32.75,-3.577],[-13.467,-3.556],[-8.332,-3.456],[-4.621,-3.995],[-21.643,-7.756]]){
    const y=site.level(...dot(x,v))
    B(x,v,y-.028,.143,.141,.233,0x4a5056,6)
    B(x,v,y+.182,.049,.049,1.298,0x303844,6)
@@ -3045,4 +3100,184 @@ function jwCampusLife(site){
  at(977.792,245.683,-49*rad,()=>chargingBay(true,false))
 
  seed=prior
+}
+
+// The four curved iron panels at the guest lodge fold in pairs. The inner
+// pivot first travels with the outer leaf. Rotate the original instance
+// bases, including the pitches of the top bars, to avoid accumulating drift.
+function jwGuestFold(q){
+ const eye=walkState&&!walkState.skyLook?walkCam.position:null
+ q.mesh.visible=walkState?abs(walkCam.position.x-q.x)<147&&abs(walkCam.position.z-q.z)<147:view.span<.637*D
+ if(!q.mesh.visible)return
+ const buffer=q.mesh.instanceMatrix
+ const positions=buffer.array,base=q.base
+ let t=0
+ if(eye&&eye.y<6.18){
+  const dist=p=>hypot(p.x-q.x,p.z-q.z)
+  const r=walkState.third&&!walkState.shot?min(dist(eye),dist(walkState)):dist(eye)
+  t=ease(clamp((11.7-r)/5.79,0,1))
+ }
+ if(abs(t-q.last)<.00004)return
+ q.last=t
+ const a=t*1.497,c=cos(a),b=sin(a)
+ for(const h of q.panels){
+  const {s,x,z}=h,k=h.inner?s*b:-s*b
+  const dx=h.inner?s*q.half*(1-c):0,dz=h.inner?-q.half*b:0
+  const u=x+q.c*dx+q.b*dz,v=z-q.b*dx+q.c*dz
+  for(let j=h.start;j<h.end;j+=16){
+   for(let i=j;i<j+12;i+=4){
+    positions[i]=base[i]*c+base[i+2]*k
+    positions[i+2]=base[i+2]*c-base[i]*k
+   }
+   const m=base[j+12]-x,n=base[j+14]-z
+   positions[j+12]=u+c*m+k*n
+   positions[j+14]=v+c*n-k*m
+  }
+ }
+ buffer.needsUpdate=true
+}
+function jwGuestYard(){
+ // The curved fence returns behind the public footway. Its right iron
+ // hinge sits in the small round footing left by the paving survey.
+ const black=0x222830,iron=0x323942,brick=0xb56d5e,lintel=0xbab5aa
+ const pos=-.466,front=26.691,bearing=.576,gate=4.211,jamb=gate+.529
+ function masonry(h,w,full=false){
+  const d=w*.5,c=full?.694:.506
+  B(0,0,-.067,w+.051,w+.051,c+.067,0x928980,12)
+  B(0,0,c-.063,w+.084,w+.084,.076,lintel,6)
+  B(0,0,c,w,w,h-c,brick,11)
+  B(0,0,h-.116,w+.071,w+.071,.079,0x766e69,6)
+  B(0,0,h-.041,w+.128,w+.128,.083,0xcec7bb,6)
+  B(0,0,h+.04,w+.158,w+.158,.055,0x968f89,6)
+  B(0,d+.009,h-.543,w*.55,.025,.29,0x5a4946,6)
+  B(0,d+.027,h-.515,w*.437,.022,.232,0xaca290,6)
+  if(full){
+   B(0,d+.014,h-1.119,.188,.03,.111,0x27497d,6)
+   B(0,d+.034,h-1.08,.146,.013,.029,0xeee4d2,6)
+  }
+ }
+ at(pos,front,bearing,()=>{
+  const data=[],hinge=gate-.234,half=(hinge-.045)*.5
+  const entry=current.guestGate={x:X,z:Z,c:aa,b:bb,half,last:0,panels:[]}
+  for(const s of duo){
+   at(jamb*s,0,0,()=>masonry(2.633,.617,true))
+   // Low striped road markers stand beside each pillar. Keep the centre
+   // of the dropped crossing clear for an unbroken pedestrian route.
+   const u=s*3.639,z=.752,h=jwGroundHeight(...dot(u,z))
+   B(u,z,h-.018,.328,.344,.058,0x292c31,6)
+   for(let j=0;j<5;j++){
+    const d=.225-j*.032
+    B(u,z,h+.04+j*.058,d,d,.058,j%2?0xf0ece2:0x262b31,6)
+   }
+   const p=gate*s
+   B(p,0,-.017,.409,.462,3.31,black,6)
+   B(p,0,3.263,.533,.575,.115,iron,6)
+   B(p,0,-.03,.454,.533,.361,iron,6)
+   for(const t of duo)B(p+t*.166,.245,.286,.061,.068,2.984,0x171d23,6)
+   for(let j=0;j<24;j++)B(p,.239,.421+.115*j,.262,.047,.033,0x49515b,6)
+   if(s<0){
+    B(p,.277,1.174,.211,.046,.33,0xdab947,6)
+    B(p,.302,1.382,.151,.014,.076,black,6)
+   }
+   for(let j=0;j<2;j++){
+    const x=(hinge-j*half)*s,base=boxes.length
+    const crest=u=>2.271+.88*(.5-.5*cos((j+u)*H))
+    at(x,0,0,()=>{
+     for(const t of [.019,half-.019]){
+      B(-s*t,0,.167,.065,.093,crest(t/half)-.162,black,6)
+     }
+     for(let k=0;k<8;k++){
+      const a=k/8,b=(k+1)/8,t=(a+b)*.5
+      B(-s*t*half,0,.181,.032,.041,crest(t)-.181,iron,6)
+      for(const y of [0,-.237])overheadBar(-s*a*half,0,crest(a)+y,-s*b*half,0,crest(b)+y,y?.026:.059,black)
+     }
+     for(const y of [.182,.974,1.137])B(-s*half*.5,0,y,half,.087,.054,black,6)
+     for(const y of [.346,1.119,2.037])B(0,-.056,y,.077,.054,.154,iron,6)
+     if(j&&s>0){
+      B(-.983,.055,1.452,.663,.039,.178,black,6)
+      B(-1.871,.073,1.064,.039,.064,.319,0x84734f,6)
+     }
+    })
+    const start=data.length/11*16,[a,b]=dot(x,0)
+    data.push(...boxes.splice(base))
+    entry.panels.push({x:a,z:b,start,end:data.length/11*16,s,inner:j===1})
+   }
+  }
+  const mesh=entry.mesh=blocksMesh(data)
+  entry.base=mesh.instanceMatrix.array.slice()
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  mesh.layers.set(1)
+  mesh.boundingSphere=new T.Sphere(V(X,1.671,Z),4.853)
+  mesh.frustumCulled=true
+  world.add(mesh)
+ })
+ const left=[[-7.58,31.38],[-10.65,33.36],[-14.07,35.064],[-17.72,36.525],
+  [-21.55,37.923],[-24.759,38.911],[-27.81,40.208],[-30.467,40.546],[-33.811,41.406],[-36.868,42.093],
+  [-40.855,42.806],[-44.61,43.255],[-48.394,43.539],[-52.005,43.687],[-55.77,43.692],[-59.6,43.776]]
+ const right=[[7.074,21.935],[10.89,18.506],[12.631,16.971],[15.205,14.676],
+  [17.933,12.305],[19.917,10.689],[21.242,9.239],[22.48,7.413],[24.415,5.069],
+  [26.647,2.352],[28.634,-.416],[30.303,-3.011],[31.842,-5.369],[34.097,-7.443]]
+ function gardenWall(ps,s){
+  let u=pos+cos(bearing)*jamb*s,v=front-sin(bearing)*jamb*s
+  for(const [x,z] of ps){
+   const a=atan2((v-z)*s,(x-u)*s),w=hypot(x-u,z-v)
+   // The strip between the bend and the drive narrows to 41 cm.
+   // Slim mullions span it and skirt the hedge by the west wall.
+   const neck=x>19&&x<22.6||x< -27&&x> -31,d=neck?.065:.312
+   at((x+u)*.5,(z+v)*.5,a,()=>{
+    B(0,0,-.036,w,d,.475,0xb3a899,12)
+    B(0,0,.437,w,d+.047,.081,0xcfc4ae,6)
+    B(0,0,.537,w-.103,.033,1.139,iron,52,.914)
+    for(const y of [.531,.715,1.511,1.653])B(0,0,y,w,.058,.045,black,6)
+   })
+   at(x,z,a,()=>{
+    if(x>19&&x<22||x===-27.81)B(0,0,.477,.096,.075,1.304,iron,6)
+    else masonry(1.916,.422)
+   })
+   u=x;v=z
+  }
+ }
+ gardenWall(left,-1);gardenWall(right,1)
+ // Three bays west of the lodge approach, one inside the shorter east return.
+ for(const s of duo){
+  const n=s>0?1:3,z=s>0?18.626:19.761,w=2.626
+  for(let i=0;i<=n;i++){
+   const t=z+i*w
+   B(s*5.028,t,.058,4.742,.075,.009,0xe5e1cd,6)
+   if(i===n)break
+   for(const v of duo){
+    const p=t+w*.5+v*.532
+    B(s*6.838,p,.058,.189,.606,.103,0x3a3939,6)
+    B(s*6.838,p,.159,.154,.226,.012,0xe2b044,6)
+   }
+  }
+  B(s*2.692,z+w*n*.5,.058,.092,w*n-.075,.009,0xd7af54,6)
+ }
+ // Paired saplings and clipped beds seen from the guest driveway.
+ const hold=seed
+ seed=263271
+ function sapling(x,z,h,r,c,stake=false){
+  tree(x,z,h,c,{planted:true,soil:r,trunk:.61,crown:stake?.847:1.071,clearance:stake?.276:.093})
+  if(!stake)return
+  const top=h*.304
+  for(let j=0;j<3;j++){
+   const a=j*TAU/3+.523,u=sin(a),v=cos(a)
+   overheadBar(x+u*.487,z+v*.487,.021,x+u*.064,z+v*.064,top,.043,0x795737)
+  }
+  B(x,z,top-.037,.213,.213,.089,0x3e5145,6)
+ }
+ sapling(-9.616,25.883,9.458,.629,.157)
+ sapling(-6.813,16.286,6.151,.501,.321,true)
+ sapling(5.629,16.498,6.225,.461,.418,true)
+ for(const s of duo){
+  sapling(5.088*s,7.319,3.885,.376,.52,true)
+  for(let j=0;j<13;j++){
+   const x=(6.166+j*.619)*s,z=7.492
+   const y=jwGroundHeight(...dot(x,z))
+   const c=tint(0x577338,vary(.92,1.16))
+   B(x,z,y-.031,.661,.512,vary(.246,.308),c,2)
+   B(x+.036,z-.017,y+.166,.556,.428,vary(.118,.191),tint(c,1.123),2)
+  }
+ }
+ seed=hold
 }

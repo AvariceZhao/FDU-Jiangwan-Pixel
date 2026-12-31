@@ -42,6 +42,8 @@ function jwEntrySetup(){
  current.entryBlocks=null
 }
 function jwMoveEntries(){
+ const gate=current.guestGate
+ if(gate)jwGuestFold(gate)
  if(!current.entryBatch)return
  const m=current.entryBatch,positions=m.instanceMatrix.array,base=current.closedEntries
  const eye=walkState&&!walkState.skyLook?walkCam.position:null
