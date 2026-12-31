@@ -31,7 +31,11 @@ function blocksMesh(arr,material=mainMat,offsets=null){
   const solar=kind===solarCollector,tube=kind===jwTube,brace=tube||solar||kind===overheadSteel
   // Negative flower variants give the pitch of a petal or leaf in radians.
   const tilt=kind===78||arr[i+8]<0&&(kind===38||kind===39||kind===70)
-  if(brace||tilt){
+  if(kind===6&&(arr[i+8]===-133||arr[i+8]===-134)){
+   // Lectern panels tilt around local X, independently of their bearing.
+   const a=cos(.654),b=sin(.654),h=arr[i+5]
+   mat4.set(w*co,-h*si*b,d*si*a,arr[i], 0,h*a,d*b,arr[i+2], -w*si,-h*co*b,d*co*a,arr[i+1], 0,0,0,1)
+  }else if(brace||tilt){
    const a=cos(arr[i+8]),b=sin(arr[i+8]),h=arr[i+5]
    mat4.set(w*co*a,-h*co*b,d*si,arr[i], w*b,h*a,0,arr[i+2], -w*si*a,h*si*b,d*co,arr[i+1], 0,0,0,1)
   }else mat4.set(w*co,0,d*si,arr[i], 0,arr[i+5],0,arr[i+2], -w*si,0,d*co,arr[i+1], 0,0,0,1)

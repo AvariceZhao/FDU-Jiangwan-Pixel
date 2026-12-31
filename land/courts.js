@@ -60,6 +60,7 @@ function jwEarthBeds(site){
    return [(z-v)/l,(u-x)/l,l]
   }
   const half=width/2
+  const joint=(site.physicsWalks??={})[s]=[]
   let prev=null,dist=0
   for(let i=0;i<way.length;i++){
    const [x,z]=way[i],end=i===way.length-1
@@ -70,6 +71,8 @@ function jwEarthBeds(site){
    const station=(t,h)=>pt(x+nx*t,z+nz*t,h,dist,t+.29)
    const row=[station(-half-.016,-.002),station(-half,y-.012),station(-half+.012,y),
               station(half-.012,y),station(half,y-.012),station(half+.016,-.002)]
+   // Share the first five sections with the brick forecourt.
+   if(i<5)joint.push([row[2],row[3]])
    if(prev)for(let j=1;j<row.length;j++){
     const top=j===3
     quad(prev[j-1],prev[j],row[j],row[j-1],top?sandstone:j===1||j===5?slate:rim,top?0:2)

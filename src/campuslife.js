@@ -16,43 +16,82 @@ function jwCampusLife(site){
   at(0,0,PI,()=>lettering(0,zOff,y,text,length,size,c,false,lit,brush))
  }
 
- // Shared wood-and-iron curved park bench (seen in v3_tour 05:47 & 25-07)
+ // Broad timber strips follow the curve of the cast ends on the lawn benches.
+ // The backrest is on local +Z. Place each shoe on the actual verge grade.
  function parkBench(x,z,ang){
+  const c=cos(ang*rad),s=sin(ang*rad),metal=0x233e38
+  const grade=(u,v)=>jwGroundHeight(x+u*c+v*s,z-u*s+v*c)
+  const ground=grade(0,0),feet=[]
+  for(const i of duo)for(const j of duo)feet.push(grade(i*.793,j*.226))
+  const y=max(ground,...feet)
   at(x,z,ang*rad,()=>{
-   const gy=max(0,jwGroundHeight(x,z))
-   soft(0,0,2.05,.72,0,.85)
-   for(let i=0;i<5;i++)B(0,-.19+i*.09,.43,1.88,.07,.038,i%2?0x996441:0xa87148,6)
-   for(let i=0;i<3;i++)B(0,.24+i*.035,.58+i*.11,1.88,.045,.085,i%2?0x915f3d:0xa67046,6)
-   for(const s of duo){
-    const u=s*.76
-    B(u,0,gy,.08,.56,.07,dark,6)
-    overheadBar(u,-.20,gy+.07,u,-.16,.43,.055,dark)
-    overheadBar(u,.18,gy+.07,u,.22,.43,.055,dark)
-    overheadBar(u,.20,.43,u,.32,.86,.05,dark)
-    overheadBar(u,-.18,.43,u,-.16,.61,.04,dark)
-    overheadBar(u,-.16,.61,u,.24,.61,.04,dark)
+   soft(0,0,2,.79,0,.97)
+   for(let i=0;i<5;i++){
+    const z=(i-2)*.101
+    B(0,z,.412+.004*(2-i)**2,1.88,.092,.036,i%2?0xc18859:0xd39968,6)
    }
-  })
+   for(let i=0;i<3;i++){
+    const z=.213+.031*i,y=.528+.114*i
+    B(0,z,y,1.879,.043,.105,i===1?0xc18558:0xcd9366,6)
+    for(const d of duo)B(d*.793,z-.025,y+.045,.016,.009,.016,0x675044,6)
+   }
+   for(const t of duo){
+    const u=t*.793
+    const rib=(p,w)=>{for(let j=1;j<p.length;j++)overheadBar(u,...p[j-1],u,...p[j],w,metal)}
+    B(u,0,.364,.067,.531,.051,metal,6)
+    for(const i of duo){
+     const h=feet.shift()-y
+     B(u,i*.226,h-.045,.079,.108,.085,metal,6)
+     rib([[i*.226,h+.032],[i*.193,.123],[i*.10,.207],[-i*.138,.298],[-i*.218,.373]],.044)
+    }
+    rib([[.215,.375],[.278,.471],[.305,.621],[.325,.754],[.295,.856]],.044)
+    rib([[-.156,.424],[-.223,.522],[-.216,.588],[-.135,.634],[.024,.65],[.172,.641],[.281,.572]],.035)
+    B(u,0,.641,.053,.238,.019,0x374a3e,6)
+   }
+   B(0,.08,.305,1.608,.039,.039,metal,6)
+  },y)
  }
 
- // Shared double-compartment roadside trash bin (seen in v2_ayan 08:32)
+ // Brushed-steel two-stream bins with recessed mouths and pictograms on the
+ // end panels, as seen between the plane trees on the library walk.
  function twinBin(x,z,ang){
+  const plate=0x797d7c,fold=0x999e9b,ink=0xe6e6d8
   at(x,z,ang*rad,()=>{
-   const gy=max(0,jwGroundHeight(x,z))
-   soft(0,0,1.02,.52,0,.85)
+   soft(0,0,1.26,.65,0,.9)
+   B(0,0,-.037,.907,.395,.118,0x515656,6)
+   B(0,0,.081,.948,.433,.623,plate,6)
+   B(0,0,.696,.896,.304,.238,0x24292a,6)
+   B(0,0,.919,.963,.448,.101,plate,6)
+   B(0,0,1.02,.98,.465,.022,fold,6)
+   B(0,0,.06,.054,.45,.922,fold,6)
    for(const s of duo){
-    const bx=s*.235,accent=s<0?0x5ab2b5:0x7c8285
-    B(bx,0,gy,.42,.40,.11,0x585f60,6)
-    B(bx,0,gy+.11,.41,.39,.68,s<0?0x268e96:0x474a50,6)
-    B(bx,0,gy+.77,.44,.44,.06,accent,6)
-    B(bx,0,gy+.83,.42,.40,.06,0xafb6b8,6)
+    B(s*.457,0,.067,.052,.456,.953,fold,6)
     for(const t of duo){
-     B(bx,.195*t,gy+.64,.34,.025,.12,0x1d2024,6)
+     B(s*.231,t*.204,.686,.414,.049,.028,0xbebeb3,6)
+     B(s*.231,t*.219,.12,.385,.012,.528,0x666b69,6)
+     B(s*.231,t*.228,.163,.337,.011,.429,s<0?0x40848b:0x4f5455,6)
     }
-    at(0,0,0,()=>lettering(bx,.215,gy+.42,s<0?'可回收':'其他',.28,.085,chalk,false,false))
-    at(0,0,PI,()=>lettering(-bx,.215,gy+.42,s<0?'可回收':'其他',.28,.085,chalk,false,false))
+    at(0,0,s>0?0:PI,()=>{
+     for(const d of duo){
+      const u=d*.231*s
+      lettering(u,.238,.245,d<0?'可回收物':'其他垃圾',.303,.074,ink)
+      lettering(u,.238,.428,d<0?'♻':'▤',.172,.172,ink)
+     }
+    })
+    at(0,0,s*H,()=>{
+     B(0,.484,.114,.419,.012,.833,plate,6)
+     lettering(0,.494,.823,'复旦大学',.289,.067,ink)
+     B(-.103,.496,.613,.066,.01,.069,ink)
+     B(-.101,.496,.453,.081,.01,.132,ink)
+     for(const t of duo)overheadBar(-.1,.496,.458,-.103+t*.063,.496,.285,.029,ink)
+     overheadBar(-.097,.496,.55,.051,.496,.554,.023,ink)
+     B(.101,.496,.269,.152,.012,.146,ink)
+     B(.101,.496,.421,.175,.014,.019,ink)
+     B(.081,.495,.475,.033,.011,.034,ink,0,0,.13)
+     for(const t of duo)for(const j of [0,1,2])B(.101+t*.034,.504,.29+j*.042,.031,.007,.026,plate)
+    })
    }
-  })
+  },jwGroundHeight(x,z))
  }
 
  // Low black square bollard path light (seen in v2_ayan 09:02)
@@ -486,13 +525,6 @@ function jwCampusLife(site){
  // WAVE 2: SCIENCE PRECINCT, GREENHOUSE, BIO, ANIMAL & MINGXI
  // ============================================================
 
- // 6. 物理科研楼前庭竖纹木花箱列 (matches v2_spot_2042s.jpg)
- at(1038.295,485.641,25.8*rad,()=>{
-  for(const u of [12.0,15.2,18.4,21.6,-12.0,-15.2,-18.4]){
-   woodPlanter(u,7.65,0,.88,.70)
-  }
- })
-
  // 7. Protective screens, exterior drains and ventilation grilles.
  // The trench, bollards and growing racks use the finished yard height
  // in jwGreenhouseCourts. Keep the overhead equipment on the wall grid.
@@ -549,46 +581,64 @@ function jwCampusLife(site){
   })
  })
 
- // 9. 实验动物房门前蓝色 P 停车牌与草坪防撞柱 (matches archive photo 14-02)
- at(1024.364,267.909,-24.141*rad,()=>{
-  for(const u of [-18.5,-9.5,4.5,14.5]){
-   const v=8.6
-   B(u,v,0,.16,.16,.06,0x666c70,6)
-   B(u,v,.06,.06,.06,2.15,metal,6)
-   B(u,v,1.86,.56,.06,.56,fudanBlue,6)
-   for(const s of duo)at(u,v,s>0?0:PI,()=>{
-    lettering(0,.038,2.14,'P',.36,.36,chalk,false,true)
-   })
-  }
-  for(let j=0;j<8;j++){
-   const u=-20+j*5.4,v=11.4
-   B(u,v,0,.13,.13,.62,0x3c4349,6)
-   B(u,v,.48,.14,.14,.07,chalk,6)
-  }
- })
+ // Parking markers flank the parking bays. Keep the central lane clear.
+ for(const [x,z] of [[1011.6,281.6],[1014.0,266.0]]){
+  at(x,z,-24.141*rad,()=>{
+   B(0,0,-.04,.165,.165,.117,0x80817b,6)
+   B(0,0,.077,.058,.058,2.198,0x8a969c,6)
+   B(0,0,1.853,.521,.082,.593,0xf1f2e6,6)
+   B(0,0,1.875,.477,.094,.549,0x225d9f,6)
+   doubleText(.062,2.147,'P',.388,.421,chalk,false)
+  },jwGroundHeight(x,z))
+ }
+ for(const [x,z] of [[1018.2,281.55],[1022.3,284.4]]){
+  const y=jwGroundHeight(x,z)
+  B(x,z,y-.036,.173,.173,.123,0x918a7f,6)
+  B(x,z,y+.087,.136,.136,.46,0xd2ccba,6)
+  B(x,z,y+.441,.144,.144,.068,0x585957,6)
+ }
 
- // 10. 明溪植物园 · 景石与木长椅 (east lakeside lawn facing Chemistry, v3_tour 07:02)
+ // Garden marker on the lake side, outside the verge paving. The main
+ // stone is broad, undercut on the left, with two lower companion rocks.
  {
-  const mx=1252.5,mz=401.5
-  at(mx,mz,atan2(-12.5,13.5),()=>{
-   const gy=max(0,jwGroundHeight(mx,mz))
-   // Sculpted low flower & shrub border around the garden monolith
-   soft(0,0,5.2,3.4,0,.95)
-   for(let i=0;i<10;i++){
-    const a=i*TAU/10
-    B(cos(a)*2.0,sin(a)*1.3,gy,.78,.62,.42,i%2?0x4c7936:0x608f3d,2)
+  at(1224.0,564.8,173.37*rad,()=>{
+   const base=jwGroundHeight(...dot(0,0))
+   const rock=(u,v,w,d,h,c)=>{
+    const y=jwGroundHeight(...dot(u,v))
+    B(u,v,y-.132,w*.74,d*.74,h+.132,c,6,-132)
+    B(u-.027,v,y+h*.08,w,d*.92,h*.703,tint(c,1.041),6,-132)
+    B(u+.021,v-.038,y+h*.41,w*.842,d*.929,h*.505,tint(c,.986),6,-132)
+    B(u+.024,v+.037,y+h*.93,w*.593,d*.636,h*.167,tint(c,1.11),6,-132)
    }
-   // Standing carved "明溪植物园" monolith rock
-   B(-.45,0,gy,1.95,.72,1.55,0x857d72,12)
-   B(-.38,.04,gy+1.35,1.45,.60,.52,0x90877a,12)
-   B(-.32,.02,gy+1.78,.86,.44,.28,0x9a9183,12)
-   lettering(-.45,.39,gy+.96,'明溪植物园',1.55,.28,0x8b2320,false,false,true)
-   // Companion dark brown landscape boulder
-   B(1.55,.25,gy,1.18,.88,.92,0x6e5948,12)
-   B(1.48,.20,gy+.82,.82,.64,.38,0x7d6653,12)
+   soft(0,0,5.315,1.899,0,1.12)
+   rock(-1.974,.082,.812,.712,.589,0x89706c)
+   rock(1.925,-.15,.709,.822,.631,0x725956)
+   const crown=[.826,.985,1.116,1.137,1.243,1.273,1.314,1.281,1.276,1.249,
+    1.225,1.208,1.161,1.135,1.083,1.074,.978,.878,.749]
+   for(let i=0;i<crown.length;i++){
+    const u=(i-9)*.182,h=crown[i],r=abs(u/1.638),d=.974-.311*r**6
+    const face=.486-.043*max(0,i-16)-.081*max(0,3-i)
+    const c=tint(0x785858,1+.07*cos(i*1.68))
+    B(u,face-d*.5,base+.281,.182,d,h-.421,c,6,-132)
+    B(u,face-.091-d*.405,base+h-.14,.182,d*.81,.14,tint(c,1.18),6,-132)
+    if(i>0&&i<18){
+     const y=i<8?.064+.15*(i/8):-.129
+     B(u,face-.052-d*.411,base+y,.182,d*.822,.281-y,tint(c,.84),6,-132)
+    }
+    if(i>1&&i<8)B(u,-.209,base-.108,.182,.426,.4,tint(c,.885),6,-132)
+   }
+   lettering(.061,.494,base+.744,'复旦明溪植物园',2.419,.359,0xe32432,false,false,true)
+   for(let i=0;i<8;i++){
+    const u=-2.06+i*.552,z=-.795+.083*cos(i*3.144)
+    const h=jwGroundHeight(...dot(u,z)),y=1.46+.228*sin(i*1.39)
+    B(u,z,h-.043,.063,.074,y,0x4b3425,6)
+    B(u,z,h+.421,.548,.518,y-.191,i%2?0x345633:0x436331,2)
+    B(u,z,h+y+.048,.587,.495,.356,i%2?0x558335:0x456c36,2)
+    B(u-.068,z,h+y+.397,.392,.335,.196,0x567c3a,2)
+   }
   })
-  parkBench(1245.5,407.5,126)
-  parkBench(1258.5,396.5,-48)
+  parkBench(1249.1,403.6,-14)
+  parkBench(1257.8,405.5,-14)
  }
 
  // ============================================================
@@ -597,55 +647,61 @@ function jwCampusLife(site){
 
  // Curved-arm wooden park benches along major scenic lawns (v3_tour 05:47)
  for(const [bx,bz,ba] of [
-  // Big Lawn north edge near Physics/Cross1
-  [1062.0,492.5,-26],
+  // jwMathSeats already places the four seats along the large lawn.
   // Cross2 south lawn edge
-  [1160.0,398.5,-8],[1174.0,396.5,-8],
+  [1159.9,371.8,184],[1174,370.7,184],
   // Lotus Pond scenic north & east banks
-  [884.0,748.5,18],[916.0,756.5,-35],[928.0,776.5,-82],
+  [884.0,748.5,-150],[921.2,747.8,45],[926.35,776.8,95],
   // Sun Lake west edge south of library
-  [1018.0,664.0,32],[1006.0,652.0,32],
+  [1007.46,657.65,-80],[1009.7,644.1,-86],
   // Gymnasium north lawn walk
-  [742.0,858.0,15],[756.0,861.0,15],
-  // North dining lawn edge
-  [872.0,374.0,-49],
+  [735.5,846.9,1.8],[748.1,846.9,1.8],
+  // On the planted river edge overlooking the west apron
+  [872.05,375.02,-41],
  ])parkBench(bx,bz,ba)
 
  // Double-compartment roadside trash bins (v2_ayan 08:32) at key intersections
  for(const [bx,bz,ba] of [
   [962.0,658.0,-18], // Central plaza east
-  [1036.0,502.0,-26], // Physics front
-  [1108.0,478.0,-82], // Science crossroads
-  [768.0,715.0,35], // Jiangwan dining / south lawn
-  [712.0,842.0,15], // Track / gym corner
-  [1246.0,474.0,13], // Material / Env road corner
+  [1023.6,507.1,26], // Physics front
+  [1106.9,476.1,-82], // Science crossroads
+  [769.2,708.1,68], // Jiangwan dining / west side of the pedestrian paving
+  [712.3,843.1,1.7], // Track / gym corner
+  [1238,465.8,-4], // Material / Env road corner
  ])twinBin(bx,bz,ba)
 
  // Low black square bollard path lights along Zhihua / A teaching hedges (v2_ayan 09:02)
- for(let j=0;j<5;j++)bollardLamp(776.0+j*3.8,676.0-j*1.4,j%2===0)
- for(let j=0;j<4;j++)bollardLamp(826.0+j*4.2,684.5-j*1.5,j%2===0)
- for(let j=0;j<4;j++)bollardLamp(1248.0+j*3.6,396.0-j*1.2,j%2===0)
+ for(let j=0;j<5;j++)bollardLamp(794+j*4.1,690.05+j*.082,j%2===0)
+ for(let j=0;j<4;j++)bollardLamp(836.8+j*3.25,692.55+j*.208,j%2===0)
+ for(let j=0;j<4;j++)bollardLamp(1245.1+j*3.6,398.1+j*.975,j%2===0)
 
 
- // Red-ring 20 km/h campus speed-limit sign poles at major loop bends (v2_ayan 20:02)
+ // Reflective 20 km/h signs. Layered circular masks share the scene batch.
  function speedSign(x,z,ang){
   at(x,z,ang*rad,()=>{
-   const gy=max(0,jwGroundHeight(x,z))
-   B(0,0,gy,.18,.18,.10,0x6d7378,6)
-   B(0,0,gy+.10,.065,.065,2.22,metal,6)
+   soft(0,0,.55,.55,0,.84)
+   B(0,0,-.053,.235,.235,.117,0x7e7e78,6)
+   B(0,0,.064,.161,.161,.024,0x545b63,6)
+   B(0,0,.088,.067,.067,2.368,0x939ca2,6)
    for(const s of duo)at(0,0,s>0?0:PI,()=>{
-    B(0,.042,gy+2.02,.58,.03,.42,0xc4362c,6)
-    B(0,.042,gy+1.94,.42,.03,.58,0xc4362c,6)
-    B(0,.052,gy+2.08,.44,.025,.30,chalk,6)
-    B(0,.052,gy+2.01,.30,.025,.44,chalk,6)
-    lettering(0,.068,gy+2.24,'20',.30,.22,0x1d232a,false,false)
+    const ring=(r,z,col,steps)=>{
+     const h=r*2/steps
+     for(let i=0;i<steps;i++){
+      let y=(i+.5)*h-r
+      B(0,z,2.35+y-h*.5,2*sqrt(r*r-y*y),.014,h,col,6)
+     }
+    }
+    ring(.316,.044,0x8e9492,15)
+    ring(.304,.055,0xc42623,17)
+    ring(.238,.064,0xfffdf9,15)
+    lettering(0,.075,2.35,'20',.327,.249,0x181c20)
    })
-  })
+  },jwGroundHeight(x,z))
  }
- speedSign(868.5,738.0,-15)   // South of shuttle arcade curve
- speedSign(1086.0,486.0,-98)  // Science avenue bend near Cross I
- speedSign(972.0,322.0,42)    // North dining / dorm curve
- speedSign(698.0,830.0,15)    // Track / gym curve
+ speedSign(867.8,738,10)
+ speedSign(1086.2,483.5,-70.4)
+ speedSign(970.3,319.6,-32.6)
+ speedSign(698.1,832.6,-88.3)
 
  // ============================================================
  // WAVE 3.5: VERIFIED SCENIC LANDMARKS & CAMPUS LIVING FACILITIES
@@ -820,8 +876,8 @@ function jwCampusLife(site){
  // C. 2025 "I ❤ FUDAN JIANGWAN" Sculptural 3D Letter Benches (east of Lee Shau Kee Library)
  // Grounded on a flat granite pad along the east lawn strip, clear of brick promenade & lake.
  ;(function libraryLetterBenches(){
-  const lx=1004.5,lz=630.5
-  const yaw=atan2(1004.5-918,630.5-642) // face east-southeast toward Sun Lake
+  const lx=1005.15,lz=632.43
+  const yaw=atan2(lx-918,lz-642) // face east-southeast toward Sun Lake
   at(lx,lz,yaw,()=>{
    const gy=max(0,jwGroundHeight(lx,lz))
    const padW=13.2,padD=2.55
@@ -939,6 +995,24 @@ function jwCampusLife(site){
   }
   serviceSlab(-2.17,ramp,3.24,5.501,.108,0xb8b4aa)
   serviceSlab(ramp,4.26,front,5.501,floorY,0xb8b4aa,.108)
+  // Cart wheels meet a 50 mm kerb beyond the ramp. Form a flared stone
+  // transition down to the actual gradient at the two paving joints.
+  const toe=(u,v,y)=>{
+   const p=dot(u,v)
+   return [...p,y??site.level(...p)+.0004,u,v]
+  }
+  const a=toe(ramp,5.618,.109),b=toe(4.26,5.618,.109)
+  const c=toe(4.26,6.324),d=toe(ramp,6.324)
+  site.quad(a,b,c,d,0xb8b4aa,91,0)
+  site.tri(a,d,toe(2.313,5.645),0xaaa59d,91,0)
+  site.tri(b,toe(4.708,5.645),c,0xaaa59d,91,0)
+  // Transverse grip strips follow the pitch between the rails.
+  for(let k=0;k<9;k++){
+   const run=.213+k*.314
+   B(3.49,front+run,floorY-.402*run/2.941-.001,.035,1.271,.006,0x918e83,overheadSteel,atan2(-.402,2.941),-H)
+  }
+  B(0,2.169,floorY,1.942,.659,.012,0x575956,6)
+  for(let k=-3;k<=3;k++)B(0,2.168+k*.081,floorY+.011,1.873,.026,.006,0x3f4545,6)
   for(const u of [ramp,4.22]){
    for(const [z,y] of [[2.54,.51],[4.01,.31],[5.48,.11]])B(u,z,y-.035,.048,.048,.891,metal,6)
    for(const h of [.36,.856])overheadBar(u,2.54,.51+h,u,5.48,.11+h,.049,bright)
@@ -1016,61 +1090,133 @@ function jwCampusLife(site){
   lettering(0,.518,2.144,'快递柜',.638,.158,chalk,false,true)
  })
 
- // E. Smart Food-Delivery Lockers (智能取餐柜)
- // 3 cream steel locker banks under white overhanging rain canopy at official gate sites.
- function foodLockerBank(x,z,ang){
-  at(x,z,ang*rad,()=>{
-   const gy=max(0,jwGroundHeight(x,z))
-   const w=4.5,d=.68,h=2.06
-   soft(0,0,w+.6,d+1.0,0,.92)
-   // Poured concrete base pad
-   B(0,.12,gy,w+.42,d+.72,.08,0xc2bfb7,12)
-   // 3 cream steel locker banks + dark central touchscreen bay
-   for(const bx of [-1.45,0,1.45]){
-    B(bx,0,gy+.08,1.36,d,h,0xeae5d9,6)
-    for(let r=0;r<6;r++)B(bx,d*.5+.01,gy+.28+r*.28,1.26,.02,.025,0xb9b2a4,6)
-    for(const sx of [-.42,0,.42])B(bx+sx,d*.5+.01,gy+.18,.02,.02,h-.20,0xb9b2a4,6)
+ // E. Smart Food-Delivery Lockers. Align each bank with the local gate
+ // frame. Keep the pedestrian lane, the tree pits and the sentry view clear.
+ function collectionBank(w,parcel=false){
+  const strip=parcel?0x13734f:0x25538c,casework=parcel?0x2b6956:0x647487
+  const step=(w-.128)/7,top=parcel?1.999:2.045,dy=(top-.246)/6
+  soft(0,.04,w+.28,1.247,0,.976)
+  B(0,0,0,w+.105,.808,.079,0x9c9b95,12)
+  B(0,0,.077,w-.081,.665,.101,0x52575a,6)
+  B(0,0,.173,w,.687,top-.13,casework,6)
+  B(0,-.351,.203,w-.096,.03,top-.233,0xc0c6c7,6)
+  for(let j=-3;j<=3;j++){
+   const x=step*j
+   if(j%2!==0)B(x,-.378,.265,.034,.034,top-.369,metal,6)
+   for(let i=0;i<6;i++){
+    if(!j&&i>=2&&i<=4)continue
+    const y=.205+i*dy
+    B(x,.353,y,step-.018,.046,dy-.013,parcel?0xe8efe9:(j+i)%3===0?0xe8e3d6:chalk,6)
+    B(x+step*.314,.382,y+dy*.524,.054,.018,.039,casework,6)
+    if((i-j*2+6)%4===1)B(x-step*.327,.384,y+dy*.718,.045,.022,.02,strip,6)
    }
-   // Central glowing touchscreen bay
-   B(0,d*.5+.02,gy+1.08,.36,.04,.58,0x1d2633,4)
-   B(0,d*.5+.045,gy+1.14,.28,.02,.38,0x49a2e8,bulb,.68)
-   // Angled white overhanging rain canopy + side posts
-   for(const sx of [-2.18,2.18])B(sx,.12,gy+.08,.08,.08,h+.18,0x9da5a8,6)
-   B(0,.28,gy+h+.20,w+.48,d+.96,.09,0xf1f3f2,6,.10,0)
-   B(0,d*.5+.42,gy+h+.12,w+.48,.08,.18,0x1f4b8e,4)
-   lettering(0,d*.5+.47,gy+h+.21,'智能取餐柜',1.85,.13,chalk,false,true)
-   lamps.push([x,gy+h+.05,z,2.6])
-  })
+  }
+  // Tempered display with a separate reader below it. The transom sits
+  // on the front lip of the awning, so the name stays visible from below.
+  const screenY=.219+dy*2
+  B(0,.376,screenY,step-.015,.096,3*dy-.022,0x1b2634,6)
+  B(0,.431,screenY+.295,step-.084,.031,.443,parcel?0x45c394:0x4798d9,bulb,.491)
+  for(const h of [.642,.589])B(0,.454,screenY+h,step*.477,.016,.018,chalk,6)
+  B(0,.453,screenY+.405,.118,.015,.126,chalk,6)
+  B(.018,.462,screenY+.444,.062,.014,.045,dark,6)
+  B(0,.433,screenY+.127,.165,.04,.082,0x0d171d,6)
+  B(0,.455,screenY+.151,.085,.016,.015,0x4bdd91,bulb,.6)
+  for(const s of duo){
+   const x=s*(w*.5+.043)
+   B(x,0,.061,.077,.794,top+.141,parcel?strip:metal,6)
+   B(x,0,.053,.089,.811,.153,casework,6)
+   if(!parcel)overheadBar(x,.22,top-.235,x,.731,top+.18,.048,casework)
+  }
+  const edge=parcel?.52:.872
+  B(0,.067,top,w+.128,.828,.251,strip,6)
+  B(0,(edge-.454)*.5,top+.202,edge+.486,w+.316,.073,parcel?0x288257:bright,overheadSteel,.055,-H)
+  B(0,edge,top-.032,w+.306,.081,.309,strip,6)
+  B(0,edge+.044,top-.026,w+.297,.027,.033,metal,6)
+  lettering(0,edge+.072,top+.124,parcel?'丰 巢':'智能取餐柜',parcel?.714:1.471,.196,chalk,false,true)
+  if(!parcel)B(0,edge-.159,top+.17,w*.717,.096,.079,0xffecbb,bulb,.584)
+  const [x,z]=dot(0,edge-.17)
+  lamps.push([x,top+Y,z,parcel?1.977:2.471])
  }
- foodLockerBank(1323.0,476.0,-20) // Inside Gate 2 flush along north hedge facing road
- foodLockerBank(997.0,198.5,-18)  // Outside Gate 4 north sidewalk
- foodLockerBank(438.5,905.0,150)  // Old Living Area Gate 7 interior
+ // Gate 2. Recess into the paved bay between the trees behind the name stone.
+ at(1335.832,476.818,-110*rad,()=>collectionBank(2.947),.058)
+ // Gate 4. The cabinet faces outward, behind the short return of the footway.
+ at(1005,207,162*rad,()=>{
+  at(0,0,-H,()=>{
+   serviceSlab(2.526,4.836,-16.146,-12.579,.125,0xbcb9b0)
+   serviceSlab(2.526,4.836,-12.579,-12.446,.125,0xbcb9b0,.108,-12.44)
+  })
+  at(14.316,3.029,0,()=>collectionBank(3.255),.125)
+ })
+ // The canopy, turnstiles and both side passages at the residence entrance
+ // are separate. Set the counter behind the right-hand wall of the gate.
+ at(445.583,912.679,60.634*rad,()=>{
+  at(0,0,-H,()=>{
+   serviceSlab(-14.218,-6.365,-13.36,-10.389,.137,0xbeb9ac)
+   serviceSlab(-14.218,-6.365,-10.389,-10.137,.137,0xbeb9ac,.108)
+  })
+  at(12.534,-8.774,-H,()=>collectionBank(3.631),.137)
+  // Burgundy pop-up canopy visible through the small gate at the right.
+  at(11.812,-12.642,0,()=>{
+   const red=0x952540,canvas=0xb23b50
+   soft(0,0,2.796,2.796,0,.94)
+   for(const s of duo){
+    for(const t of duo){
+     B(s*1.29,t*1.29,0,.148,.15,.067,dark,6)
+     B(s*1.29,t*1.29,.063,.057,.057,2.149,metal,6)
+     overheadBar(s*1.29,t*1.29,1.837,s*.673,t*1.29,2.25,.041,bright)
+     overheadBar(s*1.29,t*1.29,1.837,s*1.29,t*.673,2.25,.041,bright)
+    }
+    B(s*1.366,0,2.047,.066,2.671,.211,red,6)
+    B(0,s*1.366,2.047,2.793,.066,.211,red,6)
+   }
+   for(let j=0;j<8;j++){
+    const span=2.848-.351*j
+    B(0,0,2.224+j*.083,span,span,.097,j%2?canvas:0xa83149,6)
+   }
+   B(0,0,2.881,.162,.162,.069,red,6)
+   B(0,0,2.185,.245,.245,.056,0xffebbc,bulb,.61)
+   const [x,z]=dot(0,0)
+   lamps.push([x,2.294,z,1.83])
+   B(.327,-.175,.779,.743,1.718,.068,0xc8b390,6)
+   for(const s of duo)for(const t of duo)B(.327+s*.298,t*.721-.175,0,.055,.055,.78,metal,6)
+  },.137)
+  // Leave the arch itself open. Both scooters rest on the outer paving.
+  parkJW(-9.604,2.556,.058,-1.498,13,true,-1,true)
+  parkJW(-8.965,2.413,.058,-1.628,2,true,-1,true)
+ })
 
- // F. Tilted Low-Profile Campus Map Boards (3 key walkway nodes)
+ // Cast posts and a sloping porcelain panel. The printed view reuses
+ // the campus ground atlas, so the lakes and courts follow the survey.
  function tiltedMapBoard(x,z,ang){
   at(x,z,ang*rad,()=>{
-   const gy=max(0,jwGroundHeight(x,z))
-   soft(0,0,1.7,.9,0,.94)
+   const base=.997
+   soft(0,0,1.652,.859,0,.87)
    for(const s of duo){
-    B(s*.58,-.08,gy,.10,.10,.82,dark,6)
-    B(s*.58,-.08,gy,.18,.18,.07,plinth,6)
+    const u=s*.562,h=jwGroundHeight(...dot(u,-.031))
+    B(u,-.031,h-.029,.244,.283,.064,0x84807d,6)
+    B(u,-.031,h+.035,.148,.145,.125,0x393c43,6)
+    B(u,-.031,h+.16,.082,.091,base-h-.2,0x43494c,6)
+    overheadBar(u,-.032,.715,u,.16,.79,.046,0x4a5151)
+    overheadBar(u,-.032,.782,u,-.224,1.164,.046,0x43484d)
    }
-   // Tilted dark-slate frame (~38° pitch facing pedestrians at +Z)
-   at(0,0,0,()=>{
-    const py=gy+.72
-    B(0,0,py,1.46,.08,.94,0x27323b,6,-.66,0)
-    B(0,.035,py+.03,1.34,.04,.82,0xe6e8e0,6,-.66,0)
-    // Miniature campus map graphics (blue lake, green lawn, red plaza accent)
-    B(-.22,.058,py+.10,.42,.02,.22,0x4e9bb8,6,-.66,0)
-    B(.25,.058,py+.06,.48,.02,.32,0x6ea05a,6,-.66,0)
-    B(-.12,.058,py-.10,.26,.02,.18,0xc45848,6,-.66,0)
-    lettering(0,.065,py+.32,'江湾校区导览',.82,.11,0x1f4b8e,false,false)
-   })
+   const pitch=.654,c=cos(pitch),t=sin(pitch)
+   function plate(z,y,w,d,h,col,v=0){
+    // Rotate the local YZ section around the long edge.
+    B(0,z*c-y*t,base+z*t+y*c-h*.5,w,d,h,col,6,v||-134)
+   }
+   plate(0,0,1.59,.101,.977,0x26343c)
+   plate(.052,0,1.504,.012,.897,0xd2d1c2)
+   plate(.061,0,1.469,.012,.862,0xf3f0de,-133)
+   const lip=.478*c
+   B(0,-.478*t,base+lip,1.595,.122,.214,0x26343c,6)
+   B(0,-.478*t+.063,base+lip+.008,1.551,.012,.016,0x89a6ae,6)
+   lettering(-.194,-.478*t+.075,base+lip+.114,'复旦大学江湾校区',1.064,.132,0xffffed)
+   for(let i=0;i<3;i++)B(.502+i*.063,-.478*t+.065,base+lip+.064,.035,.019,.11,0x89a6ae,6)
   })
  }
  tiltedMapBoard(931.5,658.5,28) // Central Plaza south terrace edge (clear of 2-front)
- tiltedMapBoard(1034.0,616.0,18) // Sun Lake north-west promenade
- tiltedMapBoard(882.0,376.5,-49) // North Dorm / Canteen approach
+ tiltedMapBoard(1017.15,612.42,-104) // Sun Lake north-west promenade
+
 
  // G. Timed Four-Category Trash Sorting Sheds. Both sites are in the
  // residence area. The second apron follows the short kink between tree pits.
@@ -1320,34 +1466,72 @@ function jwCampusLife(site){
   rescueStation(site,888.95,742.75,-142)
  })
 
- // C. Authentic Campus Cross-Blade Street-Name Poles (verified in archive 25-14 & waymarks.js)
- function campusStreetSign(x,z,ang,mainCN,mainEN,subCN,subEN){
-  at(x,z,ang*rad,()=>{
-   const gy=max(0,jwGroundHeight(x,z))
-   B(0,0,gy,.22,.22,.16,0x767a78,6)
-   B(0,0,gy+.16,.09,.09,2.78,0x332c2a,6)
-   // Dark navy-brown primary street blade (East-West axis)
-   B(0,0,gy+2.58,1.72,.055,.42,0x273664,6)
-   B(0,0,gy+2.58,1.73,.06,.11,chalk,6)
-   doubleText(.055,gy+2.86,mainCN,.82,.18,chalk,false)
-   doubleText(.055,gy+2.64,mainEN,.92,.07,0x273664,false)
-   // Perpendicular white cross-street blade (North-South axis)
-   at(0,0,H,()=>{
-    B(0,0,gy+2.10,1.52,.05,.38,0xf2f0e8,6)
-    B(0,0,gy+2.10,1.53,.055,.10,0x49352b,6)
-    doubleText(.052,gy+2.36,subCN,.72,.16,0x33241d,false)
-    doubleText(.052,gy+2.15,subEN,.82,.065,chalk,false)
+ // The Jing / Wei nameplates are side-mounted on a dark post. Use both
+ // street bearings at each junction, even where the roads meet obliquely.
+ function campusStreetSign(x,z,ang,sideAngle,jing,wei){
+  const iron=0x362f34,wine=0x4b2724,edge=0x301f22,cap=0x5d4742,cream=0xfff9ea
+  const cn='〇一二三四五六七八'
+  function blade(angle,y,road,num){
+   at(0,0,angle*rad,()=>{
+    const left=road==='经',txt=road+cn[num]+'路',name=(left?'Jing ':'Wei ')+num+' Rd.'
+    // 60 mm corner radii and a rolled, slightly proud rim.
+    const shape=(z,p,w,h,c)=>{
+     B(-.471,z,y+.052,w,p,h-.104,c,6)
+     for(const b of duo){
+      B(-.471,z,y+(b<0?.018:h-.052),w-.033,p,.034,c,6)
+      B(-.471,z,y+(b<0?0:h-.018),w-.082,p,.018,c,6)
+     }
+    }
+    shape(0,.055,1.592,.436,edge)
+    for(const s of duo)at(0,0,s>0?0:PI,()=>{
+     shapeFace(s)
+     lettering(-.756*s,.043,y+.278,txt,.856,.222,cream)
+     B(-.712*s,.038,y+.133,1.008,.008,.006,0xba9383,6)
+     lettering(-.929*s,.042,y+.068,name,.559,.087,cream)
+     const px=.215*s
+     B(px,.038,y+.133,.115,.008,.006,0xba9383,6)
+     lettering(px,.04,y+.339,'N',.055,.056,cream)
+     // The white point indicates geographical north on either side.
+     let a=angle*rad+(s<0?PI:0)
+     const py=y+.227
+     for(let k=0;k<10;k++){
+      const b=k*PI*.2,c=b+PI*.2
+      overheadBar(px+.049*cos(b),.042,py+.049*sin(b),px+.049*cos(c),.042,py+.049*sin(c),.007,cream)
+     }
+     overheadBar(px-.042*sin(a),.045,py-.042*cos(a),px+.046*sin(a),.045,py+.046*cos(a),.011,cream)
+     overheadBar(px,.046,py,px+.03*sin(a),.046,py+.03*cos(a),.022,cream)
+     B(0,.079,y+.02,.178,.034,.392,iron,6)
+     for(const t of duo)for(const v of [.065,.363])B(.066*t,.102,y+v,.018,.015,.018,0xa18c7d,6)
+    })
+    function shapeFace(s){
+     B(-.471*s,.03,y+.055,1.571,.008,.326,wine,6)
+     for(const k of [0,.346])B(-.471*s,.03,y+.014+k,1.515,.008,.041,wine,6)
+    }
    })
-   // Top finial cap
-   B(0,0,gy+2.96,.13,.13,.08,0x332c2a,6)
-  })
+  }
+  at(x,z,0,()=>{
+   soft(0,0,.74,.74,0,.84)
+   B(0,0,-.052,.264,.264,.094,0x847e79,6)
+   B(0,0,.042,.215,.215,.032,iron,6)
+   for(const i of duo)for(const j of duo)B(i*.084,j*.084,.074,.022,.022,.021,0xb0a799,6)
+   B(0,0,.074,.138,.138,.28,iron,6)
+   B(0,0,.346,.111,.111,2.719,iron,6)
+   for(const y of [.338,2.067,2.111,2.563,3.012,3.058])B(0,0,y,.147,.147,.029,cap,6)
+   blade(ang,2.582,'经',jing)
+   blade(sideAngle,2.132,'纬',wei)
+   B(0,0,3.07,.164,.164,.043,edge,6)
+   for(let j=0;j<7;j++){
+    const w=[.061,.111,.143,.15,.134,.094,.046][j]
+    B(0,0,3.113+.045*j,w,w,.045,0xffeed3,bulb,.34)
+   }
+  },jwGroundHeight(x,z))
  }
- campusStreetSign(800.5,650.0,-22,'经五路','JINGWU RD.','纬六路','WEILIU RD.')
- campusStreetSign(856.0,740.0,-10,'经五路','JINGWU RD.','纬七路','WEIQI RD.')
- campusStreetSign(1268.0,475.5,13,'经二路','JING ER RD.','纬二路','WEI ER RD.')
- campusStreetSign(881.5,709.0,-18,'韶华大道','SHAOHUA AVE.','经三路','JINGSAN RD.')
- campusStreetSign(1018.0,496.5,-26,'经四路','JINGSI RD.','纬三路','WEISAN RD.')
- campusStreetSign(876.5,996.0,2,'扶苏路','FUSU RD.','经三路','JINGSAN RD.')
+ campusStreetSign(794.9,645.6,-113.6,-23.6,2,6)
+ campusStreetSign(936.4,735.3,-101.4,-26.5,5,7)
+ campusStreetSign(1219.6,476.5,178.4,-91.8,3,2)
+ campusStreetSign(875.0,708.3,-104.3,169.8,3,7)
+ campusStreetSign(1123.8,567.9,-171,-77.3,4,3)
+ campusStreetSign(853.8,839,-88.8,-178,3,8)
 
  // Roadside red fire hydrants matching waymarks.js design at key campus hubs
  function roadHydrant(x,z){
@@ -1361,11 +1545,11 @@ function jwCampusLife(site){
    B(x+s*.19,z,gy+.42,.05,.15,.15,0x4e5551,6)
   }
  }
- roadHydrant(746.5,882.5)  // Gym north-east roadside
- roadHydrant(756.5,708.0)  // South Canteen roadside
- roadHydrant(874.5,380.0)  // North Dining roadside
+ roadHydrant(759.9,851.0)  // Gym north-east roadside
+ roadHydrant(759.7,706.2)  // South Canteen roadside
+ roadHydrant(875.3113,379.1657)  // North Dining roadside
  roadHydrant(652.0,686.5)  // Gate 5 interior roadside
- roadHydrant(878.0,578.0)  // Law Bldg rear corner
+ roadHydrant(844.9,575.2)  // Law Bldg rear corner
 
  // D. Lotus Pond East · Academician Wu Zhengyi Seated Bronze Statue (吴征镒院士铜像)
  // Verified directly in archive 27_荷花池与大草坪/增补_东侧大师林吴征镒院士铜像
@@ -1397,22 +1581,37 @@ function jwCampusLife(site){
   })
  })()
 
- // E. Mottled Granite Campus Motto Boulder (博学而笃志 切问而近思, archive 25-13)
+ // The Jiangwan motto is cut into a long piece of granite. The two shoulders
+ // have different slopes and the right end turns back into the azaleas.
  ;(function mottoBoulder(){
-  const mx=878.5,mz=760.5
-  at(mx,mz,atan2(12,18),()=>{
-   const gy=max(0,jwGroundHeight(mx,mz))
-   soft(0,0,4.8,2.6,0,.95)
-   // Manicured low evergreen shrub bed flanking the boulder
-   for(let i=0;i<9;i++){
-    const u=-2.1+i*.52
-    B(u,-.55,gy,.64,.68,.42+(i%2)*.14,i%2?0x456e35:0x57833d,2)
+  const x=872.25,z=751.26,ang=-100*rad
+  at(x,z,ang,()=>{
+   const gy=jwGroundHeight(x,z)
+   const ridge=[.852,1.092,1.331,1.441,1.463,1.52,1.547,1.608,1.756,1.863,1.899,1.921,
+    1.968,1.974,1.951,1.928,1.97,2.013,2.068,2.048,1.929,1.802,1.586,1.335,.979]
+   soft(0,0,5.78,2.63,0,1.03)
+   for(let j=0;j<ridge.length;j++){
+    const u=(j-12)*.222,h=ridge[j],r=abs(j-12)/12
+    const front=.527-.219*r**14,rear=-.753+.28*r**3+.044*cos(j*.68)
+    const lip=h-.172-.086*sin(j*.56),turn=.11+.083*sin(j*.83)
+    const col=tint(0xaea597,1+.022*cos(j*.69)+.011*sin(j*2.38))
+    B(u,(rear+front)*.5,gy-.246,.222,front-rear,lip+.246,col,6,-132)
+    B(u,(rear+front-turn)*.5,gy+lip,.222,front-rear-turn,h-lip,col,6,-132)
+    if(j>1&&j<21)B(u,rear+.36,gy+h,.222,.59,.074+.055*sin(j*.51),col,6,-132)
    }
-   // Large natural granite boulder
-   B(0,0,gy,3.45,1.08,1.38,0x8f8a82,12)
-   B(-.08,.04,gy+1.18,2.72,.92,.58,0x99948b,12)
-   B(-.18,.02,gy+1.64,1.65,.72,.32,0xa39e95,12)
-   lettering(0,.56,gy+.96,'博学而笃志 切问而近思',2.95,.34,0x272624,false,false,true)
+   const line='博学而笃志切问而近思'
+   for(let i=0;i<line.length;i++){
+    const u=(i-4.5)*.423+(i<5?-.07:.07)
+    lettering(u,.54,gy+.937+.022*sin(2.1*i),line[i],.47,.468,0x382d32,false,false,true)
+   }
+   for(let i=0;i<14;i++){
+    const u=(i-6.5)*.397,v=.932-.348*(u/2.56)**6+.049*sin(i*3.81)
+    const y=jwGroundHeight(...dot(u,v)),h=.363+.137*cos(1.984*i)+.133*abs(u)/2.57
+    const c=i%3===0?0x50693f:0x385a35
+    B(u,v,y-.099,.511,.52,h+.035,tint(c,.74),2)
+    B(u,v,y+h-.144,.456,.505,.209,c,2)
+    B(u-.041,v,y+h+.061,.326,.312,.083,tint(c,1.132),2)
+   }
   })
  })()
 
@@ -1448,7 +1647,7 @@ function jwCampusLife(site){
  }
  swYellowSeat(542.0,916.0,-28)
  swYellowSeat(528.0,926.5,-42)
- for(const [lx,lz] of [[549,911],[538,919],[526,928],[518,935],[533,907],[520,916]])swModernLamp(lx,lz)
+ for(const [lx,lz] of [[546,914],[538,919],[526,928],[518,935],[533,907],[523.6,918.3]])swModernLamp(lx,lz)
  stakedSapling(546.5,919.5,3.5)
  stakedSapling(534.0,929.0,3.8)
  stakedSapling(522.0,922.5,3.4)
@@ -1458,98 +1657,203 @@ function jwCampusLife(site){
  // Replace with backless reddish-brown wooden benches, 1 royal-blue 3x3 pop-up canopy tent,
  // and yellow Swedish stall bars (肋木架) beside the blue/silver pull-up & parallel bars.
  ;(function sportsFixtures(){
-  // 3 backless dark reddish-brown wooden-slat player benches along east track green strip
-  for(const [tx,tz] of [[672.6,818.0],[674.2,825.5],[676.0,834.0]]){
-   at(tx,tz,-104.4*rad,()=>{
-    const gy=max(0,jwGroundHeight(tx,tz))
-    soft(0,0,2.2,.7,0,.92)
-    B(0,0,gy+.42,1.95,.42,.06,0x7c4330,6)
-    for(const sx of duo)B(sx*.78,0,gy,.07,.38,.42,0x23272c,6)
+  // Work in each pitch's surveyed frame. Its east gate, fence and the
+  // finished grade all turn with this frame, unlike a fixed world bearing.
+  function sport(id,fn){
+   const [x,z,deg]=jwSurvey.sports[id]
+   at(x,z,-deg*rad,fn)
+  }
+  const level=(x,z)=>site.level(...dot(x,z))
+  function seat(x,z,blue=false){
+   at(x,z,H,()=>{
+    const left=level(-.751,0),right=level(.751,0)
+    const top=.407+max(left,right)
+    const steel=blue?0x293e53:0x322e2d
+    soft(0,0,2.082,.569,0,1.13)
+    for(let i=-2;i<=2;i++)
+     B(0,i*.087,top,1.977,.08,.047,blue?i%2?0x2a63a7:0x337ac5:i%2?0x814533:0x98513b,6)
+    B(0,0,top-.097,1.624,.065,.066,steel,6)
+    for(const s of duo){
+     const u=s*.751,y=s<0?left:right
+     B(u,0,y-.018,.142,.408,.069,steel,6)
+     B(u,0,y+.044,.103,.178,top-y-.08,steel,6)
+     B(u,0,top-.047,.103,.443,.049,steel,6)
+     for(const t of duo)B(u,.174*t,top+.046,.025,.024,.005,metal,6)
+    }
    })
   }
-  // 1 temporary royal-blue 3m x 3m folding canopy tent (sports-meet style)
-  at(673.2,809.5,-104.4*rad,()=>{
-   const gy=max(0,jwGroundHeight(673.2,809.5))
-   soft(0,0,3.2,3.2,0,.92)
-   for(const sx of duo)for(const sz of duo)B(sx*1.38,sz*1.38,gy,.06,.06,2.08,0xf0f2f2,6)
-   // Pyramidal royal-blue folding canopy
-   B(0,0,gy+2.06,3.0,3.0,.18,0x1e4fa3,6)
-   B(0,0,gy+2.24,2.2,2.2,.18,0x2359b5,6)
-   B(0,0,gy+2.42,1.25,1.25,.18,0x2862c7,6)
-   B(0,0,gy+2.60,.42,.42,.16,0x1e4fa3,6)
-   // Folding table underneath
-   B(0,0,gy+.72,1.6,.68,.05,0xe6e8eb,6)
-   for(const sx of duo)B(sx*.68,0,gy,.05,.56,.72,0x555c63,6)
+  sport(0,()=>{
+   // The south long-jump pit has a low kerb and loose green covers.
+   // The rolled end of each sheet leaves the granular bed visible.
+   at(16.57,41.716,0,()=>{
+    const w=3.241,d=1.078
+    for(const s of duo){
+     B(0,s*(d-.039),.006,2*w,.082,.063,0xc3bba7,6)
+     B(s*(w-.043),0,.006,.09,2*d-.082,.063,0xa7a192,6)
+    }
+    site.fill([[-3.157,-1],[3.157,-1],[3.157,1],[-3.157,1]].map(p=>dot(...p)),.037,0xcdb079,91,5)
+    for(const side of duo){
+     let prev
+     for(let i=0;i<=8;i++){
+      const v=(i-4)*.243,t=sin(i*1.347+side),length=side<0?2.567+.181*t:3.027+.084*t
+      const row=[
+       [.018,.038],[.124,.072],[.714,.061],[1.107,.083],
+       [1.266,.115],[1.388,.059],[length-.33,.079],
+       [length-.211,.17],[length-.12,.187],[length,.038]
+      ].map(([u,h],j)=>{
+       const edge=i===0||i===8||j===0||j===9
+       const x=side*(u+(edge||j>=6?0:.061*sin(i*.921+j*.21)))
+       return [...dot(x,v),edge?.038:h+.016*cos(i+j*.236)]
+      })
+      if(prev)for(let j=1;j<row.length;j++){
+       const mat=j===7||j===8?0x689c8a:j===5||j===9?0x32685e:0x4c8476
+       site.quad(prev[j-1],prev[j],row[j],row[j-1],mat,91,1,false)
+      }
+      prev=row
+     }
+    }
+   })
+   for(const v of [-15.231,-9.55,-3.873])seat(37.84,v)
+   // Leave the fence clear on all four sides of the temporary blue tent.
+   at(38.653,-22.753,0,()=>{
+    const silver=0xc7cdd0,blue=0x1c4e9c
+    soft(0,0,3.036,3.141,0,1.17)
+    for(const s of duo)for(const t of duo){
+     const u=1.406*s,v=1.406*t,y=level(u,v)
+     B(u,v,y-.014,.152,.149,.06,dark,6)
+     B(u,v,y+.039,.06,.06,2.142-y,0xe4e9eb,6)
+     for(const h of [.978,1.827,2.103])B(u,v,h,.086,.088,.094,0x59677b,6)
+     overheadBar(u,v,2.168,0,0,2.903,.044,silver)
+    }
+    for(let i=0;i<4;i++)at(0,0,H*i,()=>{
+     const p=(x,z,y)=>[...dot(x,z),y]
+     const a=p(-1.509,1.509,2.223),b=p(1.509,1.509,2.223),peak=p(0,0,2.957)
+     const m=p(0,1.509,2.191)
+     // Diamond sides meet the raised apex, with a slight dip at midspan.
+     const j=facets.i.length
+     site.tri(a,m,peak,0x225cb3,6,0,false)
+     site.tri(m,b,peak,0x2963ba,6,0,false)
+     // The fabric is visible from underneath as well as from the air.
+     for(const k of [j,j+3])facets.i.push(facets.i[k],facets.i[k+2],facets.i[k+1])
+     B(0,1.481,2.014,3.016,.058,.211,blue,6)
+     B(0,1.486,2.009,3.023,.064,.028,0x4173bf,6)
+     for(const s of duo){
+      overheadBar(s*1.408,1.398,1.877,0,1.398,2.139,.036,silver)
+      overheadBar(s*1.408,1.375,2.139,0,1.375,1.877,.036,silver)
+     }
+     B(0,1.387,1.865,.084,.079,.064,0x7e8996,6)
+    })
+    B(0,0,2.929,.123,.122,.074,blue,6)
+    // Tubular trestles, cross braces and an ivory fold-up tabletop.
+    at(.489,0,H,()=>{
+     B(0,0,.711,1.762,.689,.059,0xe4e6e4,6)
+     B(0,0,.657,1.639,.587,.055,0x91999e,6)
+     for(const s of duo){
+      B(s*.682,0,-.004,.068,.596,.065,dark,6)
+      for(const t of duo)overheadBar(s*.682,t*.269,.043,s*.534,t*.237,.682,.04,metal)
+      overheadBar(s*.62,0,.322,s*.224,0,.672,.032,metal)
+      B(s*.62,0,.309,.039,.532,.041,metal,6)
+     }
+    })
+   })
+   // Flat strip on the stadium side of the crowned grass, just south
+   // of the entrance. Keep the centre of the access path unobstructed.
+   at(38.587,10.646,H,()=>{
+    const ocean=0x2d6197,sun=0xe8b525
+    const y=.088
+    B(0,0,-.012,5.622,2.699,.084,0x274b43,6)
+    B(0,0,.071,5.618,2.694,.017,0x528b77,6)
+    for(const s of duo)B(0,s*1.327,.088,5.617,.04,.005,0x74998a,6)
+    for(const s of duo)B(2.811*s,0,.088,.031,2.607,.005,0x74998a,6)
+    function post(x,z,h,c){
+     B(x,z,y,.159,.162,.064,dark,6)
+     B(x,z,y+.053,.082,.081,h-.041,c,6)
+     B(x,z,y+h-.014,.096,.097,.05,0x455461,6)
+    }
+    for(const x of [-2.195,-.921,.354])post(x,-.694,x<0?2.297:1.978,ocean)
+    for(const [x,h] of [[-1.558,2.267],[-.284,1.939]]){
+     B(x,-.694,h,1.286,.052,.052,metal,6)
+     for(const s of duo)B(x+s*.567,-.694,h-.022,.115,.093,.096,ocean,6)
+    }
+    for(const z of [.384,.98]){
+     for(const x of [-1.694,-.221])post(x,z,1.114,ocean)
+     B(-.958,z,1.229,1.825,.061,.059,metal,6)
+    }
+    for(const x of [1.243,2.391])post(x,-.367,2.326,sun)
+    for(let j=0;j<7;j++)B(1.817,-.367,.377+j*.309,1.165,.059,.061,sun,6)
+   })
   })
-  // Outdoor calisthenics / pull-up, parallel bars & yellow Swedish stall bars (肋木架)
-  at(673.2,844.5,14.4*rad,()=>{
-   const gy=max(0,jwGroundHeight(673.2,844.5))
-   B(0,0,gy,5.2,1.9,.08,0x498f6d,12) // teal/green poured-rubber safety mat
-   for(const sx of [-2.1,-.85,.4])B(sx,-.32,gy+.08,.09,.09,2.15,0x2663a8,6)
-   B(-1.475,-.32,gy+2.16,1.32,.07,.07,metal,6)
-   B(-.225,-.32,gy+1.84,1.32,.07,.07,metal,6)
-   for(const sx of [-1.45,-.15])for(const sz of [.28,.62])B(sx,sz,gy+.08,.07,.07,1.22,0x2663a8,6)
-   for(const sz of [.28,.62])B(-.8,sz,gy+1.28,1.36,.06,.06,metal,6)
-   // Bright safety-yellow Swedish stall bars (肋木架)
-   for(const sx of [1.15,2.25])B(sx,-.15,gy+.08,.09,.09,2.32,0xe8b525,6)
-   for(let r=0;r<7;r++)B(1.70,-.15,gy+.36+r*.30,1.12,.06,.06,0xe8b525,6)
+  // Rule sheets face the approach paths beside the gates. Benches stay
+  // in the strips between the painted sidelines and the floodlight masts.
+  function notice(x,z,label){
+   at(x,z,H,()=>{
+    const green=0x215948
+    for(const s of duo){
+     const u=s*.619,y=level(u,0)
+     B(u,0,y-.023,.173,.196,.137,0x83887d,6)
+     B(u,0,y+.093,.078,.086,1.921-y,green,6)
+    }
+    B(0,0,.821,1.234,.078,1.175,green,6)
+    B(0,.044,.892,1.104,.033,.805,0xebeadd,6)
+    B(0,.011,1.993,1.398,.234,.056,0x173e35,6)
+    lettering(0,.055,1.84,label,1.003,.169,chalk,false,false)
+    for(let i=0;i<7;i++){
+     const h=.991+i*.094
+     B(-.436,.064,h,.041,.008,.04,green,6)
+     const w=.688+(i%3)*.063
+     B(-.367+w*.5,.064,h+.009,w,.008,.022,0x868e8b,6)
+    }
+   })
+  }
+  sport(1,()=>{seat(21.808,12.096,true);notice(22.951,5.857,'篮球场须知')})
+  sport(2,()=>seat(10.886,-14.54,true))
+  sport(3,()=>{
+   for(const s of duo)seat(15.052,s*5.506,true)
+   notice(16.166,-2.764,'网球场须知')
   })
-  // Low court player benches & rule noticeboards (omitted unverified tennis umpire chairs)
-  function courtBench(x,z,ang){
-   at(x,z,ang*rad,()=>{
-    const gy=max(0,jwGroundHeight(x,z))
-    B(0,0,gy+.42,2.1,.42,.07,0x2c68b8,6)
-    for(const s of duo)B(s*.85,0,gy,.08,.38,.42,dark,6)
-   })
-  }
-  function courtRuleBoard(x,z,ang,label){
-   at(x,z,ang*rad,()=>{
-    const gy=max(0,jwGroundHeight(x,z))
-    for(const s of duo)B(s*.52,0,gy,.08,.08,1.95,0x27523a,6)
-    B(0,0,gy+.82,1.02,.08,1.06,0x27523a,6)
-    B(0,.045,gy+.90,.92,.02,.88,chalk,6)
-    lettering(0,.06,gy+1.66,label,.78,.12,0x1d4b32,false,false)
-   })
-  }
-  courtBench(623.0,952.5,-23)
-  courtBench(630.5,938.5,-23)
-  courtBench(588.5,899.0,-24)
-  courtBench(672.0,730.0,95)
-  courtRuleBoard(627.5,926.5,-23,'网球场须知')
-  courtRuleBoard(673.5,738.5,95,'篮球场须知')
  })()
 
  // H. Regulated Shared-Bike Parking Bay + Real parkJW Bicycles (Gymnasium plaza edge)
  ;(function gymBikeBay(){
-  const bx=692.0,bz=869.5,ba=-18
-  at(bx,bz,ba*rad,()=>{
-   const gy=max(0,jwGroundHeight(bx,bz))
-   B(0,0,gy+.01,6.2,2.1,.015,0xf2f0e6,6)
-   B(0,0,gy+.018,5.96,1.86,.012,0xb8b5ae,6)
-   // Blue "非机动车停放区" sign pole
-   B(-3.2,0,gy,.07,.07,2.12,metal,6)
-   B(-3.2,0,gy+1.78,.54,.05,.54,fudanBlue,6)
-   at(-3.2,0,0,()=>lettering(0,.032,2.05,'P 停',.38,.16,chalk,false,true))
-   at(-3.2,0,PI,()=>lettering(0,.032,2.05,'P 停',.38,.16,chalk,false,true))
+  // Share the pool apron frame with jwPoolApron. The tiles end at the
+  // mitred kerb, before the lawn. Keep the drain cover and cross bands free.
+  at(692,877,43.56*rad,()=>{
+   const x=3.953,z=-8.34,step=.931
+   for(const s of duo)B(x+s*1.008,z,.064,.054,5*step+.062,.004,chalk,6)
+   for(let i=0;i<=5;i++){
+    const v=z+(i-2.5)*step
+    B(x,v,.064,1.956,.054,.004,chalk,6)
+    if(i<5)parkJW(x,v+step*.5,.063,[.015,-.079,.057,-.037,.018][i],900+i,false,-1,false)
+   }
+   at(4.852,-11.338,-H,()=>{
+    B(0,0,.061,.216,.195,.082,dark,6)
+    B(0,0,.142,.065,.065,1.93,metal,6)
+    B(0,0,1.651,.616,.072,.616,chalk,6)
+    B(0,0,1.675,.566,.086,.566,fudanBlue,6)
+    doubleText(.061,1.951,'P',.362,.409,chalk,false)
+   })
   })
-  // 5 neat parked campus bicycles using existing wheels.js helper
-  for(let i=0;i<5;i++){
-   const ang=-18*rad,dx=-2.1+i*1.05
-   const px=bx+cos(ang)*dx,pz=bz-sin(ang)*dx
-   parkJW(px,pz,max(0,jwGroundHeight(px,pz)),ang+H,900+i,false,-1,false)
-  }
  })()
 
- // I. Expert Guest House (数学中心专家楼) Porch Planters, Lanterns & Building Sign
+ // The pair of planters stands inside the turning loop, alongside the porch.
  at(821.447,1070.081,0,()=>{
-  const gy=max(0,jwGroundHeight(821.447,1070.081))
   for(const s of duo){
-   B(s*3.4,10.2,gy,.72,.72,.52,0x784c3a,6)
-   B(s*3.4,10.2,gy+.52,.58,.58,.92,0x3f6b32,2)
+   const x=s*3.61,z=7.86,y=jwGroundHeight(...dot(x,z))
+   soft(x,z,1.029,.889,0,.8)
+   B(x,z,y-.051,.517,.517,.176,0x684331,6)
+   B(x,z,y+.121,.592,.592,.295,0x87573e,6)
+   B(x,z,y+.416,.657,.657,.087,0xaa7253,6)
+   B(x,z,y+.497,.565,.565,.024,0x413329)
+   B(x,z,y+.515,.081,.081,.31,0x553c2d,6)
+   B(x,z,y+.689,.615,.567,.474,0x38532f,2)
+   B(x,z,y+.813,.717,.661,.28,0x466e38,2)
+   B(x,z,y+1.146,.395,.429,.122,0x51713f,2)
   }
-  B(-5.8,14.5,gy,.14,.14,1.92,dark,6)
-  B(-5.8,14.5,gy+1.45,1.25,.10,.52,0x1f4b8e,4)
-  lettering(-5.8,14.56,gy+1.71,'数学中心专家楼',1.08,.14,chalk,false,true)
+  const gy=jwGroundHeight(...dot(-5.8,14.5))
+  B(-5.8,14.5,gy-.027,.102,.102,1.87,dark,6)
+  B(-5.8,14.5,gy+1.416,1.47,.112,.466,0xe4e1d8,6)
+  B(-5.8,14.5,gy+1.444,1.42,.124,.412,0x1f4b8e,6)
+  at(-5.8,14.5,0,()=>doubleText(.074,gy+1.655,'数学中心专家楼',1.278,.156,chalk,false))
  })
  for(const s of duo)bollardLamp(821.447+s*5.2,1084.2,true)
 
@@ -1558,67 +1862,296 @@ function jwCampusLife(site){
  // SCIENCE / LAW COURTYARDS (Archive 05,07,09,11,15,16,18-21)
  // ============================================================
 
- // Reusable outdoor cafe patio table with 2 benches & octagonal parasol
- function patioSet(x,z,ang,canopyCol=0x2c6e5e){
-  at(x,z,ang*rad,()=>{
-   const gy=max(0,jwGroundHeight(x,z))
-   soft(0,0,2.4,2.4,0,.92)
-   disc(0,0,gy+.04,.22,.06,dark,6,8)
-   B(0,0,gy+.10,.08,.08,2.22,metal,6)
-   // Tabletop & 2 wooden bench flanks
-   disc(0,0,gy+.72,.64,.06,0xd6cbb8,6,12)
+ // Two dark-green parasols against the fluted wall in the 26:21 approach.
+ // Work in the dining hall frame so the seats rest on the raised podium.
+ function diningParasol(u,z,col){
+  at(u,z,0,()=>{
+   const iron=0x354441,oak=0x936545,base=0x6d7470
+   B(0,0,0,.454,.434,.063,base,6)
+   B(0,0,.063,.185,.172,.128,0x65716b,6)
+   B(0,0,.19,.055,.055,2.263,iron,6)
+   B(0,0,.325,.103,.103,.36,metal)
+   B(0,0,.658,.441,.454,.057,iron)
+   disc(0,0,.711,.393,.054,0xb9af91,0,10)
    for(const s of duo){
-    B(0,s*.82,gy+.42,1.18,.34,.06,0x9e6c45,6)
-    for(const u of duo)B(u*.44,s*.82,gy,.06,.28,.42,dark,6)
+    const x=s*.679
+    B(x,0,0,.252,.297,.038,base,6)
+    B(x,0,.024,.074,.074,.364,iron)
+    B(x,0,.363,.273,.414,.047,iron)
+    for(let j=-1;j<=1;j++)B(x+.119*j,0,.408,.111,.429,.038,j?oak:0xb08257)
+    for(const t of duo)overheadBar(x+s*.126,.161*t,.387,x+s*.214,.161*t,.722,.034,iron)
+    for(let j=0;j<2;j++)B(x+s*(.194+.021*j),0,.584+.099*j,.043,.435,.089,j?oak:0x9e7048)
    }
-   // Layered umbrella canopy
-   disc(0,0,gy+2.18,1.18,.08,canopyCol,6,8)
-   disc(0,0,gy+2.26,.82,.09,tint(canopyCol,1.08),6,8)
-   disc(0,0,gy+2.35,.32,.08,tint(canopyCol,1.14),6,8)
-   B(0,0,gy+2.43,.08,.08,.09,metal,6)
+   const r=.917,top=2.456,drop=.329
+   for(let i=0;i<4;i++)at(0,0,i*H,()=>{
+    const roof=i%2?col:tint(col,1.087)
+    for(let j=0;j<7;j++){
+     const t=(j+.5)/7
+     B(0,t*r,top-drop*t-.013,hypot(r,drop)/7+.005,t*r*2+.022,.029,roof,overheadSteel,atan2(-drop,r),-H)
+    }
+    B(0,r,top-drop-.098,r*2+.006,.027,.105,tint(col,.873))
+    B(0,r+.009,top-drop-.092,r*2+.007,.024,.022,0x306754)
+    overheadBar(0,0,top-.026,r,r,top-drop-.036,.023,iron)
+    overheadBar(0,0,1.991,.637,.637,2.186,.021,base)
+    overheadBar(0,0,top+.008,r,r,top-drop+.011,.018,tint(col,1.21))
+   })
+   B(0,0,top-.055,.252,.252,.063,col)
+   B(0,0,top,.077,.077,.081,iron,6)
   })
  }
 
- // Reusable blue/cream campus outdoor fitness station (健身路径器材)
- function fitnessCluster(x,z,ang){
-  at(x,z,ang*rad,()=>{
-   const gy=max(0,jwGroundHeight(x,z))
-   soft(0,0,5.2,2.4,0,.92)
-   B(0,0,gy,4.8,1.9,.06,0x8c9e7e,12)
-   const yel=0xe8a825,blu=0x1f5ca8
-   // 1. Tai-chi spinning wheel station
-   B(-1.6,0,gy+.06,.12,.12,1.58,blu,6)
-   for(const s of duo){
-    disc(-1.6+s*.28,.22,gy+1.26,.28,.05,yel,6,10)
-    disc(-1.6+s*.28,.26,gy+1.26,.16,.06,blu,6,8)
+ // Exercise court and double table bay. The three axes on each machine
+ // are fixed to the same uprights as their bearings and foot rails.
+ function exerciseBay(){
+  const blue=0x215891,cap=0x17416b,gold=0xf2b42d,shoe=0x495563
+  function mast(x,z,h){
+   B(x,z,0,.239,.232,.047,cap,6)
+   B(x,z,.042,.158,.146,.113,gold,6)
+   B(x,z,.142,.108,.104,h-.142,blue,6)
+   B(x,z,h-.014,.128,.129,.058,gold,6)
+   B(x,z,h+.044,.091,.102,.027,cap,6)
+  }
+  // Upright hand wheels with a common spindle. A horizontal disc would
+  // leave both rotors floating in front of the blue post.
+  mast(-1.718,-.352,1.42)
+  B(-1.718,-.347,1.124,.875,.096,.092,blue,6)
+  for(const s of duo){
+   const x=-1.718+s*.415
+   B(x,-.196,1.102,.112,.384,.13,cap,6)
+   B(x,.019,1.11,.14,.119,.122,gold,6)
+   for(let j=0;j<12;j++){
+    const a=j*PI/6,b=(j+1)*PI/6
+    overheadBar(x+.31*cos(a),.047,1.17+.31*sin(a),x+.31*cos(b),.047,1.17+.31*sin(b),.047,gold)
+    if(j%4===1)overheadBar(x,.047,1.17,x+.31*cos(a),.047,1.17+.31*sin(a),.039,blue)
    }
-   // 2. Waist twister triple-disc pad
-   B(0,0,gy+.06,.12,.12,1.25,blu,6)
-   for(let i=-1;i<=1;i++){
-    B(i*.42,.38,gy+.06,.08,.08,.18,blu,6)
-    disc(i*.42,.38,gy+.24,.20,.05,yel,6,10)
-   }
-   // 3. Space walker / air stride frame
-   B(1.6,-.12,gy+.06,.12,.12,1.38,blu,6)
-   for(const s of duo){
-    overheadBar(1.6+s*.22,-.12,gy+1.22,1.6+s*.22,.28,gy+.22,.05,yel)
-    B(1.6+s*.22,.32,gy+.18,.18,.32,.06,dark,6)
-   }
-  })
+   B(x+s*.23,.112,1.328,.064,.166,.067,cap,6)
+  }
+  // Three swivel pads and a bent grab rail with black grips.
+  mast(0,-.362,1.109)
+  for(const i of [-1,0,1]){
+   const x=i*.463,z=i?.174:.47
+   overheadBar(0,-.362,.089,x,z,.089,.092,blue)
+   B(x,z,.063,.104,.105,.135,cap,6)
+   disc(x,z,.173,.202,.054,gold,6,7)
+   for(const dz of [-.098,0,.098])B(x,z+dz,.224,dz?.261:.329,.027,.011,shoe,6)
+  }
+  B(0,-.361,.984,.855,.076,.075,gold,6)
+  for(const s of duo){
+   overheadBar(s*.412,-.363,1.02,s*.641,-.12,1.022,.074,gold)
+   overheadBar(s*.65,-.12,1.022,s*.68,.135,1.022,.082,shoe)
+  }
+  // Twin suspended platforms, with front and rear pivots at each post.
+  for(const s of duo){
+   const x=1.67+s*.477,foot=1.67+s*.228
+   mast(x,-.27,1.264)
+   B(x,-.095,1.107,.076,.43,.08,gold,6)
+   B(x,.138,1.091,.136,.133,.123,cap,6)
+   overheadBar(x,.136,1.154,x,.351,.201,.064,gold)
+   overheadBar(x,.351,.199,foot,.351,.199,.079,blue)
+   B(foot,.34,.178,.252,.394,.068,cap,6)
+   for(let k=-1;k<=1;k++)B(foot,.34+k*.096,.245,.181,.028,.01,metal,6)
+  }
+  B(1.67,-.27,1.187,.955,.064,.067,gold,6)
+  B(1.67,-.27,1.181,.418,.074,.079,shoe,6)
+  soft(0,.117,4.869,1.55,0,.73)
  }
-
- // Reusable blue outdoor ping-pong table (室外乒乓球台)
- function pingPongTable(x,z,ang){
-  at(x,z,ang*rad,()=>{
-   const gy=max(0,jwGroundHeight(x,z))
-   soft(0,0,3.2,2.0,0,.92)
-   for(const sx of duo)for(const sz of duo)B(sx*1.05,sz*.56,gy,.08,.08,.74,dark,6)
-   B(0,0,gy+.74,2.74,1.52,.06,0x1d5ca8,6)
-   B(0,0,gy+.805,2.70,.03,.008,chalk,6)
-   for(const s of duo)B(0,s*.74,gy+.805,2.70,.035,.008,chalk,6)
-   for(const s of duo)B(s*1.35,0,gy+.805,.035,1.50,.008,chalk,6)
-   B(0,0,gy+.80,.025,1.62,.16,0xf0f2f2,6)
-  })
+ function outdoorTable(){
+  const blue=0x185c99,edge=0x154a70,foot=0x457da0
+  soft(0,0,3.06,1.91,0,.77)
+  for(const s of duo){
+   const x=s*.88
+   B(x,0,.026,.174,1.275,.055,edge,6)
+   B(0,s*.569,.623,2.433,.056,.091,edge,6)
+   for(const t of duo){
+    B(x,t*.535,0,.235,.17,.033,metal,6)
+    B(x,t*.5,.061,.104,.091,.585,foot,6)
+    overheadBar(x,t*.497,.216,x*.56,t*.527,.637,.064,foot)
+   }
+   B(x,0,.363,.102,1.033,.081,blue,6)
+   B(s*.686,0,.69,1.367,1.525,.036,edge,6)
+   B(s*.686,0,.725,1.367,1.525,.039,blue,6)
+   B(s*1.348,0,.764,.022,1.497,.005,chalk,6)
+   B(0,s*.743,.764,2.68,.021,.005,chalk,6)
+   B(0,s*.797,.707,.057,.161,.073,edge,6)
+   B(0,s*.844,.748,.041,.038,.191,bright,6)
+  }
+  B(0,0,.765,2.667,.014,.004,chalk,6)
+  // Dark mesh, a pale selvedge and three horizontal strands.
+  B(0,0,.781,.016,1.66,.125,0x405a6b,6)
+  B(0,0,.903,.032,1.688,.023,chalk,6)
+  for(let j=-8;j<=8;j++)B(0,j*.095,.781,.019,.009,.124,0x233e55,6)
+  for(let j=0;j<3;j++)B(0,0,.795+j*.042,.022,1.664,.008,0x243b51,6)
+ }
+ function courtPad(x,z,w,d,y,c,bevel){
+  // A single top surface with clipped corners, edging flush on the long
+  // sides. No coplanar overlay across the pavement.
+  const r=.14,pts=[[-w/2+r,-d/2],[w/2-r,-d/2],[w/2,-d/2+r],[w/2,d/2-r],[w/2-r,d/2],[-w/2+r,d/2],[-w/2,d/2-r],[-w/2,-d/2+r]]
+  const p=(u,v,h)=>[...dot(x+u,z+v),h,u,v],origin=p(0,0,y)
+  for(let i=0;i<8;i++){
+   const a=pts[i],b=pts[(i+1)%8],l=p(...a,y),q=p(...b,y)
+   site.tri(l,q,origin,c,91,1)
+   site.quad(l,q,p(...b,bevel),p(...a,bevel),0x747368,89,1,false)
+  }
+  reserve(...dot(x,z),w,d,A)
+ }
+ // The side paths at the wisteria court have a 108 mm rim. Match that
+ // rim at both ends of the transfer strip, with a shallow fall to each bay.
+ function courtApron(left){
+  const low=11.695,high=13.116,edge=v=>left?-1.7061+.07494*(v-11.4544):.2161+.08127*(v-11.0823)
+  const point=(u,v,h)=>[...dot(u,v),h,u,v],tip=left?-2.82:3.74
+  const a=point(edge(low),low,.108),b=point(edge(high),high,.108)
+  const c=point(tip,high,.077),d=point(tip,low,.077),drop=p=>[p[0],p[1],-.008,p[3],p[4]]
+  site.quad(a,b,c,d,0xc5bdae,91,0)
+  for(const [l,r] of [[b,c],[d,a]])site.quad(l,r,drop(r),drop(l),0x8d8a83,89,1,false)
+  reserve(...dot((tip+edge(12.4))*.5,12.4),abs(tip-edge(12.4)),1.44,A)
+ }
+ // The dormitory court, looking from the canteen toward Building 4.
+ // Campus construction archive, Dec 2023, aerial and west elevation:
+ // two lines of staked deciduous trees, low borders and two open wells.
+ function dormGarden(){
+  const oldSeed=seed
+  seed=54723648
+  function stake(u,v,h,spec=.579){
+   const y=site.level(...dot(u,v))
+   at(u,v,0,()=>{
+    tree(0,0,h,spec,{planted:true,soil:.41,crown:.83,trunk:.32,clearance:.23})
+    const height=1.53+h*.036
+    const wrap=h>5.41?.191:.169
+    B(0,0,.223,wrap,wrap,height-.245,0xc5975b,6)
+    for(let j=0;j<6;j++)B(0,0,.274+j*(height-.331)/6,wrap+.01,wrap+.01,.034,0xa3733d,6)
+    for(let i=0;i<3;i++){
+     const a=i*TAU/3+.19,x=.758*cos(a),z=.758*sin(a)
+     const level=site.level(...dot(x,z))-y
+     overheadBar(x,z,level-.035,x*.059,z*.059,height+.069,.042,0xd5a259)
+     B(x,z,level-.016,.077,.077,.132,0x865935,6)
+    }
+    B(0,0,height-.093,.224,.217,.073,0x795e3d,6)
+    B(0,0,height+.005,.235,.229,.029,0x6b7550,6)
+   },y-.009)
+  }
+  function border(u,v,len,rot=0,h=.448){
+   at(u,v,rot,()=>{
+    const n=ceil(len/.725),d=len/n
+    B(0,0,-.014,len,.463,.184,0x564635,6)
+    B(0,0,.094,len,.594,h*.556,0x426437,2)
+    for(let j=0;j<n;j++){
+     const x=d*(j+.5-n/2),tone=j%4
+     B(x,.023*sin(j*5),.186,d+.041,.58+.073*cos(j),h*(.587+.159*sin(j*3.8)),[0x699042,0x739841,0x588438,0x689136][tone],2)
+     if(j%2)B(x+.073,.213,.296,d*.673,.26,h*.44,0x779e44,2)
+    }
+    soft(0,0,len+.12,.872,0,.67)
+   })
+  }
+  function well(x,z,rot,w,d,h,open=false){
+   at(x,z,rot,()=>{
+    B(0,0,-.012,w,d,.135,0x736d60,6)
+    B(0,0,.12,w-.182,d-.182,.039,0x393e40,6)
+    for(const s of duo){
+     B(0,s*(d*.5-.068),.108,w,.136,h,0xd4c09e,12)
+     B(0,s*(d*.5-.068),h+.108,w+.061,.191,.082,0xeee1c5,6)
+     if(!open||s>0){
+      B(s*(w*.5-.068),0,.108,.136,d-.272,h,0xdac5a2,12)
+      B(s*(w*.5-.068),0,h+.108,.193,d-.129,.082,0xe6d8bd,6)
+     }
+     B(0,s*(d*.5-.156),h-.124,w-.244,.048,.081,0xaca693,6)
+    }
+    if(open){
+     // Darkening successive treads keeps the entry legible above the
+     // terrain mesh without opening a false passage below the campus.
+     for(let j=0;j<8;j++){
+      const u=-w*.5+(j+.5)*(w-.185)/8
+      B(u,0,.152,(w-.185)/8,d-.295,.095-j*.01,tint(0xb29f86,1-.082*j),6)
+     }
+     for(const s of duo){
+      const v=s*(d/2-.205)
+      overheadBar(-w/2+.13,v,.949,w/2-.335,v,.362,.046,0x9c9589)
+      B(-w/2+.13,v,.185,.04,.04,.771,0x938878,6)
+     }
+    }else{
+     const n=ceil((w-.28)/.155)
+     for(let j=0;j<n;j++)B((j+.5-n/2)*(w-.28)/n,0,h-.037,.043,d-.258,.065,0x6b7778,6)
+     for(const z of [-.33,.33])B(0,z,h-.054,w-.243,.044,.029,0x465055,6)
+    }
+    soft(0,0,w+.39,d+.327,0,.81)
+    reserve(...dot(0,0),w,d,A)
+   })
+  }
+  for(let [i,x] of [-31.72,-26.66,-20.733,-14.51].entries()){
+   stake(x,-7.149,5.48+.34*(i%3),.423+i*.044)
+   stake(x+.243,-4.119,5.123+.53*(i%2),.571+i*.029)
+  }
+  for(let j=0;j<3;j++)stake(-10.26,-7.645+2.103*j,4.712+.317*j,.638-.073*j)
+  stake(-2.746,-7.838,5.971,.448)
+  stake(-2.528,-3.822,5.438,.543)
+  well(-37.622,-4.993,-H,3.173,1.923,.83,true)
+  well(-4.105,-5.792,0,2.672,1.466,.951,true)
+  B(-37.622,-7.136,-.01,1.821,1.121,.197,0xbaa993,12)
+  B(-35.754,-7.342,-.01,1.776,.713,.15,0xc2baa6,12)
+  B(-5.804,-5.792,-.01,.748,1.446,.194,0xbcb2a0,12)
+  border(-4.48,-3.331,3.014,0,.336)
+  border(-4.22,-8.15,2.816,0,.323)
+  // Low dressed stone returns. The timber coping stops at each crossing.
+  for(const [x,l] of [[-23.173,19.268],[-9.545,2.536]])for(const v of [-8.586,-2.738]){
+   B(x,v,-.01,l,.143,.183,0xb9b09f,6)
+   B(x,v,.173,l+.036,.156,.049,0xd6d0c5,6)
+  }
+  for(const u of [-33.221,-13.068,-11.263,-7.827]){
+   B(u,-5.633,-.01,.124,4.841,.177,0xb8b2a7,6)
+   B(u,-5.633,.166,.16,4.887,.056,0xdad5cb,6)
+  }
+  for(let j=0;j<3;j++){
+   const x=-31.786+2.373*j
+   B(x,-2.985,-.01,2.371,.494,.356,0x9e8770,6)
+   for(let k=0;k<5;k++)B(x,-3.198+k*.105,.345,2.352,.099,.067,k%2?0x99634b:0xa77155,6)
+  }
+  for(const [x,v] of [[-23.12,-4.962],[-20.518,-7.809]]){
+   B(x,v,-.017,.812,.778,.098,0xb3b39f,6)
+   B(x,v,.081,.619,.616,.023,0x909995,6)
+   B(x+.168,v,.103,.091,.04,.013,0x555f63,6)
+  }
+  for(const [x,v] of [[-32.75,-3.33],[-13.467,-3.297],[-8.332,-3.456],[-4.621,-3.995],[-21.161,-8.172]]){
+   const y=site.level(...dot(x,v))
+   B(x,v,y-.028,.143,.141,.233,0x4a5056,6)
+   B(x,v,y+.182,.049,.049,1.298,0x303844,6)
+   for(const s of duo)overheadBar(x,v,y+1.394,x+s*.144,v,y+1.592,.031,metal)
+   B(x,v,y+1.562,.283,.267,.038,0xffe3ab,bulb,.68)
+   B(x,v,y+1.597,.341,.297,.044,0x67717a,6)
+   B(x,v,y+1.639,.256,.228,.029,0x89959b,6)
+  }
+  for(const [x,l] of [[-35.197,6.753],[-27.247,3.657],[-15.13,2.252],[-6.212,9.15]])border(x,5.22,l)
+  border(7.514,-7.099,9.416,H)
+  border(7.544,9.048,8.475,H)
+  // The long slot along the river-facing entrance lane.
+  well(-5.04,-31.562,H,15.208,1.312,.437)
+  border(-3.734,-31.46,14.793,H,.311)
+  for(let j=0;j<3;j++)stake(-5.036,-18.716-1.842*j,4.216+j*.344,.604+j*.053)
+  seed=oldSeed
+ }
+ function residenceNotice(u,v,a,title,color){
+  const y=site.level(...dot(u,v))
+  at(u,v,a,()=>{
+   const steel=0x394c55
+   for(const s of duo){
+    B(s*.783,0,-.026,.231,.276,.086,0x918c81,6)
+    B(s*.783,0,.049,.096,.114,1.963,steel,6)
+    B(s*.783,0,.101,.138,.144,.21,metal,6)
+   }
+   B(0,0,.677,1.567,.109,1.245,color,6)
+   B(0,0,1.992,1.89,.425,.047,steel,6)
+   B(0,.015,2.039,1.905,.446,.052,tint(color,1.236),6)
+   B(0,.202,1.952,1.879,.062,.044,metal,6)
+   for(const side of duo)at(0,0,side>0?0:PI,()=>{
+    B(0,.056,.742,1.439,.027,.833,0xd7dbcd,6)
+    lettering(0,.063,1.744,title,1.34,.165,chalk,false,true)
+    for(let i=0;i<3;i++){
+     const x=(i-1)*.433
+     B(x,.074,.84,.388,.019,.652,0xf9f6e9,6)
+     B(x,.085,1.377,.288,.012,.052,[color,0xb04e40,0x7a9699][i],6)
+     for(let j=0;j<4;j++)B(x,.085,1.28-j*.087,.294-(j===3?.09:0),.011,.024,0x83949b,6)
+    }
+   })
+   soft(0,0,1.976,.56,0,.66)
+  },y)
  }
 
  // Reusable dark/blue college or canteen announcement board
@@ -1637,85 +2170,172 @@ function jwCampusLife(site){
   })
  }
 
- // A. Jiangwan South Canteen (18_江湾食堂): patio parasols, flanking palm planters & menu board
- patioSet(752.5,722.0,35,0x2c6e5e)
- patioSet(757.5,726.5,35,0x9e3b2e)
- patioSet(762.0,731.0,35,0x2c6e5e)
- noticeBoard(746.5,716.0,-145,'江湾食堂导览',0x8a3026)
+ // The front steps and the handrail ramp share an open through-line
+ // at v=15.167. Keep all furniture in the recess behind it.
+ at(886.992,351.611,49*rad,()=>{
+  diningParasol(-18.142,14.253,0x245b48)
+  diningParasol(-14.429,14.253,0x1c5846)
+  // Delivery bollards at the back of the side terrace, off the drive.
+  for(let i=0;i<4;i++){
+   const z=5.486+1.542*i
+   B(-22.316,z,0,.181,.178,.064,0x384046,6)
+   B(-22.316,z,.057,.093,.093,.614,0x363f44,6)
+   B(-22.316,z,.485,.101,.101,.074,0xe6dec7)
+   B(-22.316,z,.662,.108,.108,.039,0x71747a,6)
+  }
+ },.476)
+ // The fitted notice panels and planters already flank the north-facing
+ // doors of the old dining hall. Keep its landing and the stairs clear.
 
- // B. Jiangwan North Dining (19_江湾北食堂): bollards, patio parasols & canteen board
- patioSet(874.5,369.5,-49,0x265c8c)
- patioSet(880.0,365.0,-49,0x2c6e5e)
- noticeBoard(871.0,371.5,-49,'江湾北食堂',0x265c8c)
- for(let j=0;j<6;j++){
-  const u=j*1.6
-  B(870.5+u*.66,368.5-u*.75,max(0,jwGroundHeight(870.5,368.5)),.12,.12,.72,0x2c333b,6)
- }
+ // C. North Dorms 1–4. Backrests face the three planting strips,
+ // leaving the walk to the doors and both carriageways unobstructed.
+ parkBench(927.096,326.068,49)
+ parkBench(941.634,309.344,49)
+ parkBench(937.788,313.738,49)
+ at(945,300,49*rad,()=>{
+  dormGarden()
+  residenceNotice(-9.54,-2.159,0,'北区宿舍公告',fudanBlue)
+  courtPad(-17.74,-1.03,5.33,2.44,.077,0x71897b,.043)
+  at(-17.74,-1.03,0,exerciseBay,.077)
+ })
 
- // C. North Dorms 1-4 (20_江湾北区学生宿舍 — reusing existing 2/4 totems, NO duplicates)
- parkBench(938.0,304.5,-49)
- parkBench(946.0,297.0,-49)
- parkBench(956.0,308.0,131)
- noticeBoard(942.5,301.0,-49,'北区宿舍公告',0x1f4b8e)
- fitnessCluster(934.0,306.5,-49)
-
- // D. Old Living Area (21_江湾生活园区): outdoor ping-pong tables & fitness corner
- pingPongTable(361.5,844.0,28)
- pingPongTable(365.5,839.5,28)
- fitnessCluster(366.5,834.0,28)
- noticeBoard(365.5,841.0,118,'园区生活公告',0x2a6d5b)
+ // D. Old Living Area. Leave the three surveyed branches around the
+ // wisteria clear. The sports bays share the eastern garden walk.
+ at(364,841,-29.366*rad,()=>{
+  residenceNotice(1.78,9.502,-H,'园区生活公告',0x246153)
+  courtPad(-5.48,12.41,5.32,2.44,.077,0x778f80,-.009)
+  at(-5.48,12.41,0,exerciseBay,.077)
+  courtPad(7.08,11.58,6.68,6.13,.077,0x809790,-.009)
+  for(const side of duo)at(7.08,11.58+side*1.531,0,outdoorTable,.077)
+  courtApron(true)
+  courtApron(false)
+ })
 
  // E. Science & Law Courtyards (Archive 05, 07, 09, 11, 15, 16)
- // Chemistry Building (09_化学楼): noticeboard, potted shrubs & benches
- noticeBoard(1271.5,392.0,-78,'化学系公告',0x1f4b8e)
- parkBench(1273.5,409.5,12)
- parkBench(1265.0,408.0,12)
- woodPlanter(1276.5,387.5,12,.94,.72)
- woodPlanter(1283.5,386.0,12,.94,.72)
+ // Chemistry Building (09-04). The boxes end at the last bronze flute,
+ // leaving the extinguishers, the cargo tricycle and the glass doors clear.
+ for(const s of duo)woodPlanter(...jwWorld(1283,385.45,12.15,4.121*s,3.119),-12.15,.818,.614)
+ // The seats follow the circular apron tangent. Set both feet on the turf
+ // shoulder, clear of the vertical coping and the walk behind the grass.
+ for(const a of [-23,-53]){
+  const r=10.382
+  parkBench(...jwWorld(1283,385.45,12.15,r*sin(a*rad),16.173+r*cos(a*rad)),a-12.15)
+ }
+ // Two-sided board just inside the planting on the west verge. The long
+ // axis is parallel to the pavement. Leave the entire paving width exposed.
+ at(1283,385.45,-12.15*rad,()=>at(-10.324,10.143,0,()=>{
+  const y=site.level(...dot(0,0)),rim=0x355376
+  for(const s of duo){
+   const u=s*.813,b=site.level(...dot(u,0))
+   B(u,0,b-.062,.238,.263,.147,0x807b79,6)
+   B(u,0,b+.059,.145,.152,.117,0x384555,6)
+   B(u,0,b+.095,.081,.087,2.061+y-b,0x273e56,6)
+   B(u,0,y+2.1,.125,.132,.087,0x60758a,6)
+  }
+  B(0,0,y+.517,1.555,.093,1.511,rim,6)
+  B(0,0,y+1.962,1.899,.329,.077,0x213448,6)
+  B(0,0,y+2.034,1.963,.391,.052,rim,6)
+  for(const s of duo)at(0,0,s<0?PI:0,()=>{
+   B(0,.051,y+1.668,1.488,.038,.281,0x204375)
+   lettering(0,.081,y+1.802,'化学系公告',.917,.164,0xf2f0e5)
+   B(0,.051,y+.597,1.395,.026,1.012,0xb3b6b3)
+   for(let i=-1;i<=1;i++){
+    const x=i*.431,b=y+.711+.037*cos(6*i+s),col=i<0?0x9f4744:i>0?0x446d87:0x45705f
+    B(x,.067,b,.376,.018,.758,i?0xebe6d7:0xd9e5dd)
+    B(x,.079,b+.617,.293,.013,.064,col)
+    if(!i)B(x,.081,b+.295,.257,.018,.277,0x7284a7)
+    for(let j=0;j<6;j++)if(i||j>3)B(x,.081,b+.514-.078*j,.206+.069*cos(j*i),.014,.023,0x858581)
+   }
+  })
+  soft(0,0,1.963,.514)
+ }))
 
  // Shanghai Math Center / SCMS (11_上海数学中心): stone bollards, noticeboard & benches
  noticeBoard(1055.0,536.0,8,'上海数学中心',0x27406b)
- parkBench(1050.0,543.5,-82)
- parkBench(1062.0,542.0,-82)
+ parkBench(1052.4,539.5,129)
+ parkBench(1061.4,543.7,172)
  for(let j=0;j<4;j++){
   const bx=1048.5+j*2.4,bz=530.5-j*.32
   B(bx,bz,max(0,jwGroundHeight(bx,bz)),.26,.26,.68,0x8f8a82,12)
  }
 
- // Cross1 (07_一号交叉学科楼): flanking flower planters, twin noticeboards & courtyard benches
- noticeBoard(1148.5,489.5,172,'交叉学科楼',0x1f4b8e)
- noticeBoard(1162.5,487.5,172,'学术报告',0x8c3a2b)
- woodPlanter(1144.0,492.5,-7,1.02,.76)
- woodPlanter(1167.0,489.5,-7,1.02,.76)
- parkBench(1145.5,484.5,-7)
- parkBench(1164.5,482.5,-7)
+ // The flared north forecourt opens directly to the arch. Keep the
+ // notice cases and slatted planters tangent to either side of the fan.
+ at(1156.137,516.823,7.073*rad,()=>{
+  for(const s of duo){
+   const x=8.28*s,z=-26.01,accent=s<0?0x1a477d:0x873e34
+   at(x,z,-s*(H+.237),()=>{
+    soft(0,0,1.61,.53,0,.91)
+    for(const side of duo){
+     const bx=side*.628
+     B(bx,0,0,.19,.338,.055,0x5b6264,6)
+     B(bx,0,.054,.106,.121,.53,0x404d58,6)
+     B(bx,0,.497,.069,.155,1.43,dark,6)
+     B(bx,.079,.522,.025,.013,1.36,metal,6)
+    }
+    B(0,0,.491,1.215,.124,1.394,0x43515d,6)
+    B(0,.065,.537,1.14,.022,1.053,0xc1c7c3,6)
+    B(0,.068,1.598,1.15,.033,.24,accent,6)
+    lettering(0,.093,1.723,s<0?'交叉学科楼':'学术报告',.853,.14,chalk)
+    for(const end of duo){
+     B(0,0,end>0?1.864:.484,1.348,.198,.049,0x34404a,6)
+     B(0,.101,end>0?1.86:.494,1.321,.021,.018,metal,6)
+    }
+    B(0,0,1.912,1.419,.311,.038,0x66747f,6)
+    B(0,.143,1.873,1.4,.033,.045,dark,6)
+    // Pinned sheets behind the aluminium lip. Vary the paper sizes,
+    // graphic blocks and lines while keeping the header legible.
+    for(const [u,y,w,h,j] of [[-.231,1.138,.526,.774,0],[.282,1.305,.404,.412,1],[.272,.825,.414,.412,2]]){
+     const ink=j===1?0x517488:j===2?0xa05640:accent
+     B(u,.079,y-h/2,w,.015,h,j===1?0xe9e4cf:0xf3f1e8,6)
+     B(u,.089,y+h/2-.105,w*.867,.008,.049,ink,6)
+     B(u,.094,y+h/2-.027,.031,.016,.024,0xa3392c,6)
+     if(!j){
+      B(u,.089,y-.042,w*.866,.009,.245,s<0?0x7ca6bc:0xcdb998,6)
+      for(let i=0;i<4;i++)B(u-.152+i*.083,.097,y-.042,.044,.009,.146+.046*sin(i*2+s),ink,6)
+     }
+     for(let i=0;i<3;i++)B(u-(i===2?.044:0),.091,y-h/2+.162-i*.047,w*(i===2?.59:.82),.009,.016,0x82898c,6)
+    }
+    B(.606,.097,1.173,.049,.02,.044,0xcca968,6)
+   },site.level(...dot(x,z)))
+   const u=s*8.673,v=-27.871
+   at(u,v,-s*(H+.237),()=>{
+    // Wood with recessed soil rather than a second hedge in a pot.
+    const size=.748
+    soft(0,0,.972,.952,0,.93)
+    B(0,0,0,.626,.626,.073,0x49342b,6)
+    B(0,0,.066,.683,.683,.454,0x674330,6)
+    B(0,0,.502,.659,.659,.028,0x493724,6)
+    for(let f=0;f<4;f++)at(0,0,f*H,()=>{
+     for(let j=-3;j<=3;j++)B(j*.102,.351,.065,.095,.041,.438,j%2?0x9d6041:0x935335,6)
+     B(0,.347,.476,size,.071,.07,0x74462c,6)
+    })
+    for(let i=0;i<12;i++){
+     const a=i*2.399+s,r=.292*sqrt((i+.5)/12),h=.198+.06*sin(i*7.14)
+     const bx=r*cos(a),bz=r*sin(a)
+     B(bx,bz,.521,.22,.208,h,i%2?0x486932:0x68873f,2,0,a)
+     if(i%4!==2)B(bx,bz,.503+h,.111,.123,.072,[0xe9ae36,0xffdfad,0xf5c73b,0xd94a30][i%4],6,0,a)
+    }
+   },site.level(...dot(u,v)))
+  }
+ })
+ // The bench back faces the verge and the seat faces the forecourt.
+ parkBench(1143.511,488.482,-69.527)
+ parkBench(1161.454,486.256,83.673)
 
- // Law Building Rear Courtyard (05_廖凯原法学楼/05-06, 05-07): stone plaza bollards & benches
- for(let j=0;j<6;j++){
-  const bx=847.0+j*3.8,bz=580.5+j*1.2
-  B(bx,bz,max(0,jwGroundHeight(bx,bz)),.34,.34,.72,0xc5c0b6,12)
-  B(bx,bz,max(0,jwGroundHeight(bx,bz))+.72,.28,.28,.08,0xd8d3c8,6)
- }
- parkBench(854.5,585.0,-18)
- parkBench(862.0,587.5,-18)
+ // Keep both entrances and the axial steps clear at the rear of Law.
+ // Set the benches at the ends of the paving, beside the two green returns.
+ parkBench(829.85,600.88,-122.108)
+ parkBench(842.61,580.55,-122.108)
 
  // Teaching Building A & Zhihua (15_A教学楼, 16_智华楼): lecture board & entrance planters
- noticeBoard(834.0,683.5,-18,'教学楼公告',0x1f4b8e)
- woodPlanter(829.5,681.5,-18,.92,.70)
- woodPlanter(839.5,677.5,-18,.92,.70)
+ noticeBoard(817.5,690.31,-4,'教学楼公告',0x1f4b8e)
+ woodPlanter(816.07,690.28,-4,.92,.70)
+ woodPlanter(818.93,690.46,-4,.92,.70)
 
  // ============================================================
  // WAVE 6: WALKTHROUGH-VERIFIED MICRO-DETAILS (v2_ayan sheets)
  // ============================================================
-
- // 1. Physics Bldg terracotta square entrance bollards (v2_ayan 34:02s & v3_tour 05:32s)
- at(1038.295,485.641,25.8*rad,()=>{
-  for(let j=0;j<6;j++){
-   const u=-8.5+j*3.4,v=12.6
-   B(u,v,0,.36,.36,.64,0x9e5942,12)
-   B(u,v,.64,.30,.30,.06,0xb56d54,6)
-  }
- })
 
  // 2. Low white dome/mushroom LED lawn lights along Central Square rim (v2_ayan 35:17s)
  function domeLawnLight(x,z){
@@ -1727,7 +2347,7 @@ function jwCampusLife(site){
  }
  for(const [lx,lz] of [
   [938.5,660.5],[944.0,656.0],[949.0,651.5],[953.5,646.5],
-  [896.5,660.5],[891.5,656.0],[886.5,651.5],[882.0,646.5],
+  [896.5,660.5],[892.3,655.6],[886.5,651.5],[882.0,646.5],
  ])domeLawnLight(lx,lz)
 
  // 4. Compact yellow-black safety bollard cones at crossing curbs (v2_ayan 16:02s)
@@ -1738,78 +2358,136 @@ function jwCampusLife(site){
   B(x,z,gy+.27,.18,.18,.14,chalk,6)
   B(x,z,gy+.41,.13,.13,.22,0xe8a825,6)
  }
- for(const [cx,cz] of [[866.5,693.5],[1244.0,473.5],[708.5,846.5],[1012.0,502.5]])safetyCone(cx,cz)
+ for(const [cx,cz] of [[866.5,693.5],[1234.55,468.04],[708.5,846.5],[1017.6,515.8]])safetyCone(cx,cz)
 
  // ============================================================
  // WAVE 7: OFFICIAL GUIDE & PHOTO-AUDITED DETAILS (5fdf94a1)
  // Verified via official Fudan WeChat guides & jwb.fudan.edu.cn
  // ============================================================
 
- // 1. Environmental Science Bldg (林太钰环境楼) twin white square tensile-membrane
- //    umbrella canopies over dark wrought-metal round table & 4 chairs (Q&A 14)
+ // 1. Environmental Science Bldg (林太珏环境楼). The two lawn crowns
+ // are at different heights. Seat the furniture on the finished grade.
  at(1273,502,-13*rad,()=>{
-  for(const u of [-6.5,6.5]){
-   const v=30.0
-   at(u,v,0,()=>{
-    const gy=max(0,jwGroundHeight(1273,502))
-    soft(0,0,4.2,4.2,0,.92)
-    B(0,0,gy,.32,.32,.14,0x8b8a84,6)
-    B(0,0,gy+.14,.11,.11,2.65,0x3c434a,6)
-    // Dark wrought-metal round table + 4 chairs
-    disc(0,0,gy+.72,.64,.05,0x343a42,6,12)
-    B(0,0,gy+.06,.08,.08,.66,0x343a42,6)
-    for(let k=0;k<4;k++){
-     const a=k*H+H*.5
-     const cx=cos(a)*.92,cz=sin(a)*.92
-     B(cx,cz,gy+.42,.38,.38,.05,0x3c434a,6)
-     for(const sx of [-.14,.14])for(const sz of [-.14,.14])B(cx+sx,cz+sz,gy,.04,.04,.42,0x272c32,6)
-    }
-    // High-peak white square tensile-membrane canopy (~3.8m × 3.8m)
-    B(0,0,gy+2.58,3.8,3.8,.07,0xf5f5f0,6)
-    B(0,0,gy+2.65,2.9,2.9,.12,0xfafaf5,6)
-    B(0,0,gy+2.77,1.8,1.8,.16,0xffffff,6)
-    B(0,0,gy+2.93,.72,.72,.20,0xf0f0e8,6)
-    for(const sx of duo)for(const sz of duo){
-     overheadBar(0,0,gy+2.98,sx*1.85,sz*1.85,gy+2.58,.035,0xbcc2c4)
-    }
+  const frame=0x354146,rim=0x4b5451,cap=0xe7dfce
+  for(const u of [-6.5,6.5])at(u,30,0,()=>{
+   const y=site.level(...dot(0,0))
+   soft(0,0,3.61,3.63,0,.89)
+   B(0,0,y-.068,.417,.408,.173,0x716e66,6)
+   B(0,0,y+.091,.346,.338,.051,0x8a857c,6)
+   B(0,0,y+.119,.121,.121,3.089,frame,6)
+   for(const h of [.143,.618,.792,1.737,2.359])B(0,0,y+h,.149,.149,.071,rim,6)
+   // Table lip, narrow metal ribs, a through-pole and curved feet.
+   disc(0,0,y+.683,.622,.057,frame,6,12)
+   for(let j=-5;j<=5;j++)B(0,j*.101,y+.738,2*sqrt(.593**2-(j*.101)**2),.082,.019,rim,6)
+   for(let k=0;k<4;k++)at(0,0,H*(k+.5),()=>{
+    overheadBar(0,0,y+.562,0,.398,y+.695,.047,frame)
+    overheadBar(0,0,y+.417,0,.24,y+.148,.031,frame)
+    overheadBar(0,.24,y+.148,0,.424,site.level(...dot(0,.424))+.013,.033,frame)
+    at(0,1.014,.048*sin(k+u),()=>{
+     const seat=site.level(...dot(0,0))+.442
+     soft(0,0,.69,.642)
+     for(const s of duo){
+      const x=s*.182
+      for(const t of duo){
+       const z=t*.172,b=site.level(...dot(x,z))
+       B(x,z,b-.015,.054,.054,.044,0x242b2b,6)
+       overheadBar(x,z,b+.021,x*.859,z*.852,seat,.031,frame)
+      }
+      B(x*.858,0,seat-.053,.055,.411,.044,frame,6)
+      overheadBar(x,.141,seat-.024,x,.246,seat+.443,.034,frame)
+      overheadBar(x,.183,seat+.196,x,-.117,seat+.174,.027,rim)
+      overheadBar(x,-.117,seat+.174,x,-.151,seat,.024,frame)
+     }
+     for(let j=-2;j<=2;j++)B(0,j*.077,seat-.017,.413,.068,.029,rim,6)
+     for(let j=-1;j<=1;j++)overheadBar(j*.083,.183,seat+.179,j*.083,.24,seat+.389,.022,frame)
+     B(0,.189,seat+.145,.366,.037,.056,frame,6)
+     B(0,.239,seat+.366,.397,.039,.092,rim,6)
+     B(0,.241,seat+.456,.308,.039,.027,rim,6)
+    })
    })
-  }
- })
-
- // 2. Physics Research Bldg SW under-tree white round table & pebble egg stools
- at(1038.295,485.641,25.8*rad,()=>{
-  for(const [u,v] of [[-16.0,11.0],[-12.4,13.0]]){
-   at(u,v,0,()=>{
-    soft(0,0,2.4,2.4,0,.94)
-    disc(0,0,.04,.24,.06,0x8b8e90,6,10)
-    disc(0,0,.10,.10,.62,0xdfe2e0,6,8)
-    disc(0,0,.72,.58,.06,0xf4f4ee,6,12)
-    // 4 milky-white pebble/egg-shaped fiberglass stools
-    for(let k=0;k<4;k++){
-     const a=k*H+.4
-     const sx=cos(a)*.88,sz=sin(a)*.88
-     disc(sx,sz,0,.20,.36,0xedece4,6,8)
-     disc(sx,sz,.36,.16,.09,0xf6f6f0,6,8)
+   // Each panel descends along a curved rib. Overlap adjacent edges by
+   // the thickness of the seam so the underside remains closed.
+   const fall=t=>y+2.336+.801*(1-t)**1.58
+   for(let side=0;side<4;side++)at(0,0,side*H,()=>{
+    const R=1.88
+    for(let i=0;i<11;i++){
+     const a=i/11,b=(i+1)/11,v=a*R,z=b*R,p=fall(a),q=fall(b)
+     B(0,(v+z)*.5,(p+q-.063)*.5,hypot(z-v,q-p)+.007,2*z+.007,.063,i%3?0xf7f5e9:0xf6f3e7,overheadSteel,atan2(q-p,z-v),-H)
+     overheadBar(0,v,p-.038,0,z,q-.038,.028,0xb5b6ae)
     }
+    for(let i=0;i<4;i++){
+     const a=i/4,b=a+.25
+     overheadBar(a*R,a*R,fall(a)-.067,b*R,b*R,fall(b)-.067,.042,0x858681)
+    }
+    overheadBar(0,0,y+1.762,.774,.774,fall(.412)-.064,.033,0x777c76)
+    B(0,R,fall(1)-.124,3.787,.058,.137,cap,6)
+    B(0,R+.018,fall(1)-.128,3.805,.059,.023,0xb5ad9e,6)
    })
-  }
- })
-
- // 3. Old Living Area (国权北路1380弄) green Fengchao parcel locker (丰巢)
- ;(function fengchaoLocker(){
-  const fx=381.0,fz=920.0
-  at(fx,fz,61*rad,()=>{
-   const gy=max(0,jwGroundHeight(fx,fz))
-   soft(0,0,2.8,.9,0,.92)
-   B(0,0,gy,2.4,.62,1.98,0x1f824e,6)
-   B(0,.32,gy+.18,2.24,.03,1.62,0xf0f4ee,6)
-   for(let r=0;r<5;r++)B(0,.33,gy+.28+r*.30,2.20,.02,.025,0x278e56,6)
-   B(0,.34,gy+1.02,.32,.03,.48,0x1b242c,4)
-   B(0,.355,gy+1.08,.24,.02,.32,0x45c77e,bulb,.68)
-   B(0,.10,gy+1.98,2.52,.78,.10,0x19693f,6)
-   lettering(0,.42,gy+2.03,'丰 巢',.72,.14,chalk,false,true)
+   B(0,0,y+3.126,.233,.237,.056,cap,6)
+   B(0,0,y+3.184,.104,.104,.097,0x787770,6)
   })
- })()
+ })
+
+ // Southwest round tables are behind the raised beds, under the
+ // crowns of the two plane trees. The walk beyond them stays clear.
+ at(1038.295,485.641,25.8*rad,()=>{
+  const stoneWhite=0xe7e7dd
+  for(const [u,v] of [[-15.77,5.07],[-11.28,4.29]])at(u,v,-.157,()=>{
+   soft(0,0,1.537,1.537,0,1.04)
+   disc(0,0,0,.232,.035,0x858380,6,7)
+   disc(0,0,.034,.168,.057,0xb6bab6,6,7)
+   B(0,0,.087,.149,.149,.532,0xc9ccc7,6)
+   disc(0,0,.617,.174,.051,0xb9bfbb,6,6)
+   disc(0,0,.666,.495,.026,0x979d9b,6,11)
+   disc(0,0,.692,.548,.045,0xd7d7d1,6,15)
+   disc(0,0,.736,.534,.017,stoneWhite,6,13)
+   for(let k=0;k<4;k++){
+    const a=H*k+.425+.089*cos(u+k)
+    at(cos(a)*.891,sin(a)*.891,-a,()=>{
+     soft(0,0,.614,.566,0,1.2)
+     // The shell swells at the waist and rolls into the flat seat.
+     B(0,0,0,.191,.191,.029,0x767473,6,0,.17)
+     for(const [y,r,h,c] of [[.027,.115,.049,0x979f9c],[.075,.173,.073,0xc5c7c3],
+       [.147,.205,.146,0xe2e0d8],[.292,.191,.077,stoneWhite],[.368,.156,.051,0xefece2]])
+      disc(0,0,y,r,h,c,6,7)
+    })
+   }
+  },.068)
+
+  // Parking groups flank the slatted boxes in the overhead view
+  // (08-01). On the east and west the trees shade a low clipped hedge
+  // along the street. The two tall lamps stand free of the front wheels.
+  for(const s of duo){
+   const center=s*13.359
+   B(center,15.078,.051,8.381,2.157,.038,0x878884,12,-26.5)
+   for(const t of duo){
+    B(center+4.1*t,15.078,.088,.05,2.02,.005,0xdad8cb,6)
+    B(center,15.078+t*1.01,.088,8.227,.048,.005,0xe3e1d6,6)
+   }
+   for(let i=0;i<5;i++){
+    const j=i+(s>0?5:0),motor=j===2||j===6||j===9
+    const x=s*(10.623+i*1.129+.071*sin(4*j)),z=15.071+.073*cos(3.27*j)
+    parkJW(x,z,.089,H+(j%3===2?PI:0)+.164*sin(j*4.12),[0,1,5,2,4,3,1,0,5,2][j],motor,-1,false)
+   }
+   // Low stone coping slips under the overhanging branches of the hedge.
+   at(s*14.041,17.257,0,()=>{
+    const width=6.705
+    B(0,0,.065,width,1.078,.101,0x9f9786,12)
+    B(0,0,.156,width+.054,1.107,.073,0xc6bda7,6)
+    B(0,0,.227,width-.218,.862,.017,0x60472b,6)
+    for(let i=0;i<10;i++){
+     const x=(i-4.5)*.647,h=.402+.047*sin(i*7+s)
+     B(x,0,.236,.656,.739,h,0x415d30,2)
+     B(x,.06*sin(i),.183+h,.694,.791,.161,i%3?0x567936:0x627b37,2)
+     B(x+.031,.028,.303+h,.577,.684,.101,i%3?0x70943f:0x657e34,2)
+    }
+   })
+  }
+ })
+
+ // 3. Old Living Area. Put the compact parcel bank at the wall instead of
+ // blocking the middle of the crossing between the two arcaded wings.
+ at(377.394,927.771,150.634*rad,()=>collectionBank(2.413,true),.058)
 
  // 4. Liao Kaiyuan Law Building dark-grey vertical stele + spherical globe path lamps
  ;(function lawStele(){
@@ -1835,39 +2513,96 @@ function jwCampusLife(site){
   }
  })()
 
- // 5. Jiangwan North Dining & South Canteen plaza props (white A-frame signs, 4 bins, garage cones)
- function aFrameSign(x,z,ang,label,c=0xc4362c){
-  at(x,z,ang*rad,()=>{
-   const gy=max(0,jwGroundHeight(x,z))
-   for(const s of duo){
-    overheadBar(-.28,s*.22,gy,-.28,0,gy+.88,.04,0xf0f2f2)
-    overheadBar(.28,s*.22,gy,.28,0,gy+.88,.04,0xf0f2f2)
+ // Raised western arcade, near the bins seen against the corner pier.
+ // Vertical bin fronts, wheels and the public side of the board face west.
+ at(886.992,351.611,49*rad,()=>{
+  at(-20.053,2.306,-H,()=>{
+   const colours=[0x246193,0xb23b2c,0x48535a,0x427752]
+   const names=['可回收物','有害垃圾','干垃圾','湿垃圾']
+   for(let i=0;i<4;i++){
+    const x=(i-1.5)*.615,c=colours[i]
+    for(const s of duo)B(x+.187*s,-.174,.003,.049,.131,.131,0x393835)
+    B(x,0,.011,.391,.287,.072,0x383836)
+    B(x,0,.077,.439,.463,.481,tint(c,.825))
+    B(x,0,.535,.478,.477,.136,c)
+    B(x,0,.665,.508,.512,.039,tint(c,.755))
+    B(x,-.059,.701,.477,.379,.137,c)
+    B(x,.149,.702,.377,.085,.093,0x2d3033)
+    B(x,0,.827,.498,.514,.031,tint(c,1.14),6)
+    B(x,.243,.414,.311,.033,.115,tint(c,1.13))
+    lettering(x,.267,.474,names[i],.291,.071,chalk)
+    for(const s of duo)B(x+s*.173,.235,.144,.022,.031,.233,tint(c,.91))
    }
-   B(0,.11,gy+.26,.54,.03,.54,0xf5f5f2,6,-.18,0)
-   lettering(0,.135,gy+.54,label,.44,.11,c,false,false)
   })
- }
- aFrameSign(749.0,715.5,35,'禁止停车',0xc4362c)   // South Canteen entrance plaza
- aFrameSign(875.0,371.0,-49,'北食堂',0x1f4b8e)   // North Dining entrance apron
- // 4 color-coded sorting bins under North Dining front edge
- {
-  const cols=[0x1f5ca8,0xb8302a,0x3d4147,0x2b7a4b]
-  for(let i=0;i<4;i++){
-   const bx=879.5+i*.58,bz=360.5+i*.50
-   const gy=max(0,jwGroundHeight(bx,bz))
-   B(bx,bz,gy,.42,.42,.74,cols[i],6)
-   B(bx,bz,gy+.74,.45,.45,.07,tint(cols[i],1.18),6)
+  at(-20.082,8.672,-H,()=>{
+   for(const s of duo){
+    B(.676*s,0,0,.211,.306,.059,0x646a68,6)
+    B(.676*s,0,.052,.072,.08,1.876,0x374451)
+   }
+   B(0,0,.711,1.36,.097,1.169,0x283e50,6)
+   B(0,.056,.804,1.22,.041,.726,0xf0ebda)
+   B(0,.082,.857,1.106,.025,.044,0x344e71)
+   B(-.359,.086,1.033,.236,.032,.396,0x558584)
+   B(-.254,.085,1.072,.209,.026,.131,0x5e86a8)
+   B(-.137,.086,1.211,.101,.018,.059,0xb96047)
+   for(let k=0;k<5;k++)B(.281,.084,1.341-k*.078,.443-(k%3)*.049,.034,.024,0x888473)
+   B(0,.017,1.878,1.567,.258,.059,0x6d797d,6)
+   lettering(0,.066,1.695,'江湾北食堂',.934,.159,chalk)
+  })
+ },.476)
+
+ // A freestanding folding sign next to the planter, clear of the treads.
+ at(746.47,717.34,154*rad,()=>at(4.627,2.657,-.192,()=>{
+  for(const s of duo){
+   overheadBar(.267*s,.211,0,.267*s,0,.901,.033,0xecece4)
+   overheadBar(.267*s,-.211,0,.267*s,0,.901,.033,0xecece4)
+   B(.267*s,0,.269,.018,.34,.037,metal)
   }
- }
- // 5 orange/white traffic cones at North Dining garage approach toward dorms
- for(let i=0;i<5;i++){
-  const cx=918.0+i*1.6,cz=328.5-i*1.4
-  const gy=max(0,jwGroundHeight(cx,cz))
-  B(cx,cz,gy,.28,.28,.04,0x2d3033,6)
-  B(cx,cz,gy+.04,.20,.20,.24,0xe86b24,6)
-  B(cx,cz,gy+.28,.14,.14,.12,chalk,6)
-  B(cx,cz,gy+.40,.09,.09,.18,0xe86b24,6)
- }
+  B(0,0,.856,.593,.073,.047,0x9c9b9a,6)
+  B(0,.106,.262,.559,.065,.574,0xf6f4e9)
+  B(0,.146,.451,.539,.022,.037,0xc54435)
+  lettering(0,.154,.654,'禁止停车',.446,.112,0xb52c23)
+ },.062))
+ // The cones belong beside the final scooter bay, not across the walkway.
+ at(886.992,351.611,49*rad,()=>{
+  for(let i=0;i<3;i++){
+   const x=35.525+1.027*i,z=9.579
+   const y=site.level(...dot(x,z))
+   B(x,z,y-.014,.315,.315,.058,0x34353a)
+   for(let j=0;j<7;j++)B(x,z,y+.042+.081*j,.223-.024*j,.223-.024*j,.086,j===2||j===4?chalk:0xdd5f2a,6)
+  }
+ })
+
+ // Pale blue campus banner at the back of the raised bed, above the hedge.
+ // Both supports stay inside the planting. Leave a clear view across the bays.
+ at(886.992,351.611,49*rad,()=>at(16.321,31.056,2*H,()=>{
+  const sky=0xa5c8d0,grass=0x4c9278,cloud=0xe4e6db
+  for(const x of [-4.711,0,4.711]){
+   B(x,0,.419,.052,.051,1.589,0x4a5b5b,6)
+   B(x,0,1.943,.067,.061,.079,0x909996,6)
+  }
+  for(let j=-3;j<=3;j++){
+   const h=1.227+.067*(j/3)**2,x=1.326*j
+   B(x,0,h,1.333,.027,.681,tint(sky,.993+.017*cos(j*5)))
+   B(x,0,h,1.333,.031,.197,cloud)
+   B(x,0,h+.665,1.333,.033,.044,0x73999f)
+   for(const s of duo)B(x+s*.351,0,h+.172,.676,.041,.087+.077*sin(2.9*j+s*5.2),0xd1dfd8)
+   B(x+.252,0,h+.469,.368,.042,.044,cloud)
+   B(x+.193,0,h+.509,.174,.041,.042,cloud)
+   if(j%2){
+    for(let i=-1;i<=1;i++){
+     const t=x+.183*i
+     B(t,0,h+.061,.017,.057,.274,0x6b7663)
+     B(t,0,h+.218,.163,.057,.153,grass)
+     B(t,0,h+.363,.099,.056,.056,grass)
+    }
+   }else{
+    B(x,0,h+.115,.923,.056,.221,0x84a4b4)
+    for(const s of duo)B(x+s*.276,0,h+.327,.142,.056,.133,0x84a4b4)
+    for(let i=-2;i<=2;i++)B(x+.16*i,0,h+.203,.077,.064,.041,cloud)
+   }
+  }
+ }))
 
  // ============================================================
  // WAVE 8: REAL-WORLD ACCURACY POLISH (07e12868 & archcollege)

@@ -1665,6 +1665,36 @@ float jwCircleStroke(vec2 delta,vec2 px,float r,float w){
  float t=length(delta);
  return sportStroke(t-r,w,dot(abs(delta),px)/max(.002,t));
 }
+// Paint sprint numbers in the same antialiased pass as their lines.
+// Glyphs face a runner on the northern starting apron.
+float jwSprintStencil(int lane,vec2 pos,vec2 pixel){
+ int id=lane;
+ vec2 p=pos,px=pixel;
+ float stencil=0.;
+ if(lane==10){
+  bool one=p.x<-.036;
+  p.x=(p.x+(one?.187:-.107))/.668;
+  px.x/=.668;
+  id=one?1:0;
+ }
+ if(id==1){
+  float stem=sportStroke(p.x,.051,px.x)*sportStroke(p.y,.342,px.y);
+  float foot=sportStroke(p.x,.173,px.x)*sportStroke(p.y+.301,.046,px.y);
+  float flag=sportStroke(p.x+.087,.076,px.x)*sportStroke(p.y-.215,.052,px.y);
+  stencil=max(stem,max(flag,foot));
+ }else{
+  // Seven segment masks, clockwise from the top with the centre last.
+  int code=id==0?63:id==2?91:id==3?79:id==4?102:id==5?109:
+           id==6?125:id==7?7:id==8?127:111;
+  int h=p.y>.153?0:p.y<-.153?3:6;
+  int v=p.y>0.?(p.x>0.?1:5):(p.x>0.?2:4);
+  vec2 q=abs(p);
+  float across=sportStroke(p.x,.222,px.x)*sportStroke(h==6?q.y:q.y-.301,.046,px.y);
+  float side=sportStroke(q.x-.171,.051,px.x)*sportStroke(q.y-.151,.19,px.y);
+  stencil=max((code&(1<<h))==0?0.:across,(code&(1<<v))==0?0.:side);
+ }
+ return stencil;
+}
 void jwPitchSurface(inout vec3 base,vec2 dx,vec2 dy){
  const mat2 turn=mat2(.96867858,-.24831796,.24831796,.96867858);
  vec2 p=turn*(wp.xz-vec2(632.228,825.462));
@@ -1675,13 +1705,13 @@ void jwPitchSurface(inout vec3 base,vec2 dx,vec2 dy){
  if(spread>.92)return;
  px*=1.-.227*smoothstep(.047,.282,spread);
  float ink=0.;
- vec3 chalk=vec3(.979,.953,.842),col=vec3(.743,.248,.193);
+ vec3 chalk=vec3(.979,.953,.842),col=vec3(.693,.286,.238);
  vec2 curve=vec2(p.x,p.y-clamp(p.y,-31.226,31.226));
  float r=length(curve);
  if(r<25.331&&q.y<40.182){
   float strip=mod(floor((p.y+2.055)/4.11),2.);
-  col=mix(vec3(.217,.511,.268),vec3(.239,.552,.294),strip);
-  if(r>25.127||q.y>39.06)col=vec3(.188,.455,.251);
+  col=mix(vec3(.172,.425,.255),vec3(.195,.474,.281),strip);
+  if(r>25.127||q.y>39.06)col=vec3(.143,.383,.232);
   vec2 frame=vec2(23.356,38.233);
   ink=sportBox(q,frame,.057,px);
   if(all(lessThan(q,frame+vec2(.095)))){
@@ -1707,24 +1737,42 @@ void jwPitchSurface(inout vec3 base,vec2 dx,vec2 dy){
  }else{
   bool straight=p.x< -25.331&&p.x> -35.951&&q.y<49.182;
   if(!straight&&r>33.762)return;
-  if(r>=25.577&&r<=33.389){
-   float lane=(r-25.681)/.946;
+  // Keep the surveyed width of the track and scale the paint with it:
+  // .946 drawing units per 1.22 m lane, about .039 per 50 mm stripe.
+  const float laneWidth=.946,paint=.020;
+  const float inner=25.681,tangent=31.226;
+  float label=p.y+47.28;
+  float sx=q.x-inner;
+  bool pen=straight&&sx>-.01&&sx<9.47&&abs(label)<=.769;
+  if(!pen&&r>=25.577&&r<=33.389){
+   float lane=(r-inner)/laneWidth;
    float radial=max(.001,dot(abs(curve),px)/r);
-   ink=max(ink,sportStroke(r-25.681-.946*clamp(floor(lane+.5),0.,8.),.038,radial));
-   if(q.y>31.226){
-    float i=clamp(floor(lane),0.,8.),edge=25.681+.946*i;
+   float line=clamp(floor(lane+.5),0.,8.);
+   ink=max(ink,sportStroke(r-inner-laneWidth*line,line==8.?.024:paint,radial));
+   if(q.y>tangent&&lane>=0.&&lane<8.){
+    // Measure each stagger on its own arc. The marks stay radial
+    // at the bends instead of lengthening down the outer lanes.
+    float i=floor(lane),edge=inner+laneWidth*i;
     float angular=atan(abs(curve.y),curve.x*sign(p.y));
-    ink=max(ink,sportStroke(angular*edge-(i*5.813+2.88),.0495,spread));
+    float lead=2.88+6.2831853*(i*laneWidth-(i>0.?.078:0.));
+    float dist=(angular-lead/(edge+(i>0.?.155:.233)))*r;
+    float tangentPx=dot(abs(curve.yx),px)/r;
+    ink=max(ink,sportStroke(dist,.024,tangentPx));
    }
   }
   if(straight){
-   float stripe=clamp(floor((q.x-25.681)/.946+.5),0.,10.);
-   if(q.y>=31.226||stripe>8.)ink=max(ink,sportStroke(q.x-25.681-stripe*.946,.038,px.x)*step(q.y,48.049));
-   if(q.x>=25.681&&q.x<=35.141){
+   float stripe=clamp(floor(sx/laneWidth+.5),0.,10.);
+   if(q.y>=tangent||stripe>8.)ink=max(ink,sportStroke(sx-stripe*laneWidth,paint,px.x)*step(q.y,48.049));
+   if(sx>=0.&&sx<9.46){
     float line=min(abs(q.y-48.049),min(abs(q.y-46.511),abs(q.y-32.481)));
-    ink=max(ink,sportStroke(line,.041,px.y));
+    ink=max(ink,sportStroke(line,.026,px.y));
+    if(pen){
+     int id=clamp(int(sx/laneWidth)+1,1,10);
+     float x=sx-(float(id)-.5)*laneWidth;
+     ink=max(ink,jwSprintStencil(id,vec2(x,label),px)*(1.-smoothstep(.14,.441,spread)));
+    }
    }
-   if(q.x<25.673&&q.y<=44.03)ink=max(ink,sportStroke(abs(fract(q.y*.5+.5)-.5)*2.,.027,px.y));
+   if(q.x<25.673&&q.y<=44.03)ink=max(ink,sportStroke(abs(fract(q.y*.5+.5)-.5)*2.,.024,px.y));
   }
   if(p.y>40.4&&p.y<42.84){
    vec2 pit=abs(p-vec2(-2.754,41.6155));
@@ -2397,8 +2445,8 @@ function jwFields(){
   }
   fill(jwTrackBoundary.flat(),'#6c9f65')
   course(34.375,'#9d5140')
-  course(33.762,'#ce5747')
-  rect(-30.641,0,10.62,98.364,'#ce5747')
+  course(33.762,'#bc5147')
+  rect(-30.641,0,10.62,98.364,'#bc5147')
   for(let k=0;k<=8;k++)course(25.681+k*.946,k===0||k===8?'#fff3d4':'#ffb59a',k===0||k===8?.396:.284)
   for(let k=0;k<=10;k++){
    let x=-25.681-.946*k
@@ -2406,17 +2454,8 @@ function jwFields(){
    else for(let s of [-1,1])line([[x,s*31.226],[x,s*48.049]],.264,'#ffbd9b')
   }
   for(let z of [-48.049,-46.511,-32.481,32.481,46.511,48.049])line([[-35.141,z],[-25.681,z]],.316)
-  // The north end of the sprint straight has individual lane numbers.
-  const digits=['75557','26227','71747','71717','55711','74717','74757','71111','75757','75717']
-  for(let i=1;i<=10;i++){
-   const chars=String(i),w=i===10?.103:.134
-   for(let k=0;k<chars.length;k++){
-    const x=-25.681-.946*(i-.5)-(k-(chars.length-1)*.5)*w*4
-    const glyph=digits[+chars[k]]
-    for(let j=0;j<5;j++)for(let bit=0;bit<3;bit++)if((+glyph[j])&(4>>bit))B(x-w*(bit-1),-47.461-.139*(j-2),.013,w+.002,.142,.006,0xf6e7d1,6)
-   }
-  }
-  const turf=['#41854b','#499755','#479054']
+  // Sprint numbers are painted directly on the rubber by jwSprintStencil.
+  const turf=['#346e43','#3c824c','#377849']
   pen.save();course(25.331)
   rect(0,0,50.72,80.364,turf[0])
   for(let i=-9;i<=9;i++)rect(0,i*4.11,50.4,4.11,turf[1+abs(i%2)])
@@ -2571,7 +2610,7 @@ function jwSportTrim(){
     }
    }
    for(let t of [13,24,37,46,128,139,146])bush(35.129*cos(t*jwDegree),31.226+35.129*sin(t*jwDegree),.738+.074*cos(t),0x729933)
-   // Lockable equipment hut and a pair of panelled sandpit covers.
+   // Lockable equipment hut. The sandpit sheets follow the finished surface.
    at(-33.237,49.824,0,()=>{
     B(0,0,.014,4.075,1.916,.214,0xb9b5aa)
     B(0,0,.182,3.287,1.552,2.253,0xabb5b8)
@@ -2587,11 +2626,7 @@ function jwSportTrim(){
      B(0,.936*s,2.332,3.726,.067,.127,0x454f51,6)
     }
    })
-   for(let n of [0,1]){
-    const u=14.948+n*3.244
-    B(u,41.716,.014,3.225,2.132,.165,0xdedfdb,6)
-    for(let j=0;j<8;j++)B(u+.415*(j-3.5),41.716,.179,.034,2.133,.017,0xc6c9c3,6)
-   }
+
    // Smaller cross-field goals share the touchline.
    for(let s of [-1,1])for(let t of [-1,1])at(s*23.356,t*19.1165,s*PI/2,()=>jwGoal(true))
   }else if(j===1){

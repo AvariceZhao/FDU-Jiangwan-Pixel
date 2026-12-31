@@ -209,7 +209,6 @@ function jwEastName(){
   B(cx+.009,z+.008,cy-.01,98*w/397,.011,98*h*.984/173,0x635250,16,n)
   B(cx,z+.036,cy,98*w/397,.046,98*h*.984/173,0x221f2a,16,n)
  }
- uni.tLetters.value.needsUpdate=true
 }
 function jwLectureGlass(H,top,foot){
  const d=0x413c3b

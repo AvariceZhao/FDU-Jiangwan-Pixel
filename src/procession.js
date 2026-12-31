@@ -470,42 +470,40 @@ function jwProcession(){
  function physics(){
   reserve(...dot(0,9.911),18.07,18.781,A)
   reserve(...dot(.594,15.119),37.132,7.584,A)
-  // A flared brick apron, with staggered courses and pale stone inlays.
-  const edges=[[.238,-8.615,8.615],[6.603,-8.887,8.887],[9.856,-10.109,10.109],[11.169,-13.506,13.506],[11.521,-17.972,19.16],[18.874,-17.972,19.16]]
-  for(let j=0;j<83;j++){
-   let d=17.805/83,z=.238+(j+.5)*d
-   let k=edges.findIndex(p=>p[0]>z),l=edges[k-1],r=edges[k],t=(z-l[0])/(r[0]-l[0])
-   let a=lerp(l[1],r[1],t),b=lerp(l[2],r[2],t)
-   B((a+b)/2,z,-.003,b-a,d,.071,tint(0x884b45,vary(.986,1.016)),12,-30)
-   for(let i=0;i<3;i++){
-    const x=.449*(floor(vary(a+.315,b-.315)/.449)+.5*(j%2))
-    B(x,z,.068,.435,d-.012,.002,tint(0x884b43,vary(.956,1.044)),12,-30)
+  // The running bond, oblique returns and ramp stones are a continuous
+  // load-bearing mesh in jwPhysicsShoulder. Retain the previous 83 rows'
+  // random sequence so trees, vehicles and other courts do not change.
+  for(let i=0;i<83*7;i++)ran()
+  for(const s of duo){
+   B(s*7.316,8.544,.067,.107,15.591,.009,0xcabca6,6)
+   for(const [z,end] of [[4.177,11.28],[8.09,8.84]]){
+    const w=end-7.36
+    B(s*(7.36+w*.5),z,.067,w,.1,.009,0xd5c6ae,6)
    }
   }
-  for(let s of duo){
-   B(s*7.316,8.421,.069,.107,15.372,.009,0xc2b6a1,6)
-   for(let i=0;i<4;i++)B(s*8.502,4.177+i*3.913,.069,2.537,.102,.01,0xd4bfa8,6)
-  }
-  for(let z of [9.356,12.277,16.339])B(.024,z,.069,z>16?31.42:z>11?19.281:14.642,.082,.012,0xc8b69e,6)
+  for(const [z,w] of [[9.356,14.545],[12.277,19.25],[16.339,16.895]])B(0,z,.067,w,.089,.012,0xd1bfa8,6)
   for(let [x,z,r] of [[-.813,10.223,.297],[.876,10.111,.241],[1.319,10.366,.237],[5.734,16.687,.31],[-5.412,13.179,.238],[2.911,17.7,.145]])grate(x,z,r,.068,z<11)
+  // One row, eight square wood planters with vertical slats on all
+  // faces (08-01 and the street view at 34:02). Keep two access gaps.
   for(let x of [-7.419,-4.988,-2.965,-1.402,1.398,2.962,4.933,7.608]){
    at(x,15.846-.018*x,0,()=>{
-    B(0,0,.092,.904,.689,.55,0x653626)
+    B(0,0,.105,.813,.692,.528,0x633829,6)
     for(let s of duo){
-     for(let i=-4;i<=4;i++)B(i*.097,s*.352,.097,.091,.047,.539,i%2?0x965039:0x90432d)
-     B(0,.247*s,.073,.85,.103,.066,0x6c3425)
-     B(0,.359*s,.595,.975,.052,.067,0x6c3425)
-     B(s*.456,0,.594,.065,.656,.065,0x6c3425)
-     for(let t of duo)B(s*.414,t*.367,.093,.064,.052,.534,0x82381e)
+     B(0,.26*s,.068,.789,.103,.058,0x4b2f24,6)
+     for(let i=-4;i<=4;i++)B(i*.09,s*.356,.11,.083,.044,.534,i%2?0xaa5234:0x99442c,6)
+     for(let i=-3;i<=3;i++)B(s*.419,i*.097,.108,.036,.089,.534,i%2?0x884126:0x9b472c,6)
+     B(0,.354*s,.64,.884,.061,.048,0x813721,6)
+     B(s*.411,0,.64,.058,.658,.048,0x883d29,6)
+     for(let t of duo)B(s*.418,t*.352,.109,.056,.057,.54,0x874026,6)
     }
-    B(0,0,.612,.828,.616,.046,0x49372c)
-    florets(0,0,.643,.766,.585,17,[0xc24327,0xc84328,0xe78842,0xffce8c,0xdb4f21])
-    for(let j=0;j<7;j++){
-     let a=j*2.399+x,y=.839+.044*cos(2*a),u=.308*cos(a),v=.243*sin(a)
-     B(u,v,y,.104,.143,.122,0x546b32,2)
-     B(u,v,y+.117,.093,.103,.052,[0xe9804a,0xd44722,0xffc578,0xc7451d][j%4],2)
+    B(0,0,.629,.748,.627,.023,0x3e3024,6)
+    florets(0,0,.645,.684,.528,17,x>4?[0xf29929,0xffd051,0xffdf85]:[0xd75c39,0xc74526,0xd26127,0xf4a351,0xc44f29],true)
+    for(let j=0;j<5;j++){
+     const a=j*2.399+x,y=.799+.05*cos(2*a),u=.237*cos(a),v=.214*sin(a)
+     B(u,v,.638,.113,.126,y-.631,0x56773a,2,0,a)
+     B(u,v,y,.091,.092,.046,x>4?0xffc740:[0xd54e33,0xcb5130,0xf18a40][j%3],6,0,a)
     }
-    soft(0,0,1.164,.824)
+    soft(0,0,1.054,.827)
    })
   }
   for(let j=0;j<6;j++){
@@ -513,13 +511,24 @@ function jwProcession(){
    cone(x,17.766-x*.008,.068,0x3e4044)
   }
   for(let s of duo){
-   // Brick returns close the narrow strips between each splayed wing and
-   // its raised planting bed. Leave the lawn beyond the outer edge.
-   B(13.557*s,4.019,.013,9.963,6.671,.045,0x884b45,12,-30)
    for(let [x,z] of [[10.648,6.744],[16.434,7.652]]){
-    B(s*x,z,.015,5.578,1.291,.277,0xb6a995)
-    B(s*x,z,.287,5.611,1.331,.093,0xdfd0b9,6)
-    for(let i=-2;i<=2;i++)bush(s*x+i*1.05,z,.346,1.201,1.194,.617,0x607e31)
+    // Align both lengths of coping with the splayed façade. The joints
+    // break at the tree centres and the open soil sits below the rim.
+    at(s*x,z,-s*.15566,()=>{
+     B(0,0,-.009,5.846,1.248,.191,0x9d8e7d,12)
+     B(0,0,.179,5.846,1.247,.022,0x8f816f,6)
+     B(0,0,.196,5.81,1.052,.027,0x644730,6)
+     for(const t of duo){
+      for(let i=-2;i<=2;i++)
+       B(1.17*i,.572*t,.198,1.159,.135,.089,i%2?0xc3b19a:0xd6c7b0,6)
+      if((t<0)===(x<12))B(s*t*2.855,0,.198,.128,1.013,.089,0xc7b8a0,6)
+     }
+     for(let i=-2;i<=2;i++){
+      const q=i*1.136
+      bush(q,0,.214,1.226,.957,.536+.037*cos(i+x),0x607e31)
+      B(q+.08,.032,.708,.984,.796,.111,0x68843e,2)
+     }
+    })
     const H=s<0?7.767:8.158
     tree(s*x,z,H,.31,{planted:true,trunk:.429,crown:.692,clearance:.24})
     for(let j=0;j<6;j++){
@@ -610,6 +619,87 @@ function jwPhysicsShoulder(site){
  const {pt,mouth}=jwPavedYard(site,...origin)
  const [,width,line]=jwSurvey.paths[72],tangent=[]
  const left=-17.972,right=19.16
+ // The red plaza follows the projecting stone walls and the measured
+ // returns of the east and west footpaths. Projection keeps the running
+ // bond aligned even across the triangular end facets.
+ const bond=([x,z])=>[(.900319*x-.435231*z)*(.248/.38),(.435231*x+.900319*z)*(.12/.18)]
+ for(const s of duo){
+  const end=s<0?-left:right
+  // These four kerb cuts are also vertices of the packed paving survey.
+  // Sample the actual mouth and return mitres of walks 74 and 75.
+  // The last section meets a slope, so interpolate height as well.
+  const [a,b,c,e,f]=site.physicsWalks[s]
+  const local=([x,z,h])=>{
+   const [u,v]=jwLocal(x,z,...origin)
+   return [s*u,v,h]
+  }
+  const lip=(x,z)=>local([Math.fround(x),Math.fround(z),.058])
+  const returns=s<0?[lip(1023.09,496.77),lip(1024.2,499.08)]:[lip(1056.47,480.63),lip(1057.59,482.96)]
+  const lower=s<0?[lip(1028,505.55),lip(1029.01,507.65)]:[lip(1061,488.67),lip(1062.01,490.76)]
+  const u1=s<0?end:lower[0][0]
+  const A=local(e[1]),C=local(f[1]),t=(u1-A[0])/(C[0]-A[0])
+  const joint=[local(a[0]),local(a[1]),local(b[1]),local(c[1]),A,
+   [u1,lerp(A[1],C[1],t),lerp(A[2],C[2],t)]]
+  // Offset the inner edge along the bisector. The pale string course
+  // flows from the hedge into a lowered lip across the walk, then
+  // turns to follow the street without leaving a triangular gap.
+  const normal=i=>{
+   const [u,v]=joint[i],[x,z]=joint[i+1],l=hypot(x-u,z-v)
+   return [(v-z)/l,(x-u)/l]
+  }
+  const row=[[9.198,6.52,9.395,6.551,.088],[8.848,8.135,9.034,8.149,.096]]
+  for(let i=0;i<joint.length;i++){
+   const [x,z,y]=joint[i],last=i===joint.length-1
+   const [dx,dz]=normal(max(0,i-1)),[rx,rz]=normal(last?i-1:i)
+   const d=.18/(1+rx*dx+rz*dz)
+   row.push([last?u1-.143:x+d*(dx+rx),z+(last?(.18+.143*dx)/dz:d*(dz+rz)),x,z,y])
+  }
+  const P=(u,v,h,U,V)=>pt(s*u,v,h,U,V)
+  // Sloped header courses along each return. Their two outside points
+  // are identical to those of the corresponding 58 mm-high side walk.
+  function edgeBand(band){
+   const back=[]
+   for(let i=0;i<band.length;i++){
+    const [x,z,y,u=x-.143,v=z]=band[i],a=P(u,v,.068),b=P(x,z,y)
+    back.push([u,v])
+    if(i){
+     const [q,r,h,m=q-.143,n=r]=band[i-1]
+     const l=P(m,n,.068),t=P(q,r,h)
+     for(const p of [a,b,l,t])p.push(...bond(p))
+     site.quad(l,a,b,t,0x81443d,91,3)
+     if(i!==2){
+      const wall=[t,b,P(x,z,-.005),P(q,r,-.005)]
+      site.quad(...(s<0?wall:wall.reverse()),0x704138,91,3,false)
+     }
+    }
+   }
+   return back
+  }
+  const wing=edgeBand([[18.53,.238,.068],...returns,[18.53,7.973,.068]])
+  const [u,v,x,z,h]=row[row.length-1]
+  const bay=edgeBand([[x,z,h,u,v],[...lower[0],lower[0][0]-.143,max(lower[0][1],v+.076)],lower[1],[end,18.043,.068]])
+  const points=[[0,.238],...wing,...row.slice(0,-1).map(([x,z])=>[x,z]),...bay,[0,18.043]]
+  site.fill(points.map(([u,v])=>{
+   const p=P(u,v,.068)
+   return [p[0],p[1],...bond(p)]
+  }),.068,0x894940,91,3)
+  let last,d=0
+  for(const [i,[u,v,x,z,y]] of row.entries()){
+   const a=P(u,v,.068),b=P(x,z,y)
+   if(last){
+    const [p,q]=last,l=d+hypot(q[0]-b[0],q[1]-b[1])
+    const uv=(p,t,h)=>[...p,t,h]
+    site.quad(uv(p,d,0),uv(a,l,0),uv(b,l,.181),uv(q,d,.181),0xb8a996,91,2)
+    if(i<=2)site.quad(uv(q,d,.19),uv(b,l,.19),P(x,z,-.004,l,.29),
+     [q[0],q[1],-.004,d,.29],0x918474,91,2,false)
+    d=l
+   }
+   last=[a,b]
+  }
+  // Close the exposed face below the hedge.
+  const wall=[P(18.53,7.973,.068),P(9.198,6.52,.068),P(9.198,6.52,-.004),P(18.53,7.973,-.004)]
+  site.quad(...(s<0?wall:wall.reverse()),0x704138,91,3,false)
+ }
  for(let i=3;i<=5;i++){
   const [x,z]=jwLocal(...line[i],...origin)
   const [end,t]=jwLocal(...line[i+1],...origin)
@@ -622,7 +712,7 @@ function jwPhysicsShoulder(site){
   pos.push((c-b)/(m-s))
  }
  pos.push(right)
- const bands=[[0x80453e,91,3],[0xc8bda9,89,3],[0xafa593,89,2],[0x988e7d,89,0]]
+ const bands=[[0x894940,91,3],[0xc8bda9,89,3],[0xafa593,89,2],[0x988e7d,89,0]]
  function edge(x,v){
   const row=(d,h)=>pt(x,v+d,h,(x-left)/1.016,d)
   return [pt(x,18.043,.068,(x-left)/1.016,18.043-v),row(-.198,.068),
@@ -639,7 +729,7 @@ function jwPhysicsShoulder(site){
   const [m,b]=tangent[j],x=pos[j],u=pos[j+1]
   const a=edge(x,m*x+b),c=edge(u,m*u+b)
   // The apron bricks use a larger bond than those outside Life Sciences.
-  const brick=([x,z,y])=>[x,z,y,(.435231*x+.900319*z)*(.248/.32),(.900319*x-.435231*z)*(.12/.152)]
+  const brick=p=>[...p.slice(0,3),...bond(p)]
   site.quad(brick(a[0]),brick(c[0]),brick(c[1]),brick(a[1]),...bands[0])
   for(let i=1;i<bands.length;i++)site.quad(a[i],c[i],c[i+1],a[i+1],...bands[i])
   if(j===0)close(a,false)

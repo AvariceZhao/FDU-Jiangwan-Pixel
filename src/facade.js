@@ -5,15 +5,13 @@ let glyphTable=new Map(),glyphCanvas=null
 function letterSlot(ch,brush=false){
  const code=(brush?'b':'p')+ch
  if(glyphTable.has(code))return glyphTable.get(code)
- if(!glyphCanvas){
-  glyphCanvas=canvas(2048,1024)
-  const sheet=new T.CanvasTexture(glyphCanvas)
-  sheet.magFilter=T.NearestFilter
-  sheet.minFilter=T.LinearMipmapLinearFilter
-  uni.tLetters.value=sheet
+ const n=glyphTable.size,row=floor(n/32)
+ if(!glyphCanvas)glyphCanvas=canvas(2048,1024)
+ if(row*64>=glyphCanvas.height){
+  const page=canvas(2048,glyphCanvas.height+256)
+  page.getContext('2d').drawImage(glyphCanvas,0,0)
+  glyphCanvas=page
  }
- let n=glyphTable.size
- if(n>=512){if(DEBUG)console.warn('Letter atlas full');return -1}
  const g=glyphCanvas.getContext('2d'),x=n%32*64,z=floor(n/32)*64
  g.save()
  g.translate(x+32,z+32)
@@ -22,8 +20,26 @@ function letterSlot(ch,brush=false){
  const m=g.measureText(ch)
  g.fillText(ch,0,(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2,57)
  g.restore()
- glyphTable.set(code,n);uni.tLetters.value.needsUpdate=true
+ glyphTable.set(code,n)
  return n
+}
+// Lettering and the hand-drawn seals share one atlas. Upload only occupied
+// rows, and only the coverage channel. Keep every stroke at 64 px per glyph.
+function jwBakeLetters(){
+ if(!glyphCanvas)return
+ const w=glyphCanvas.width,h=ceil(glyphTable.size/32)*64
+ const pixels=glyphCanvas.getContext('2d').getImageData(0,0,w,h).data
+ const coverage=new Uint8Array(w*h)
+ for(let i=0;i<coverage.length;i++)coverage[i]=pixels[i*4+3]
+ const atlas=new T.DataTexture(coverage,w,h,T.RedFormat)
+ atlas.magFilter=T.NearestFilter
+ atlas.minFilter=T.LinearMipmapLinearFilter
+ atlas.generateMipmaps=true
+ atlas.needsUpdate=true
+ uni.tLetters.value?.dispose()
+ uni.tLetters.value=atlas
+ glyphCanvas.width=glyphCanvas.height=1
+ glyphCanvas=null
 }
 // Position is the centre of a line. Each character is a separate, shallow
 // panel, allowing upright vertical inscriptions on a pillar or a wall.

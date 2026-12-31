@@ -562,14 +562,24 @@ function jwSideGate(n,api){
     let v=z+s*D*.5
     B(center,v,3.204,W,.071,.484,0xd5d9dc)
     B(x,z,3.258,.114,D+.185,.346,0x9a9d9a)
-    for(let j=0;j<7;j++){
-     const w=W*(1-j/7)
-     B(center,v,3.661+j*.09,w,.078,.093,0xd3d9d6)
-     B(center+s*W*(6.5-j)/14,z,3.527+j*.09,W/14+.021,D+.274,.151,0xd4dbdb,roof)
+    // Two taut roof halves under the existing ridge beam and light strips.
+    const rise=.54,pitch=-s*atan2(rise,W*.5),run=hypot(W*.5,rise)
+    B(center+s*W*.25,z,3.846,run+.056,D+.293,.083,0xdde0e2,overheadSteel,pitch)
+    for(let i=0;i<4;i++){
+     const seam=z-D*.5+i*D/3
+     B(center+s*W*.25,seam,3.931,run+.064,.056,.026,0xb6bdc0,overheadSteel,pitch)
     }
+    for(let i=0;i<9;i++)B(center,v,3.669+i*.052,W*(1-(i+.58)/9),.075,.053,0xd3d9d6)
+    B(center,v,3.191,W,.119,.053,0xbfc8ce,6)
     for(let t of duo)overheadBar(center,v+t*.019,4.137,center+t*W/2,v+t*.019,3.594,.082,0xb5b9b8)
     B(center+s*.761,z,3.576,.137,3.031,.078,0xffefc7,bulb)
     halo(center+s*.761,z,3.477,3.568)
+   }
+   // The two red emblems sit on the outside drop of the white tent.
+   for(const x of [-1.927,.651]){
+    const edge=z+D*.5+.068
+    for(const t of duo)B(x+t*.092,edge,3.501,.143,.048,.066,claret,6)
+    for(let j=0;j<5;j++)B(x,edge,3.446-j*.054,.384-.074*j,.048,.056,0xb72d3b,6)
    }
    B(center,z,4.156,.211,D+.356,.101,0xb0b8bc,cornice)
    for(let x of [-1.938,-4.316]){
@@ -646,6 +656,18 @@ function jwSideGate(n,api){
   B(0,.893,8.186,7.451,.045,1.056,peach,34)
   for(let [y,w,h,d,c] of [[7.952,7.747,.132,1.998,sill],[8.081,7.607,.127,2.082,pale],[9.225,7.783,.096,2.066,sill],[9.319,7.972,.176,2.336,rim],[9.493,8.673,.095,2.52,0xb69779]])B(0,0,y,w,d,h,c,cornice)
   lettering(0,.945,8.708,'复旦大学江湾生活园区',6.286,.707,0x572f21)
+  // A narrow shadow line on the arch, interrupted by the keystone.
+  for(let j=0;j<28;j++){
+   const a=j*PI/28,b=(j+1)*PI/28,R=r+.143,m=(a+b)*.5
+   // One broad intrados follows the masonry all the way through the opening.
+   B((r-.027)*cos(m),0,spring+(r-.027)*sin(m)-.096,.381,1.761,.192,j%2?0xdccdb5:0xdecdb3,overheadSteel,m+H)
+   overheadBar(R*cos(a),.919,spring+R*sin(a),R*cos(b),.919,spring+R*sin(b),.049,0x775445)
+  }
+  for(const x of [-4.696,4.696]){
+   B(x,1.168,.379,.359,.168,.157,0x564843,6)
+   B(x,1.201,.532,.306,.131,.074,pearl,bulb,.676)
+   halo(x,1.481,.629,1.994)
+  }
   B(8.975,1.087,2.375,.686,.111,.398,0x4a392c)
   B(8.975,1.141,2.409,.632,.042,.331,0xe6b968)
   lettering(8.975,1.184,2.567,'7号门',.518,.183,0x473225)
@@ -658,7 +680,29 @@ function jwSideGate(n,api){
   }
   fence(-9.609,0,5.803,-1)
   fence(14.697,.011,21.617,1)
-  for(let s of duo)B(s*6.897,-1.42,.003,3.788,14.392,.051,0xddcbb1,stone,-1.201)
+  // The two side passages share the pavement's exact outer vertices, millimetre
+  // grades and world-space joints. Extend the east return to the guard plinth.
+  ;(current.jwLateGround??=[]).push(site=>{
+   const pave=pts=>{
+    for(const [i,j,k] of T.ShapeUtils.triangulateShape(pts.map(([x,z])=>new T.Vector2(x,z)),[]))
+     site.tri(pts[i],pts[j],pts[k],0xc5bdae,91,0)
+   }
+   pave([[433.78,916.09,.058],[435.42,913.24,.058],[435.65,912.83,.049],
+    [441.81,916.3,.049],[442.13,916.36,.050],[444.23,917.55,.050],
+    [444.45,917.78,.049],[445.27,918.25,.049],[445.68,918.49,.050],
+    [448.15,919.90,.050],[447.92,920.31,.058],[446.32,923.14,.058],
+    [442.42,920.99,.058],[442.17,920.94,.058],[442.03,921.01,.058],
+    [440.31,920.04,.058],[440.30,919.89,.058],[440.12,919.69,.058]])
+   pave([[440.55,904.06,.050],[440.77,903.66,.058],[442.37,900.82,.058],
+    [446.74,903.24,.058],[447.11,903.30,.058],[447.39,903.02,.058],
+    [447.29,902.74,.058],[446.93,902.55,.058],[447.08,902.22,.058],
+    [451.08,904.59,.058],[451.03,904.73,.058],[451.13,904.83,.058],
+    [450.93,905.19,.058],[450.92,905.48,.058],[451.11,905.70,.058],
+    [454.91,907.88,.058],[453.32,910.72,.058],[453.09,911.12,.050],
+    [451.01,909.98,.050],[450.60,909.75,.049],[449.35,909.06,.049],
+    [449.03,908.99,.050],[446.94,907.81,.050],[446.72,907.58,.049],
+    [444.79,906.48,.049],[444.40,906.26,.050]])
+  })
   place.view=[...dot(.116,20.041),...dot(0,.18)]
   place.h=9.84
   place.size=51

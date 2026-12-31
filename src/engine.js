@@ -733,7 +733,34 @@ void main(){
    c+=vec3(.058,.069,.074)*top;
  }else if(k==4.)lumin=1.;
  else if(k==5.||k==6.){
-   if(v==-48.&&top>.95){
+   if(v==-133.&&top>.54&&top<.73){
+     // A small print of the same land survey, in a pale enamel frame.
+     vec2 xy=(st-vec2(.341,.5))*vec2(1.587,1.074);
+     vec2 u=clamp(xy+vec2(.5),0.,1.);
+     vec3 printCol=texture2D(tLand,vec2(.167,.163)+u*vec2(.717,.704)).rgb;
+     if(max(abs(xy.x),abs(xy.y))<.5){
+        c=mix(c,printCol,.94);
+     }else if(st.x>.692&&st.x<.946&&st.y>.136&&st.y<.873){
+       float row=floor(st.y*9.);
+       float line=fract(st.y*9.);
+       if(st.x<.739&&line>.164&&line<.837){
+        c=row<3.?vec3(.35,.56,.68):row<6.?vec3(.426,.628,.35):vec3(.727,.468,.323);
+       }else if(st.x>.758&&st.x<.902+.047*sin(3.6*row)){
+        if(line>.45&&line<.596)c=vec3(.274,.327,.356);
+        if(line>.248&&line<.317)c=vec3(.461,.503,.548);
+       }
+     }
+   }else if(v==-132.){
+     vec2 p=vec2(wp.x+.653*wp.z,wp.y-.42*wp.z);
+     float broad=hash(floor(p*9.));
+     float grain=hash(floor(p*42.));
+     float fall=1.-smoothstep(5.,20.,distance(wp,cameraPosition));
+     c*=1.+(broad-.5)*.12+(grain-.5)*.34*fall;
+     float streak=1.-smoothstep(.015,.084,abs(sin(p.x*14.6+p.y*.27+sin(13.*p.y)*.07)));
+     c*=1.-.108*streak*fall;
+     c*=1.-.188*wet;
+     sn=.89*top*ice;
+   }else if(v==-48.&&top>.95){
      // Only the traffic lanes and paint continue the road across the river.
      if(ice>0.)c=mix(c,vec3(.932,.948,.954)*c.g*1.16,.36*ice);
      if(wet>0.){
@@ -861,6 +888,23 @@ void main(){
        +fine*.128*(1.-smoothstep(.08,.32,stepSize)))*top;
    c*=1.+value;
    sn=ice*(.1+.89*top);
+ }else if(k==50.&&v>1.5){
+   // North court window pairs alternate with folded perforated screens.
+   // Metal folds hold their contrast at street distance. The fine mesh
+   // resolves only at close range and averages into the shadow beyond.
+   float course=(wp.y-3.069)/2.424;
+   float dx=fwidth(st.x),dy=fwidth(wp.y);
+   float fold=st.x*8.;
+   float phase=fract(fold);
+   float f=1.-smoothstep(.014,.093,dx);
+   float wire=1.-smoothstep(.009,.042,max(dx,dy));
+   float rib=(phase-.5)*.122-joint(fold,.038)*.186;
+   vec2 holes=abs(fract(vec2(st.x*32.,wp.y*32.))-.5);
+   float dark=1.-smoothstep(.21,.379,max(holes.x,holes.y));
+   float shadow=joint(course,.028);
+   if(wp.y<3.069)shadow=step(wp.y,.424);
+   c*=.918+f*rib+wire*(.055-.286*dark)-.224*shadow;
+   sn=top*.72*ice;
  }else if(k==50.){
    // White ceramic screen on the ends of the south residences at Wujiang.
    vec2 p=vec2(abs(n.x)>.66?wp.z:wp.x,wp.y)*vec2(4.19,6.63);
@@ -871,6 +915,23 @@ void main(){
    float slot=1.-smoothstep(.213,.353,max(q.x,.814*q.y));
    c*=.984+fade*(.016-.302*open*slot-.064*joint(p.y,.018));
    sn=top*.72*ice;
+ }else if(k==54.&&v>1.5){
+   // Paired bronze casements have their small vents at opposite ends.
+   float u=st.x,y=st.y,side=step(.5,u),outer=min(u,1.-u);
+   float grain=fract(v+side*.377);
+   float rim=max(joint(u,.014),joint(y,.018));
+   float lower=mix(.292,.239,step(2.1,panelSize.y));
+   float sash=joint(outer-.132,.011)*step(lower,y);
+   float frame=max(max(rim,sash),max(joint(y-lower,.016),joint(u-.5,.027)));
+   float close=1.-smoothstep(.034,.182,fwidth(u));
+   if(abs(n.y)>.5||panelSize.x<.6)frame=1.;
+   vec2 cell=vec2(fract(u*2.),y);
+   float blind=step(.72,grain)*step(.55,y)*close;
+   c*=.897+.18*y+.078*step(lower,y);
+   c=mix(c,vec3(.736,.74,.728),blind*.53);
+   win=(1.-frame)*step(.524,grain)*(.898-.242*blind);
+   if(frame<1.&&close>0.&&distance(cameraPosition,wp)<144.)jwPane(c,win,n,cell,grain,close,1.-frame);
+   c=mix(c,vec3(.307,.268,.283),frame);
  }else if(k==51.||k==54.||k==55.){
    // Fangta residences. Aluminium sliding windows with transoms. Ground
    // floor bars fade below pixel size, keeping the far wall quiet on turns.
@@ -975,8 +1036,9 @@ void main(){
    lumin=goldInk*.932;
  }else if(k==16.||k==17.){
    float cell=floor(v+.5);
-   vec2 tx=(vec2(mod(cell,32.),15.-floor(cell/32.))+st)/vec2(32.,16.);
-   float glyph=texture2D(tLetters,tx).a;
+   // One byte of coverage per texel. CPU row zero is the top of the glyph.
+   vec2 tx=(vec2(mod(cell,32.),floor(cell/32.))+clamp(vec2(st.x,1.-st.y),vec2(.029),vec2(.971)))*64./vec2(textureSize(tLetters,0));
+   float glyph=texture2D(tLetters,tx).r;
    if(glyph<.36||panelSize.x<0.)discard;
    if(k==17.)lumin=.92;
  }else if(k==35.){

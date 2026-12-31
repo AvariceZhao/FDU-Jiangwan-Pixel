@@ -32,6 +32,7 @@ function buildJiangwan(){
  current.roads=roads;current.spots=spots;current.by=by;current.hot=hot
  jwPhase('kerbs',jwKerbs)
  jwPhase('relief',finishRelief)
+ jwPhase('letters',jwBakeLetters)
  jwPhase('cast',cast)
  jwStats.glyphs=glyphTable.size;jwStats.blocks=boxes.length/11;jwStats.trees=treeCount
  jwPhase('terrain',finishTerrain)

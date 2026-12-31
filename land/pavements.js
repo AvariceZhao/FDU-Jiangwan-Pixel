@@ -111,6 +111,11 @@ function jwPavements(site){
     pts.push([fround(x*.01),fround(z*.01),read()*.001])
    }
   }
+  // The isolated return under the Physics portico is now wholly
+  // inside the brick apron. Its former kerb and bank must retire too.
+  if(!ramp&&kind===0&&n===1&&pts.length===13&&
+    abs(pts[0][0]-1045.28)<.01&&abs(pts[0][1]-486.60)<.01&&
+    pts.every(([x,z,y])=>site.level(x,z)>y))continue
   const brick=rose&&pts[0][0]>1100
   if(rose){
    const axis=!brick?[918,642,-57.892]:pts[0][0]>1200?[1205.608,537.17,96.7]:

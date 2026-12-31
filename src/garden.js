@@ -26,6 +26,16 @@ function jwGarden(){
   [977.79,245.68,3.67,1.58,-49],[398.3,917.32,3.7,1.76,150.634],
   [293.22,843.4,2.06,1.03,-121.916],[381.16,839.035,1.88,.99,105.46]
  ])reserve(x,z,w*2,d*2,a*rad)
+ // Recessed pickup bays beside the gate, before trees and grass grading.
+ reserve(1335.832,476.818,3.14,1.151,70*rad)
+ reserve(992.54,199.17,3.755,2.349,162*rad)
+ reserve(442.39,897.40,3.227,7.948,60.634*rad)
+ reserve(377.394,927.771,2.74,1.014,150.634*rad)
+ // Dormitory exercise bays and garden notice case.
+ for(const [x,z,w,d,a] of [
+  [932.5842,312.7128,5.33,2.44,49],[937.111,305.7828,1.87,.457,49],
+  [353.1385,849.1281,5.32,2.44,-29.366],[364.4916,854.564,6.68,6.13,-29.366]
+ ])reserve(x,z,w,d,a*rad)
  for(let row of blocks)cache(...row)
  for(let [x,z,r] of busy)cache(x,z,r,r,1,0,true)
  for(let p of spots){
@@ -65,15 +75,12 @@ function jwGarden(){
  cache(845.5,710.2,6.2,6.2,1,0,true)
  cache(876.6,695.0,2.4,2.4,1,0,true)
  // Reserve Wave 3.5 landmarks: Black Swan Habitat, Treehouse Pods, Library letter benches,
- // Tan Jiazhen bust and meal collection lockers.
+ // Tan Jiazhen bust.
  cache(1198.5,632.0,4.6,4.0,1,0,true)
  cache(1142.0,581.5,3.2,3.2,1,0,true)
  cache(923.5,797.5,3.2,3.2,1,0,true)
  cache(1003.8,631.5,5.5,9.5,cos(18*rad),sin(18*rad))
  cache(990.5,386.5,2.6,2.6,1,0,true)
- cache(1323.0,476.0,3.2,2.2,1,0,true)
- cache(997.0,198.5,3.2,2.2,1,0,true)
- cache(438.5,905.0,3.0,2.0,1,0,true)
  // Reserve Wave 4 landmarks: Wu Zhengyi statue, Motto boulder, Track dugouts/scoreboard/fitness
  cache(926.5,763.5,3.2,3.2,1,0,true)
  cache(878.5,760.5,3.2,2.2,1,0,true)
@@ -85,13 +92,10 @@ function jwGarden(){
  // Reserve Wave 5 dining patios, dorm fitness, village ping-pong & courtyard fixtures
  cache(756.5,726.0,6.5,4.2,cos(35*rad),sin(35*rad))
  cache(877.0,367.0,5.2,3.5,cos(49*rad),sin(49*rad))
- cache(934.0,306.5,3.4,2.4,cos(49*rad),sin(49*rad))
- cache(364.5,839.0,6.8,5.2,cos(28*rad),sin(28*rad))
- // Reserve Wave 7: Env tensile umbrellas, Law stele, Fengchao locker
+ // Reserve Wave 7: Env tensile umbrellas and Law stele
  cache(1265.0,530.0,3.0,3.0,1,0,true)
  cache(1277.5,532.5,3.0,3.0,1,0,true)
  cache(898.5,637.5,1.8,1.2,1,0,true)
- cache(381.0,920.0,2.2,1.2,1,0,true)
  // Open bank seen across the boulder on the winter walk. The only trees
  // here are the aligned dawn redwoods surveyed on the actual bank.
  cache(785.9,990.57,12.73,13.39,1,0)
