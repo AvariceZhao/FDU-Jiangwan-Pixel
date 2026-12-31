@@ -228,8 +228,10 @@ function jwKerbs(){
  // tapered stone island. Both kerbs meet on the same rounded end.
  const divider=[108,1,-5.871,103,-74.78,[-1,.816,.816,.183,.809,.809,10]]
  const nose=[]
+ // A shared stone radius between the two shuttle-stop pavements.
+ const shuttle=[12,1,197.02,14,35.09,[-1,1,1,.183,1.11,1.07,9]]
  const returns=[
-  divider,
+  divider,shuttle,
   [34,1,17.44,5,-261.12,[1,.81,1,.298,.536,.574,8]],
   [80,1,144.58,64,-4.43,[1,1,1,1.72,2.85,2.81,8]],
   // Follow the planted edge at the two bends in the residential courts.
@@ -274,7 +276,7 @@ function jwKerbs(){
    if(at>0){
     spans.push([...tail.filter(u=>u.m<m),end])
     // Preserve the opposite side of the junction on the through road.
-    tail=id===2?row.filter(u=>u.m>96):[]
+    tail=id===2?row.filter(u=>u.m>96):pair===shuttle?row.filter(u=>u.m>m+5):[]
    }else{
     // The through road continues to the other side of the drop-off.
     if(id===5)spans.push(tail.filter(u=>u.m<198))

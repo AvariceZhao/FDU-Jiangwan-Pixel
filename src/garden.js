@@ -19,6 +19,13 @@ function jwGarden(){
   }
   return true
  }
+ // Express centre north of Gate 2, charging bays and sorting kiosks.
+ // Register their footprints before planting, as the final survey runs later.
+ for(const [x,z,w,d,a] of [
+  [1310.32,456.3,4.38,2.96,-13],[1310.53,459.64,3.26,1.55,-13],
+  [977.79,245.68,3.67,1.58,-49],[398.3,917.32,3.7,1.76,150.634],
+  [293.22,843.4,2.06,1.03,-121.916],[381.16,839.035,1.88,.99,105.46]
+ ])reserve(x,z,w*2,d*2,a*rad)
  for(let row of blocks)cache(...row)
  for(let [x,z,r] of busy)cache(x,z,r,r,1,0,true)
  for(let p of spots){
@@ -32,6 +39,10 @@ function jwGarden(){
   const {x,z,yaw:a}=viewStation(key),[u,v]=viewsJW[key][1],len=hypot(u-x,v-z)
   cache((x+u)*.5,(z+v)*.5,1.83,len*.5+1.41,cos(-a),sin(-a))
  }
+ // The shuttle stop shares a paved forecourt with the two crossings.
+ cache(849.72,711.02,13.61,6.17,1,0)
+ cache(856.81,721.04,4.88,11.93,cos(.179),-sin(.179))
+ cache(848.56,718.33,3.9,3.6,1,0)
  // Keep the designed avenues, but don't seed extra trees between a lens and its subject.
  for(const key in viewsJW){
   const {x,z,y,yaw:a}=viewStation(key)
@@ -54,21 +65,15 @@ function jwGarden(){
  cache(845.5,710.2,6.2,6.2,1,0,true)
  cache(876.6,695.0,2.4,2.4,1,0,true)
  // Reserve Wave 3.5 landmarks: Black Swan Habitat, Treehouse Pods, Library letter benches,
- // Tan Jiazhen bust, Express Service Centers, Trash Sorting & E-Bike Charging Sheds.
+ // Tan Jiazhen bust and meal collection lockers.
  cache(1198.5,632.0,4.6,4.0,1,0,true)
  cache(1142.0,581.5,3.2,3.2,1,0,true)
  cache(923.5,797.5,3.2,3.2,1,0,true)
  cache(1003.8,631.5,5.5,9.5,cos(18*rad),sin(18*rad))
  cache(990.5,386.5,2.6,2.6,1,0,true)
- cache(385.5,914.5,6.2,4.4,cos(29*rad),sin(29*rad))
- cache(1077.5,462.5,5.6,3.8,cos(26*rad),sin(26*rad))
  cache(1323.0,476.0,3.2,2.2,1,0,true)
  cache(997.0,198.5,3.2,2.2,1,0,true)
  cache(438.5,905.0,3.0,2.0,1,0,true)
- cache(656.5,681.5,3.2,2.4,1,0,true)
- cache(395.0,916.5,3.2,2.4,1,0,true)
- cache(755.0,895.5,4.6,3.0,cos(18*rad),sin(18*rad))
- cache(1051.5,442.5,4.6,3.0,cos(26*rad),sin(26*rad))
  // Reserve Wave 4 landmarks: Wu Zhengyi statue, Motto boulder, Track dugouts/scoreboard/fitness
  cache(926.5,763.5,3.2,3.2,1,0,true)
  cache(878.5,760.5,3.2,2.2,1,0,true)
@@ -77,7 +82,6 @@ function jwGarden(){
  cache(673.2,844.5,3.4,2.2,1,0,true)
  cache(692.0,869.5,3.8,2.0,cos(18*rad),sin(18*rad))
  cache(673.2,809.5,2.4,2.4,1,0,true)
- cache(978.5,246.5,4.8,2.8,cos(49*rad),sin(49*rad))
  // Reserve Wave 5 dining patios, dorm fitness, village ping-pong & courtyard fixtures
  cache(756.5,726.0,6.5,4.2,cos(35*rad),sin(35*rad))
  cache(877.0,367.0,5.2,3.5,cos(49*rad),sin(49*rad))

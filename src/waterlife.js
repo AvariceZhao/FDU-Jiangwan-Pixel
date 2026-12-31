@@ -131,10 +131,149 @@ function setupWaterlife(){
  mesh.onBeforeRender=(r,s,c)=>{mesh.count=c===camera||c===walkCam?state.count:0}
  mesh.onAfterRender=()=>{mesh.count=state.count}
  world.add(mesh)
+ if(current.swanReach)state.swim=jwSwanFlock(state,current.swanReach)
+}
+// Two swans stay between the landing ramp and the Sun Lake bank. The
+// swimming pair shares one draw call and the ducks' matrix scratch space.
+function jwSwanFlock(q,reach){
+ const parts=[],ranges=[]
+ const size=()=>parts.length/11
+ function box(x,y,z,w,h,d,c,kind=6,tilt=0,heading=0){
+  parts.push(x,z,y,w,d,h,c,kind,tilt,heading,0)
+ }
+ function bird(i){
+  const body=i?0x24242c:0x202126,wing=i?0x363640:0x303139,dark=0x16171b
+  const first=size()
+  // Low hull, rounded breast and upturned, scalloped inner wing feathers.
+  box(-.021,.023,0,.748,.122,.327,body)
+  box(-.027,.069,0,.663,.165,.401,body)
+  box(-.045,.131,0,.574,.101,.341,wing)
+  box(.221,.146,0,.174,.12,.319,body,overheadSteel,.379)
+  box(.305,.069,0,.137,.133,.219,dark,overheadSteel,-.235)
+  box(-.041,.182,0,.484,.086,.344,body)
+  box(.252,.106,0,.183,.185,.298,body)
+  box(.311,.128,0,.143,.148,.183,dark)
+  box(.253,.199,0,.11,.103,.18,body)
+  box(-.352,.127,0,.186,.096,.209,dark,overheadSteel,-.18)
+  box(-.428,.168,0,.113,.065,.136,body,overheadSteel,-.294)
+  for(const s of duo){
+   box(-.014,.094,.191*s,.393,.106,.061,wing)
+   box(-.014,.061,.216*s,.258,.059,.016,0x28282f)
+   box(.176,.139,.174*s,.152,.061,.059,body,overheadSteel,.275,-s*.226)
+   box(-.109,.146,.172*s,.345,.07,.061,body)
+   for(let k=0;k<4;k++){
+    const x=-.251+k*.093,y=.186-.023*k
+    box(x,y,.168*s,.145,.054,.052,k%2?0x40414a:wing,overheadSteel,-.348)
+    box(x+.018,y+.053,.124*s,.126,.063,.064,k%2?0x292b32:wing,overheadSteel,-.53)
+    box(x-.035,y+.083,.115*s,.078,.044,.047,k%2?wing:body,overheadSteel,-.79)
+   }
+  }
+  const neck=size()
+  const knots=[[.234,.167,.154],[.286,.25,.133],[.362,.334,.11],[.396,.43,.097],
+    [.378,.518,.094],[.331,.609,.085],[.316,.695,.081],[.325,.773,.078],
+    [.374,.836,.075],[.438,.85,.087]]
+  for(let j=1;j<knots.length;j++){
+   const [x,y,r]=knots[j-1],[u,v,w]=knots[j],g=(r+w)*.5
+   box((x+u)*.5,(y+v)*.5,0,hypot(u-x,v-y)+.032,g,g,body,overheadSteel,atan2(v-y,u-x))
+  }
+  box(.448,.852,0,.13,.108,.112,body)
+  box(.443,.904,0,.093,.031,.094,body)
+  box(.489,.839,0,.062,.074,.097,dark)
+  for(const s of duo){
+   box(.457,.852,s*.054,.102,.079,.017,body)
+   box(.471,.868,s*.064,.023,.019,.009,0x6b342d)
+   box(.473,.869,s*.069,.014,.014,.004,0x100f0e)
+   box(.477,.872,s*.071,.006,.005,.003,0xf6e6c3)
+  }
+  // Scarlet bill with a conspicuous pale subterminal band.
+  box(.539,.824,0,.09,.047,.069,0xc73d29,overheadSteel,-.377)
+  box(.575,.803,0,.081,.036,.063,0xe04b34,overheadSteel,-.242)
+  box(.607,.799,0,.022,.037,.064,0xffe7d1,overheadSteel,-.229)
+  box(.627,.794,0,.023,.029,.052,0xe05036,overheadSteel,-.207)
+  const wake=size()
+  // Waterline ripples remain horizontal while the body rises and falls.
+  box(-.023,.003,0,.828,.001,.237,0x459f9d,7)
+  box(-.015,.004,0,.713,.001,.368,0x358d8d,7)
+  box(-.021,.005,0,.609,.001,.431,0x318686,7)
+  box(-.017,.006,0,.516,.001,.454,0x318385,7)
+  box(-.009,.007,0,.369,.001,.473,0x368d91,7)
+  box(-.021,.008,0,.597,.001,.413,0x245d64,7)
+  function crest(x,z,u,v,c){
+   box((x+u)*.5,.013,(z+v)*.5,hypot(u-x,v-z),.004,.013,c,7,0,atan2(z-v,u-x))
+  }
+  for(const s of duo){
+   crest(.35,.099*s,.211,.209*s,0xadd7d7)
+   crest(.2,.215*s,.023,.247*s,0xd3e7dc)
+   crest(-.039,.248*s,-.234,.266*s,0xb7dad3)
+   crest(-.268,.269*s,-.582,.342*s,0x8bc6c4)
+   crest(-.686,.363*s,-.866,.406*s,0x9fd3cc)
+   crest(-.923,.407*s,-1.079,.446*s,0x8bc3c1)
+   crest(-.395,.211*s,-.492,.22*s,0x9bcfca)
+  }
+  ranges.push({first,neck,wake,end:size()})
+ }
+ bird(0)
+ bird(1)
+ const mesh=blocksMesh(parts),source=mesh.instanceMatrix.array.slice()
+ // Preserve the birds’ plumage in snow. Pitched feathers use the
+ // normal brace matrix, but should not inherit its snow finish.
+ const tones=mesh.geometry.getAttribute('tone')
+ for(const {first,wake} of ranges)for(let i=first;i<wake;i++)tones.setW(i,0)
+ const pivot=new T.Matrix4().makeTranslation(-.234,-.167,0)
+ mesh.name='日湖 · 黑天鹅'
+ mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ mesh.layers.set(1)
+ mesh.visible=false
+ mesh.position.set(reach.x,jwLakeY,reach.z)
+ mesh.rotation.y=reach.yaw
+ mesh.boundingSphere=new T.Sphere(V(0,.26,3.417),4.6)
+ // Do not bake a swimming bird into a cached water reflection or shadow.
+ const count=mesh.count
+ mesh.onBeforeRender=(r,s,c)=>{mesh.count=c===camera||c===walkCam?count:0}
+ mesh.onAfterRender=()=>{mesh.count=count}
+ world.add(mesh)
+ const {contact,body,head,tilt,local,out}=q
+ function group(from,to,frame){
+  for(let j=from;j<to;j++){
+   local.fromArray(source,j*16)
+   mesh.setMatrixAt(j,out.multiplyMatrices(frame,local))
+  }
+ }
+ let last=-1
+ return t=>{
+  const eye=walkState?walkCam.position:view
+  if((walkState?walkCam.far>800:view.span>140)||
+     (eye.x-reach.x)**2+(eye.z-reach.z)**2>(walkState?82:view.span*1.29+7)**2){
+   mesh.visible=false
+   return
+  }
+  mesh.visible=true
+  if(last===t)return
+  last=t
+  const phase=t*.071+.064*sin(t*.147)-.29
+  for(let i=0;i<2;i++){
+   const h=phase-i*1.212+.021*cos(t*.28+i)
+   const s=sin(h),c=cos(h),x=3.203*s,z=3.415+1.013*c
+   const yaw=atan2(1.013*s,3.203*c)
+   contact.makeRotationY(yaw).setPosition(x,0,z)
+   const wave=.007*sin(t*2.39+i*2.111)+.004*cos(t*1.571+x)
+   body.copy(contact).setPosition(x,wave,z)
+   const turn=.171*sin(t*.923+i*3.1)+.148*cos(.514*t+i)
+   const dip=clamp((cos(t*.323+i*2.81-1.537)-.905)/.095,0,1)
+   head.makeRotationY(turn).multiply(tilt.makeRotationZ(.042*sin(t*1.287+i)-1.256*dip*dip))
+   head.setPosition(.234,.167,0).multiply(pivot).premultiply(body)
+   const r=ranges[i]
+   group(r.first,r.neck,body)
+   group(r.neck,r.wake,head)
+   group(r.wake,r.end,contact)
+  }
+  mesh.instanceMatrix.needsUpdate=true
+ }
 }
 function jwWaterlife(t){
  const q=current?.waterlife
  if(!q)return
+ if(q.swim)q.swim(reduce?0:t)
  const {mesh,birds,tracks,body,head,tilt,pivot,contact,trail,local,out,source}=q
  const eye=walkState?walkCam.position:view
  if(walkState?walkCam.far>800:view.span>140){mesh.visible=false;return}

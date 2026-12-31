@@ -23,8 +23,6 @@ function buildJiangwan(){
  if(typeof jwForecourts==='function')jwPhase('forecourt',jwForecourts)
  if(typeof jwTownAprons==='function')jwTownAprons()
  if(typeof jwArchStreet==='function')jwPhase('archStreet',jwArchStreet)
- // Hold the inside of the shuttle arcade clear during planting.
- if(typeof jwCampusLife==='function')busy.push([841+12*cos(-36*rad),725.5+12*sin(-36*rad),3.2])
  const finishRelief=jwRelief()
  jwPhase('green',jwCrossGreen)
  if(typeof jwGarden==='function')jwPhase('garden',jwGarden)

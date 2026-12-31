@@ -92,186 +92,203 @@ function jwCampusLife(site){
   })
  }
 
- // 1. 校区内宣传栏 · 弧形校车候车长廊 (SW corner of 经三路 / A教学楼南路口)
- // Verified against 2024 Fudan Environment School guide photo & Bilibili BV1kXn1zTEGs
- // Serves Handan, Fenglin and Zhangjiang inter-campus shuttle lines.
+ // 1. 宣传栏校车站 · Four shallow arches and three narrow paired piers.
+ // The approach is a single widened section of the surveyed perimeter walk.
  ;(function shuttleArcade(){
-  const cx=841.0,cz=725.5
-  const rIn=12.6,rOut=16.6,rRoofIn=12.1,rRoofOut=17.35,rApronIn=11.9,rApronOut=18.0
-  const a0=-84*rad,a1=12*rad,bays=6,hPier=3.55,hPlinth=.86,hTop=4.48
-  const groundY=.02
-
-  function pt(r,th){return [cx+r*cos(th),cz+r*sin(th)]}
-  function segBox(rMid,thA,thB,y,radW,h,c,k=0,v=0,pad=.06){
-   const tm=(thA+thB)*.5
-   const span=2*rMid*sin(abs(thB-thA)*.5)+pad
-   const [x,z]=pt(rMid,tm)
-   const yaw=-tm-H
-   B(x,z,y,span,radW,h,c,k,v,yaw)
+  const cx=837.7,cz=728.29,back=14.55,front=18.48,base=.058
+  const piers=[-81,-65.85,-60.05,-39.75,-33.95,-13.65,-7.85,7.3].map(a=>a*rad)
+  const start=piers[0]-.065,end=piers[7]+.065
+  const travertine=0xe4d6bc,shadow=0xaf9e83,frame=0x33363a,seat=0x936248
+  const xy=(r,t)=>[cx+r*cos(t),cz+r*sin(t)]
+  const place=(r,t,build)=>at(...xy(r,t),H-t,build,base)
+  const point=(r,t,y)=>[cx+r*cos(t),base+y,cz+r*sin(t)]
+  // Side, soffit and coping meet on identical radial seams. Normals point
+  // out of the solid, including the underside above the waiting area.
+  function panel(a,b,c,d,col){
+   const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2]
+   const vx=d[0]-a[0],vy=d[1]-a[1],vz=d[2]-a[2]
+   const l=uy*vz-uz*vy,m=uz*vx-ux*vz,n=ux*vy-uy*vx,len=hypot(l,m,n)
+   const {p,i,n:normals,c:colors,uv,code}=facets,idx=p.length/3
+   const rgb=[(col>>16&255)/255,(col>>8&255)/255,(col&255)/255]
+   for(const v of [a,b,c,d]){
+    p.push(...v)
+    normals.push(l/len,m/len,n/len)
+    colors.push(...rgb,m>0?6:0)
+    uv.push((v[0]-current.cx)/current.texSize+.5,.5-(v[2]-current.cz)/current.texSize)
+    code.push(0,0)
+   }
+   i.push(idx,idx+1,idx+2,idx,idx+2,idx+3)
   }
-
-  // Curved raised light-grey paved platform apron following the arcade arc
-  const aprSegs=18
-  for(let i=0;i<aprSegs;i++){
-   const t0=lerp(a0-.04,a1+.04,i/aprSegs),t1=lerp(a0-.04,a1+.04,(i+1)/aprSegs)
-   segBox((rApronIn+rApronOut)*.5,t0,t1,groundY,rApronOut-rApronIn,.09,0xc9c4b8,12,-.55,.16)
-   segBox(rApronOut-.08,t0,t1,groundY,.22,.11,0xd8d3c8,6,0,.16)
+  function section(x,z,a,b,y0,y1,h0,h1,col,soffit,cap,first,last){
+   const al=point(x,a,y0),ah=point(x,a,h0),bl=point(x,b,y1),bh=point(x,b,h1)
+   const cl=point(z,a,y0),ch=point(z,a,h0),dl=point(z,b,y1),dh=point(z,b,h1)
+   panel(cl,ch,dh,dl,col)
+   panel(bl,bh,ah,al,col)
+   if(soffit)panel(al,cl,dl,bl,soffit)
+   if(cap)panel(ah,bh,dh,ch,cap)
+   if(first)panel(al,ah,ch,cl,col)
+   if(last)panel(dl,dh,bh,bl,col)
   }
-
-  // Smooth continuous roof cap ring (eliminates angular chord corner wedges from above)
-  const capSegs=24
-  for(let i=0;i<capSegs;i++){
-   const t0=lerp(a0-.015,a1+.015,i/capSegs),t1=lerp(a0-.015,a1+.015,(i+1)/capSegs)
-   const rMid=(rRoofIn+rRoofOut)*.5
-   segBox(rMid,t0,t1,groundY+hPier,.001+rRoofOut-rRoofIn,.24,0xd1c4a9,12,0,.38)
-   segBox(rMid,t0,t1,groundY+hPier+.24,rRoofOut-rRoofIn+.12,.56,cornice,12,0,.44)
-   segBox(rMid,t0,t1,groundY+hTop-.16,rRoofOut-rRoofIn+.22,.16,0xe2d8c5,12,0,.48)
-   segBox(rRoofOut+.06,t0,t1,groundY+hTop-.14,.18,.18,0x8f9698,6,0,.22)
-   segBox(rRoofOut+.03,t0,t1,groundY+hTop-.44,.14,.28,stone,12,0,.22)
-   segBox(rRoofIn-.06,t0,t1,groundY+hTop-.14,.18,.18,0x8f9698,6,0,.22)
+  function course(x,z,y,h,col,soffit,cap){
+   for(let j=0;j<52;j++)section(x,z,lerp(start,end,j/52),lerp(start,end,(j+1)/52),
+    y,y,y+h,y+h,col,soffit,cap,!j,j===51)
   }
-
-  // Back wall, bulletin boards ("宣传栏"), wainscot & upper glazed transom per bay
-  for(let i=0;i<bays;i++){
-   const t0=lerp(a0,a1,i/bays),t1=lerp(a0,a1,(i+1)/bays),tm=(t0+t1)*.5
-   const yaw=-tm-H
-   const bayW=2*rIn*sin((t1-t0)*.5)
-
-   // Solid lower stone wall backing + dark granite base
-   segBox(rIn,t0,t1,groundY+.08,.36,.78,plinth,12,0,.18)
-   segBox(rIn,t0,t1,groundY+.86,.28,.34,stone,12,0,.18)
-   // Vertical dark-framed bulletin board zone (eye-level)
-   segBox(rIn+.02,t0,t1,groundY+1.20,.24,1.38,0x2c3338,6,0,.14)
-   for(const s of [-.24,.24]){
-    const tb=tm+s*(t1-t0)
-    const [bx,bz]=pt(rIn+.16,tb)
-    B(bx,bz,groundY+1.30,bayW*.38,.08,1.16,0xebe8df,6,0,yaw)
-    B(bx,bz,groundY+2.36,bayW*.38,.10,.12,0x8b2c2a,6,0,yaw)
-    B(bx,bz,groundY+1.24,bayW*.38,.10,.08,0x5e2524,6,0,yaw)
-    for(const q of [-.30,0,.30]){
-     const [px,pz]=pt(rIn+.21,tb+q*(t1-t0)*.18)
-     B(px,pz,groundY+1.44,bayW*.09,.02,.76,q===0?0xe8f0f4:0xf7f2e4,6,0,yaw)
-     B(px,pz,groundY+2.06,bayW*.09,.025,.12,q<0?0x26528f:q>0?0xb33832:0x3f7854,6,0,yaw)
-    }
-   }
-   for(let j=-4;j<=4;j++){
-    const ts=tm+(j/9.5)*(t1-t0)
-    const [wx,wz]=pt(rIn+.19,ts)
-    B(wx,wz,groundY+.82,.09,.06,.38,0xd7c8ab,6,0,yaw)
-   }
-   // Upper glazed transom windows with dark mullions letting greenery peek through
-   segBox(rIn,t0,t1,groundY+2.58,.14,.98,0x344c59,15,.42,.14)
-   for(let j=-2;j<=2;j++){
-    const ts=tm+(j/5.2)*(t1-t0)
-    const [mx,mz]=pt(rIn+.04,ts)
-    B(mx,mz,groundY+2.58,.08,.18,1.0,dark,6,0,yaw)
-   }
-   segBox(rIn,t0,t1,groundY+3.06,.18,.07,dark,6,0,.14)
-
-   // Shallow segmental arch + two concentric recessed molding bands + keystone
-   const archSteps=8
-   for(let k=0;k<archSteps;k++){
-    const f0=k/archSteps,f1=(k+1)/archSteps,fm=(f0+f1)*.5
-    const u=fm*2-1
-    const rise=.54*(1-u*u)
-    const ta=lerp(t0,t1,f0),tb=lerp(t0,t1,f1)
-    segBox(rOut,ta,tb,groundY+hPier-.54+rise,.62,.58-rise+.06,stone,12)
-    segBox(rOut+.32,ta,tb,groundY+hPier-.54+rise,.09,.12,0xcab999,6)
-    segBox(rOut+.33,ta,tb,groundY+hPier-.40+rise,.07,.08,0xf0e6d2,6)
-   }
-   const [kx,kz]=pt(rOut+.34,tm)
-   B(kx,kz,groundY+hPier-.10,.34,.18,.34,0xf1e8d6,6,0,yaw)
-   // Angled dark roof floodlight along top fascia
-   const [fx,fz]=pt(rRoofOut-.12,tm)
-   B(fx,fz,groundY+hTop+.02,.10,.10,.36,dark,6)
-   B(fx+.18*cos(tm),fz+.18*sin(tm),groundY+hTop+.32,.22,.28,.08,0x434a52,6,0,yaw)
-   B(fx+.20*cos(tm),fz+.20*sin(tm),groundY+hTop+.28,.16,.20,.04,0xfff2cc,4,0,yaw)
-
-   // Interior concrete waiting benches against back wall
-   if(i>=1&&i<=4){
-    const [sx,sz]=pt(rIn+.68,tm)
-    B(sx,sz,groundY+.09,2.15,.54,.44,0xd2ccc0,6,0,yaw)
-    B(sx,sz,groundY+.49,2.24,.60,.08,0x9e724b,6,0,yaw)
-    soft(sx,sz,2.3,.7,yaw,.8)
-   }
-   // Stainless-steel retractable queue stanchions with red belt
-   if(i>=1&&i<=4){
-    const qR=rOut-.38
-    for(let q=0;q<=2;q++){
-     const tq=lerp(t0+.032,t1-.032,q/2)
-     const [qx,qz]=pt(qR,tq)
-     disc(qx,qz,groundY+.09,.15,.04,0x767c7f,6,8)
-     B(qx,qz,groundY+.13,.06,.06,.86,metal,6)
-     B(qx,qz,groundY+.96,.09,.09,.07,dark,6)
-     if(q<2){
-      const tq2=lerp(t0+.032,t1-.032,(q+1)/2)
-      const [qx2,qz2]=pt(qR,tq2)
-      overheadBar(qx,qz,groundY+.88,qx2,qz2,groundY+.88,.04,0xb82e2b,6)
-     }
-    }
-   }
-  }
-
-  // Heavy square neoclassical stone piers + dark granite plinths + wall sconces
-  for(let i=0;i<=bays;i++){
-   const th=lerp(a0,a1,i/bays),yaw=-th-H
-   const [px,pz]=pt(rOut,th)
-   soft(px,pz,1.05,1.05,yaw,1.05)
-   B(px,pz,groundY+.08,.82,.82,hPlinth,plinth,12,0,yaw)
-   B(px,pz,groundY+.08+hPlinth,.88,.88,.08,0x6d655d,6,0,yaw)
-   B(px,pz,groundY+.16+hPlinth,.70,.70,hPier-hPlinth-.14,stone,12,0,yaw)
-   B(px,pz,groundY+hPier-.18,.86,.86,.16,cornice,6,0,yaw)
-   B(px,pz,groundY+hPier-.02,.94,.94,.12,0xf0e6d2,6,0,yaw)
-   const [lx,lz]=pt(rOut+.42,th)
-   B(lx,lz,groundY+2.42,.10,.16,.08,dark,6,0,yaw)
-   B(lx,lz,groundY+2.50,.18,.18,.26,0xffe8a6,bulb,.92,yaw)
-   B(lx,lz,groundY+2.76,.26,.26,.08,dark,6,0,yaw)
-   B(lx,lz,groundY+2.84,.14,.14,.06,dark,6,0,yaw)
-   if(i%2===0)lamps.push([lx+0.5*cos(th),groundY+2.65,lz+0.5*sin(th),6.8])
-   const [rx,rz]=pt(rIn,th)
-   B(rx,rz,groundY+.08,.56,.52,hPier,stone,12,0,yaw)
-   const [bx,bz]=pt((rIn+rOut)*.5,th)
-   B(bx,bz,groundY+hPier-.04,.40,rOut-rIn,.22,0xcab99b,6,0,yaw)
-  }
-
-  // Tall freestanding silver-grey digital shuttle timetable kiosk ("站点大屏")
-  {
-   const tk=lerp(a0,a1,3.5/bays)-.06
-   const [kx,kz]=pt(rOut+.72,tk)
-   const yaw=atan2(cos(tk),sin(tk))
-   at(kx,kz,yaw,()=>{
-    soft(0,0,.95,.65,0,1.0)
-    B(0,0,groundY+.09,.82,.42,.18,0x676f76,6)
-    B(0,0,groundY+.27,.72,.28,2.08,0xbec6cc,6)
-    B(0,0,groundY+2.35,.78,.32,.10,0x8d979f,6)
-    B(0,.15,groundY+.74,.56,.04,1.38,0x1d2630,6)
-    B(0,.16,groundY+1.94,.52,.05,.16,fudanBlue,4)
-    lettering(0,.19,groundY+2.02,'校车时刻',.42,.085,chalk,false,true)
-    for(let j=0;j<5;j++)B(0,.16,groundY+.92+j*.19,.46,.045,.06,j%2?0x4fa37e:0xdde6eb,4)
+  course(13.96,19.06,3.78,.34,travertine,0xd4c7ad,0xb4a791)
+  course(13.90,19.12,4.12,.076,0xa99b85,shadow,null)
+  course(13.79,19.23,4.196,.156,0xede4cd,0xd3c5ae,0xc5b9a6)
+  course(13.84,19.18,4.352,.092,0x6e7374,null,0x919594)
+  course(13.98,19.04,4.444,.046,0x848688,null,0x9b9c98)
+  for(let j=0;j<=13;j++){
+   const t=lerp(start,end,(j+.5)/14)
+   place(16.51,t,()=>B(0,0,4.49,.058,5.04,.04,0xb5b4ac,6))
+   if(j%2)place(19.105,t,()=>{
+    overheadBar(0,-.20,4.44,0,.36,4.77,.038,0x505961)
+    B(0,.36,4.74,.24,.20,.081,0x44464b,6)
+    B(0,.36,4.72,.204,.168,.022,0xf7eddb,bulb,.42)
    })
   }
-  // Red/orange vertical trash bin inside center-right bay
-  {
-   const tb=lerp(a0,a1,4.2/bays),yaw=-tb-H
-   const [bx,bz]=pt(rIn+.72,tb)
-   B(bx,bz,groundY+.09,.44,.38,.78,0xc94a30,6,0,yaw)
-   B(bx,bz,groundY+.87,.48,.42,.09,0x43484c,6,0,yaw)
+  for(const t of piers){
+   place(front,t,()=>{
+    soft(0,0,.99,.93,0,.88)
+    B(0,0,0,.69,.80,.135,0x4a413e,6)
+    B(0,0,.135,.62,.732,.73,0x675951,12)
+    B(0,0,.865,.66,.756,.09,0x96846e,6)
+    B(0,0,.955,.55,.67,2.11,travertine,12)
+    B(0,0,3.065,.59,.72,.12,shadow,6)
+    B(0,0,3.185,.674,.805,.15,cornice,6)
+    B(0,0,3.335,.61,.72,.448,travertine,12)
+    for(const s of duo)B(.224*s,.344,.98,.04,.024,2.05,0xecdfc6,6)
+    B(0,.353,2.32,.14,.05,.39,frame,6)
+    B(0,.438,2.39,.074,.146,.09,frame,6)
+    B(0,.524,2.44,.176,.167,.234,0xebdfbe,bulb,.61)
+    for(const y of [2.41,2.674])B(0,.524,y,.223,.211,.045,frame,6)
+   })
+   place(back,t,()=>{
+    B(0,0,0,.408,.465,.93,plinth,12)
+    B(0,0,.93,.372,.414,2.855,stone,12)
+    B(0,0,3.60,.46,.57,.184,travertine,6)
+   })
   }
-  // Blue-topped roadside shuttle stop sign poles at both ends
-  for(const th of [a0-.02,a1+.03]){
-   const [sx,sz]=pt(rOut+1.05,th)
-   const yaw=atan2(cos(th),sin(th))
-   at(sx,sz,yaw,()=>{
-    B(0,0,groundY+.09,.24,.24,.18,0x737a7f,6)
-    B(0,0,groundY+.27,.08,.08,2.28,metal,6)
-    B(0,0,groundY+2.10,.78,.09,.98,fudanBlue,6)
-    for(const s of duo)at(0,0,s>0?0:PI,()=>{
-     B(0,.055,groundY+2.18,.68,.02,.56,chalk,6)
-     lettering(0,.068,groundY+2.82,'校车',.46,.16,chalk,false,true)
-     for(let j=0;j<3;j++)B(0,.068,groundY+2.28+j*.14,.52,.02,.05,j===2?0xc43c32:fudanBlue,6)
+  // Red tape guards the two central queues. Leave each end clear for boarding.
+  function queue(a,b){
+   const r=front-.31,t=(a+b)/2,extent=(b-a)/2-.061
+   for(let j=-1;j<=1;j++){
+    const p=t+j*extent
+    place(r,p,()=>{
+     disc(0,0,0,.146,.039,0x6b7070,6,6)
+     B(0,0,.039,.052,.052,.83,metal,6)
+     B(0,0,.869,.086,.086,.105,frame,6)
+     B(0,0,.974,.084,.084,.018,bright,6)
     })
-   })
+    if(j<1)overheadBar(...xy(r,p),base+.917,...xy(r,p+extent),base+.917,.044,0xb01c30)
+   }
   }
+  // A run of flat glazed frames between the curved stone piers.
+  function display(width,index){
+   const w=width-.29
+   soft(0,0,w+.22,.94,0,.88)
+   B(0,0,0,w,.36,.126,0x45413e,6)
+   B(0,0,.126,w,.302,.694,0x6b5851,12)
+   B(0,0,.82,w,.35,.104,0xb7a58d,6)
+   B(0,0,.924,w,.18,.275,0x4b3937,6)
+   B(0,0,1.199,w,.187,1.27,frame,6)
+   B(0,.098,1.312,w-.15,.021,.957,0xbbbbae,6)
+   B(0,.108,2.25,w-.114,.026,.133,0x872829,6)
+   B(0,.01,2.469,w,.116,1.315,0x3f5454,15,.35)
+   B(0,0,3.063,w,.148,.056,frame,6)
+   const N=width>4?6:4
+   for(let j=0;j<=N;j++){
+    const x=(w-.086)*(j/N-.5)
+    B(x,.04,2.468,.044,.125,1.313,frame,6)
+    if(!(j%2))B(x,.128,1.223,.035,.069,1.233,frame,6)
+    if(j===N)break
+    const step=(w-.086)/N,u=x+step/2,key=(j+index)%4
+    const h=key===1?.74:key===2?.65:.807
+    const paper=[0xe7e5d5,0xd7e0e1,0xf0ead9,0xd6d6c5][key]
+    const accent=[0xa04a36,0x445e89,0x436858,0xa34a3f][key]
+    B(u,.122,2.158-h,step*.84,.022,h,paper,6)
+    B(u,.137,2.049,step*.719,.011,.073,accent,6)
+    if(key%2)B(u-step*.198,.136,1.72,step*.32,.01,.239,0x6c8c96,6)
+    for(let m=0;m<4;m++){
+     const side=key%2&&m>=1
+     B(u+(side?.178:0)*step,.136,1.95-m*.098,(side?.32:m===3?.52:.685)*step,.01,.022,0x8f8d86,6)
+    }
+   }
+   B(0,.124,1.146,w,.118,.073,0x532c2b,6)
+   const bench=width>4?2.965:2.30
+   soft(0,.68,bench+.16,.805,0,.83)
+   for(const s of duo){
+    B(s*bench*.396,.69,0,.245,.546,.078,0x9b968e,0)
+    B(s*bench*.396,.68,.078,.181,.487,.32,0xd3ccbd,12)
+    B(s*bench*.396,.675,.38,.224,.541,.052,0x5a5048,0)
+   }
+   for(let j=0;j<6;j++)B(0,.438+.096*j,.432,bench,.086,.052,j%2?seat:0xa1724d,0)
+   for(const s of duo)B(s*(bench*.49),.687,.421,.056,.581,.066,frame,0)
+   B(0,1.79,3.735,1.47,.214,.074,frame,6)
+   B(0,1.79,3.715,1.398,.159,.029,0xffecc2,bulb,.67)
+   const [x,z]=dot(0,1.79)
+   lamps.push([x,base+3.67,z,5.6])
+  }
+  for(let j=0;j<7;j++){
+   const a=piers[j],b=piers[j+1],t=(a+b)/2,da=(b-a)/2
+   const narrow=j%2===1,count=narrow?3:14
+   const rise=u=>narrow?3.063:3.026+.477*(1-(u*2-1)**2)
+   for(let q=0;q<count;q++){
+    const u=q/count,v=(q+1)/count,y0=rise(u),y1=rise(v)
+    const l=lerp(a,b,u),r=lerp(a,b,v),first=q===0,last=q===count-1
+    section(18.174,18.786,l,r,y0,y1,3.78,3.78,travertine,0xb8a98f,null,first,last)
+    section(18.785,18.834,l,r,y0,y1,y0+.134,y1+.134,q%2?0xcfbd9e:0xdac9ad,shadow,0xdeceb7,first,last)
+    section(18.784,18.859,l,r,y0+.134,y1+.134,y0+.189,y1+.189,0xf2ead3,shadow,0xe1d5b9,first,last)
+   }
+   if(narrow){
+    place(back*cos(da),t,()=>{
+     const width=2*back*sin(da)-.25
+     B(0,0,0,width,.314,.867,plinth,12)
+     B(0,0,.867,width,.247,2.914,stone,12)
+     for(const x of [-.35,0,.35])B(x,.129,1.1,.076,.051,2.49,0xd4c4a6,6)
+    })
+    if(j===5)place(back+1.07,t,()=>{
+     soft(0,0,.82,.657,0,.78)
+     B(0,0,0,.53,.484,.094,frame,6)
+     B(0,0,.094,.49,.448,.698,0xb6412b,6)
+     B(0,.224,.593,.331,.015,.112,0x261c1b,6)
+     B(0,0,.792,.533,.496,.067,0x54565b,6)
+    })
+   }else{
+    place(back*cos(da),t,()=>display(2*back*sin(da),j/2))
+    place(front+.368,t,()=>{
+     B(0,0,3.466,.255,.112,.259,0xf0e6d0,6)
+     B(0,0,3.705,.328,.152,.077,0xece1c9,6)
+    })
+    if(j===2||j===4)queue(a,b)
+   }
+  }
+  // A tucked-in timetable to the right of the centre, clear of the ramp.
+  place(front-.084,(piers[5]+piers[6])/2,()=>{
+   soft(0,0,1.067,.644,0,.94)
+   B(0,0,0,.94,.496,.148,0x5c6163,6)
+   B(0,0,.148,.851,.31,2.28,0xbec7cc,6)
+   B(0,0,2.428,.916,.373,.079,0x79848d,6)
+   B(0,.164,.64,.717,.036,1.662,0x243342,6)
+   B(0,.184,1.993,.655,.016,.237,fudanBlue,4,.68)
+   lettering(0,.201,2.11,'校车时刻',.546,.115,chalk,false,true)
+   for(let j=0;j<7;j++){
+    B(-.12,.185,.858+j*.148,.281,.016,.049,0xb5c8cf,4,.47)
+    B(.186,.185,.858+j*.148,.164,.016,.06,j%3?0x69c4ab:0xf8bc54,4,.7)
+   }
+   for(let j=0;j<4;j++)B(0,.156,.283+j*.044,.324,.014,.017,0x697784,6)
+  })
+  for(const t of [start-.021,end+.007])place(19.54,t,()=>{
+   soft(0,0,.53,.48,0,.86)
+   B(0,0,0,.318,.319,.152,0x73787b,6)
+   B(0,0,.152,.089,.089,2.34,metal,6)
+   B(0,0,2.01,.804,.1,1.014,fudanBlue,6)
+   for(const a of [0,PI])at(0,0,a,()=>{
+    B(0,.059,2.069,.711,.021,.56,chalk,6)
+    lettering(0,.067,2.82,'校车',.46,.171,chalk,false,true)
+    for(let j=0;j<3;j++)B(0,.074,2.17+j*.152,.526,.013,.054,j===2?0xb83f35:fudanBlue,6)
+   })
+  })
  })()
 
  // 2. 路口复旦蓝立式校园电子信息柱 (NE corner lawn, facing SW directly at intersection)
@@ -635,147 +652,170 @@ function jwCampusLife(site){
  // Grounded in official Fudan guides, 2025 photo updates & site scouts.
  // ============================================================
 
- // A. Sun Lake East Black Swan Habitat (明溪植物园旁 · 黑天鹅栖息地)
- // Dark-green wire-mesh enclosure, 4 square masonry pillars, timber dual-door hut,
- // open thatched-roof shelter, and two black swans.
- ;(function blackSwanHabitat(){
-  const hx=1198.5,hz=632.0,yaw=atan2(-1,.28)
-  at(hx,hz,yaw,()=>{
-   const gy=max(0,jwGroundHeight(hx,hz))
-   const hw=2.4,hd=3.1,fh=1.22
-   soft(0,0,hw*2+.4,hd*2+.4,0,.85)
-   // Compact dark soil / straw bedding pad inside habitat
-   B(0,0,gy-.02,hw*2-.1,hd*2-.1,.08,0x6d5f46,12)
-   B(-.4,.6,gy+.04,2.8,2.6,.05,0x8f7a4d,6)
-   // 4 square sandstone corner pillars with coping caps
-   for(const sx of duo)for(const sz of duo){
-    const px=sx*hw,pz=sz*hd
-    B(px,pz,gy,.42,.42,.18,plinth,12)
-    B(px,pz,gy+.18,.34,.34,1.28,stone,12)
-    B(px,pz,gy+1.46,.42,.42,.10,cornice,6)
-   }
-   // Dark-green wire-mesh perimeter fence (horizontal rails + vertical pickets + mesh bars)
-   const meshC=0x264c32,wireC=0x336341
-   for(const sz of duo){
-    const z=sz*hd
-    B(0,z,gy+.04,hw*2,.06,.16,plinth,6)
-    for(const y of [.26,.72,1.18])B(0,z,gy+y,hw*2,.045,.045,meshC,6)
-    for(let i=-5;i<=5;i++)B(i*(hw/5.5),z,gy+.22,.03,.03,.98,wireC,6)
-    for(let i=-4;i<=3;i++){
-     const x0=i*(hw/4),x1=(i+1)*(hw/4)
-     overheadBar(x0,z,gy+.26,x1,z,gy+1.16,.018,wireC)
-     overheadBar(x0,z,gy+1.16,x1,z,gy+.26,.018,wireC)
-    }
-   }
-   for(const sx of duo){
-    const x=sx*hw
-    B(x,0,gy+.04,.06,hd*2,.16,plinth,6)
-    for(const y of [.26,.72,1.18])B(x,0,gy+y,.045,hd*2,.045,meshC,6)
-    for(let i=-6;i<=6;i++)B(x,i*(hd/6.5),gy+.22,.03,.03,.98,wireC,6)
-    for(let i=-5;i<=4;i++){
-     const z0=i*(hd/5),z1=(i+1)*(hd/5)
-     overheadBar(x,z0,gy+.26,x,z1,gy+1.16,.018,wireC)
-     overheadBar(x,z0,gy+1.16,x,z1,gy+.26,.018,wireC)
-    }
-   }
-   // Dark-stained timber dual-door swan hut (north-back corner)
-   at(-.55,-1.25,8*rad,()=>{
-    const hutW=1.95,hutD=1.42,hutH=1.18
-    B(0,0,gy,hutW+.12,hutD+.12,.10,0x4a392c,6)
-    B(0,0,gy+.10,hutW,hutD,hutH,0x5e412c,6)
-    // Vertical timber siding ribs on front & back
-    for(const s of duo)for(let j=-3;j<=3;j++)B(j*.26,s*(hutD*.5+.02),gy+.12,.04,.03,hutH-.04,0x483121,6)
-    // Dual dark doorway openings facing Sun Lake (+Z)
-    for(const s of duo){
-     B(s*.44,hutD*.5+.02,gy+.12,.56,.05,.72,0x231d19,6)
-     B(s*.44,hutD*.5+.04,gy+.84,.64,.06,.07,0x8a6443,6)
-    }
-    // Pitched dark-timber gable roof
-    for(let k=0;k<5;k++){
-     const t=k/4
-     B(0,0,gy+1.26+k*.11,hutW+.28,lerp(hutD+.34,.22,t),.12,k%2?0x4c3424:0x5b3e2b,6)
-    }
-   })
-   // Open-sided wooden shelter with pitched golden-tan thatched roof
-   at(.55,1.15,-10*rad,()=>{
-    const sw=2.35,sd=1.85,sh=1.42
-    for(const sx of duo)for(const sz of duo){
-     B(sx*(sw*.43),sz*(sd*.43),gy,.13,.13,sh,0x6a492e,6)
-    }
-    for(const s of duo)B(0,s*(sd*.43),gy+sh-.08,sw,.11,.10,0x5c3e26,6)
-    for(const s of duo)B(s*(sw*.43),0,gy+sh-.08,.11,sd,.10,0x5c3e26,6)
-    // Layered stepped straw thatch roof
-    for(let k=0;k<6;k++){
-     const t=k/5,col=k%2?0xc49c54:0xb68d46
-     B(0,0,gy+sh+k*.12,lerp(sw+.68,.38,t*.88),lerp(sd+.56,.28,t),.14,col,6)
-    }
-    B(0,0,gy+sh+.72,sw*.38,.24,.10,0x9e7738,6)
-   })
-   // Two static voxel black swans (0x1b1e23 plumage, S-neck, red-orange bill)
-   function blackSwan(sx,sz,sa){
-    at(sx,sz,sa*rad,()=>{
-     const p=0x1b1e23,wing=0x2a2f38,bill=0xd83b28
-     B(0,0,gy+.06,.42,.66,.26,p,6)
-     B(0,-.04,gy+.28,.48,.48,.18,wing,6)
-     for(const s of duo)B(s*.22,-.06,gy+.22,.08,.44,.22,wing,6)
-     B(0,-.34,gy+.22,.22,.22,.16,p,6)
-     // Graceful S-curve neck & head facing +Z
-     B(0,.28,gy+.26,.11,.12,.22,p,6)
-     B(0,.33,gy+.46,.10,.11,.22,p,6)
-     B(0,.29,gy+.66,.12,.16,.12,p,6)
-     B(0,.41,gy+.66,.07,.14,.06,bill,6)
-     B(0,.46,gy+.665,.075,.035,.065,0xf2ede2,6)
-    })
-   }
-   blackSwan(-.65,.85,12)
-   blackSwan(.35,-.25,-28)
-  })
- })()
-
- // B. 2025 Circular Wooden "Treehouse" Pods (树屋)
- // Open-ended dark-stained slatted ring pods with twin benches, armrests & center table.
- function treehousePod(x,z,ang){
-  at(x,z,ang*rad,()=>{
-   const gy=max(0,jwGroundHeight(x,z))
-   const r=1.18,cy=gy+r+.04,depth=1.88,segs=16
-   soft(0,0,2.9,2.5,0,.88)
-   // Timber cradle base & flat interior deck floor so shell never floats
-   B(0,0,gy,1.76,depth+.10,.16,0x4c3626,6)
-   B(0,0,gy+.16,1.42,depth-.04,.10,0x7d573a,6)
-   // Slatted circular outer timber arch shell (XY ring ribs along Z)
-   for(let j=0;j<segs;j++){
-    const a0=j*TAU/segs,a1=(j+1)*TAU/segs
-    const x0=r*cos(a0),y0=cy+r*sin(a0)
-    const x1=r*cos(a1),y1=cy+r*sin(a1)
-    const c=j%2?0x6c4930:0x5d3e28
-    for(let row=-3;row<=3;row++){
-     const zr=row*.26
-     overheadBar(x0,zr,y0,x1,zr,y1,.19,c)
-    }
-    // Front & back trimmed rim rings
-    for(const s of duo)overheadBar(x0,s*depth*.5,y0,x1,s*depth*.5,y1,.13,0x432d1e)
-   }
-   // Two opposing built-in curved wood benches + brushed steel pipe armrests
+ // Black swans now live on Sun Lake. Use the floating twin-door
+ // shelter, shade canopy and low water net seen in the campus photos.
+ const swanReach=current.swanReach={x:1185.7,z:631.753,yaw:99.2*rad}
+ at(swanReach.x,swanReach.z,swanReach.yaw,()=>{
+  const w=3.638,d=2.056,floor=.19
+  // Two pontoon rails, side fascia and alternating narrow deck boards.
+  for(const s of duo){
+   B(0,.724*s,-.169,w-.11,.425,.313,0x524537,6)
+   B(0,1.003*s,.032,w,.064,.145,0x896644,6)
+   B(1.785*s,0,.034,.054,d,.124,0x947853,6)
+  }
+  for(let j=0;j<24;j++)B((j-11.5)*w/24,0,.134,w/24-.005,d,.056,j%2?0xd0b681:0xc5a878,6)
+  // Low cleated ramp from the water. Avoid a vertical wall at the doors.
+  const pitch=atan2(-.179,.785)
+  B(.292,1.423,.041,.817,.682,.056,0x9f7851,overheadSteel,pitch,-H)
+  for(let i=0;i<6;i++)B(.292,1.08+.133*i,.179-.0303*i,.693,.031,.018,0xd1a966,6)
+  B(1.198,.815,floor,.467,.348,.082,0x91b6b4,6)
+  B(1.198,.815,.269,.425,.287,.012,0x4e7f83,6)
+  // A dark interior is visible through the paired, stepped arches.
+  at(.576,-.152,0,()=>{
+   const timber=0x976438,eave=1.132
+   B(0,-.664,floor,1.922,.073,eave-floor,0x46332a,6)
+   for(let k=-5;k<=5;k++)B(k*.17,-.709,floor,.159,.031,eave-floor,k%2?0x925d38:0xa36e42,6)
+   B(0,-.039,floor,1.914,1.309,.027,0x674631,6)
    for(const s of duo){
-    B(s*.74,0,gy+.48,.46,depth-.32,.07,0xa6744c,6)
-    B(s*.92,0,gy+.55,.10,depth-.32,.36,0x94653f,6)
-    for(const sz of duo){
-     overheadBar(s*.54,sz*.58,gy+.55,s*.86,sz*.58,gy+.72,.04,metal)
-     overheadBar(s*.54,sz*.58,gy+.48,s*.54,sz*.58,gy+.72,.04,metal)
+    B(s*.908,0,floor,.068,1.374,eave-floor,timber,6)
+    for(let k=0;k<8;k++)B(.953*s,(k-3.5)*.169,floor,.031,.159,eave-floor,k%2?0xad7847:0x9e693b,6)
+    const u=s*.462
+    for(let k=-3;k<=3;k++){
+     const a=k*.082,h=.676+sqrt(.286*.286-a*a)
+     B(u+a,.653,h,.081,.101,eave-h,k%2?0xb27d48:0xa8703d,6)
+     B(u+a,.718,h-.022,.084,.037,.048,0x765331,6)
+    }
+    for(const t of duo)B(u+t*.294,.685,floor,.049,.081,.499,0x78512e,6)
+   }
+   B(0,.65,floor,.345,.097,eave-floor,timber,6)
+   B(0,.712,floor,.097,.039,eave-floor,0xb48858,6)
+   B(0,.733,floor,.179,.017,.072,0x775234,6)
+   for(const s of duo){
+    for(let j=0;j<2;j++)B(s*(.816+.094*j),.704,floor,.082,.019,eave-floor,j?0xa97040:0xb98249,6)
+    B(s*.087,.705,floor,.052,.023,eave-floor,0x8c5830,6)
+    B(s*.454,.675,floor,.571,.137,.043,0x84613f,6)
+    B(s*.936,.704,floor,.064,.051,eave-floor,0x7f4f2c,6)
+   }
+   for(const s of duo){
+    B(s*.856,.65,floor,.209,.098,eave-floor,timber,6)
+    B(s*.943,.712,floor,.085,.044,eave-floor,0xb48858,6)
+    B(0,.708*s,eave-.061,2.023,.11,.072,0x795630,6)
+    for(let k=0;k<6;k++)B(s*.932,0,eave+.053*k,.066,(6-k)*.232,.055,k%2?0x82572d:0x976438,6)
+   }
+   // Slate roof, corrugated tile rows, ridge cap and exposed verge boards.
+   const b=atan2(.391,.857),span=hypot(.391,.857)
+   for(const s of duo){
+    const a=-s*b
+    B(0,.428*s,1.237,span,2.145,.069,0x404249,overheadSteel,a,-H)
+    for(let k=-7;k<=7;k++)B(k*.142,.428*s,1.294,span+.015,.056,.028,k%2?0x595961:0x505159,overheadSteel,a,-H)
+    for(let j=1;j<4;j++)B(0,s*(.857*j/4),1.490-.391*j/4,2.136,.027,.021,0x34343a,6)
+    for(const t of duo)B(1.071*t,.428*s,1.181,span+.007,.056,.087,0x5b432d,overheadSteel,a,-H)
+    B(0,.853*s,1.035,2.195,.043,.066,0x35353b,6)
+   }
+   B(0,0,1.438,2.213,.119,.091,0x51535a,6)
+  })
+  // Small red-brown parasol. Its ribs follow the pitch of the folded fabric.
+  at(-1.135,-.026,.163,()=>{
+   B(0,0,floor,.217,.213,.111,0x7d684d,6)
+   B(0,0,floor,.063,.063,1.913,0x674f36,6)
+   B(0,0,1.532,.104,.104,.082,0xa68452,6)
+   const top=2.058,r=1.107,fall=.373,n=10
+   for(let j=0;j<4;j++)at(0,0,H*j,()=>{
+    for(let i=0;i<n;i++){
+     const q=(i+.5)/n
+     B(0,r*q,top-fall*q-.018,hypot(r,fall)/n+.006,2*r*q+.026,.035,
+       j%2?0x9b5042:0xa75b46,overheadSteel,atan2(-fall,r),-H)
+    }
+    B(0,r,top-fall-.067,2*r+.014,.041,.078,0x824439,6)
+    overheadBar(0,0,top+.014,r,r,top-fall,.026,0xc1785c)
+    overheadBar(0,0,1.572,.714,.714,1.767,.032,0x67533e)
+    overheadBar(0,0,2.018,r,r,1.651,.036,0x714730)
+   })
+   B(0,0,top-.023,.301,.297,.051,0x9d5944,6)
+   B(0,0,top+.023,.117,.116,.065,0x624c34,6)
+  })
+  // Three net runs protect the open water. The bank forms the fourth side.
+  function net(x,z,u,v,n){
+   const len=hypot(u-x,v-z),pitch=len/n
+   at(x,z,atan2(z-v,u-x),()=>{
+    for(let i=0;i<n;i++){
+     const a=i*pitch,b=a+pitch
+     B(a,0,-.344,.049,.049,1.21,0x435c54,6)
+     B(a,0,.839,.061,.061,.053,0xb2bca1,6)
+     for(const y of [.729,.377,.056]){
+      overheadBar(a,0,y,a+pitch/2,0,y-.087,.012,0x34554a)
+      overheadBar(a+pitch/2,0,y-.087,b,0,y,.012,0x34554a)
+     }
+     for(let j=1;j<10;j++)B(a+pitch*j/10,0,-.033,.009,.009,.758-.087*(1-abs(1-.2*j)),0x385b53,6)
+    }
+   })
+  }
+  net(-6.947,7.849,-6.947,-3.606,5)
+  net(-6.947,-3.606,6.947,-3.606,6)
+  net(6.947,-3.606,6.947,7.849,5)
+  B(6.947,7.849,-.344,.049,.049,1.21,0x435c54,6)
+ },jwLakeY)
+
+ // Open-ended timber pods at Mingxi Botanical Garden and Lotus Pond.
+ // Planks span from rim to rim, with the barrel supported on two cradles.
+ function treehousePod(site,x,z,ang){
+  const y=site.level(x,z),r=1.17,cy=1.276,n=28,d=.947
+  const cedar=[0x8b5e41,0x875636,0x805235,0x926142,0x895839],iron=0x393b3e
+  at(x,z,ang*rad,()=>{
+   const plank=(t,v,R,b,depth,h,c)=>{
+    B(R*cos(t),v,cy+R*sin(t)-h*.5,b,depth,h,c,overheadSteel,t+PI/2)
+   }
+   for(const s of duo){
+    const v=s*.706
+    // Solid base rails and cheeks fitted to the circular barrel.
+    B(0,v,-.047,1.391,.197,.172,iron,6)
+    B(0,v,.103,1.212,.158,.088,0x573c2b,6)
+    for(const t of duo){
+     B(t*.482,v,.118,.239,.171,.073,0x654332,6)
+     B(t*.568,v,.161,.125,.174,.052,0x654332,6)
+     overheadBar(t*.522,v,.163,t*.68,v,.292,.069,iron)
     }
    }
-   // Central square timber table on cylindrical pedestal + subtle warm interior glow
-   disc(0,0,gy+.26,.11,.46,0x555c63,6,8)
-   disc(0,0,gy+.26,.24,.04,0x454b52,6,8)
-   B(0,0,gy+.72,.58,.72,.06,0x9e6c45,6)
-   B(0,0,cy+r-.18,.18,.18,.08,0xffe7ad,bulb,.82)
-   lamps.push([x,cy+r-.22,z,2.8])
-  })
+   const step=TAU/n,tan=Math.tan(step*.5)
+   for(let i=0;i<n;i++){
+    const t=step*i
+    plank(t,0,r,(r+.027)*tan*2-.006,2*d,.077,cedar[(i*3+(i>>2))%cedar.length])
+    for(const s of duo){
+     plank(t,s*(d+.012),r-.018,(r+.044)*tan*2+.001,.068,.147,0x563b28)
+     plank(t,s*(d-.168),r+.047,(r+.055)*tan*2+.002,.061,.024,iron)
+     if(i%2===0)B((r-.02)*cos(t),s*(d+.051),cy+(r-.02)*sin(t)-.012,.024,.016,.024,0xd3bf97,6)
+    }
+   }
+   // Flooring, two slatted seats, modestly raked backs and tubular arms.
+   for(let i=-3;i<=3;i++)B(i*.14,0,.222,.133,d*2-.004,.055,cedar[(i+5)%5],0)
+   for(const s of duo){
+    for(const t of duo){
+     B(.469*s,t*.619,.198,.067,.074,.433,iron,0)
+     B(.609*s,t*.619,.572,.418,.076,.069,iron,0)
+     overheadBar(.801*s,t*.616,.596,.913*s,t*.616,1.091,.055,iron)
+     overheadBar(.466*s,t*.641,.68,.466*s,t*.641,.883,.036,metal)
+     overheadBar(.466*s,t*.641,.883,.828*s,t*.641,.883,.036,metal)
+     B(.638*s,t*.641,.88,.326,.064,.034,0xad7950,0)
+    }
+    for(let i=0;i<4;i++){
+     B((.462+.093*i)*s,0,.638,.085,1.588,.049,i%2?0xba875d:0xaf774c,0)
+     B((.788+i*.022)*s,0,.704+.1*i,.056,1.58,.091,i%2?0xa97247:0x986440,0)
+    }
+   }
+   // Brushed-metal pedestal bolted to the deck.
+   B(0,0,.275,.293,.303,.031,iron,0)
+   B(0,0,.303,.096,.096,.578,0x9b9d99,0)
+   B(0,0,.868,.398,.443,.033,iron,0)
+   for(let j=-2;j<=2;j++)B(0,j*.111,.897,.484,.106,.052,j%2?0xac7952:0x996442,0)
+   B(0,0,cy+r-.128,.162,.261,.094,iron,6)
+   B(0,0,cy+r-.157,.13,.227,.031,0xffe6ab,bulb,.82)
+   lamps.push([x,y+cy+r-.184,z,2.8])
+  },y)
  }
- // Pod #1: Sun Lake east/north-east lawn overlooking Lee Shau Kee Library
- treehousePod(1142.0,581.5,-125)
- // Pod #2: Lotus Pond SE lawn facing the pond
- treehousePod(923.5,797.5,-85)
+ ;(current.jwLateGround??=[]).push(site=>{
+  treehousePod(site,1142,581.5,-61.8)
+  treehousePod(site,923.5,797.5,-94.6)
+ })
 
  // C. 2025 "I ❤ FUDAN JIANGWAN" Sculptural 3D Letter Benches (east of Lee Shau Kee Library)
  // Grounded on a flat granite pad along the east lawn strip, clear of brick promenade & lake.
@@ -829,67 +869,152 @@ function jwCampusLife(site){
   })
  })()
 
- // D. Campus Express Service Center / 菜鸟驿站 (江湾校区快递服务中心)
- // Single-story steel-and-glass pavilion, wood-slat signboard, 3-step podium & left ramp.
- function expressPavilion(x,z,ang){
-  at(x,z,ang*rad,()=>{
-   const gy=max(0,jwGroundHeight(x,z))
-   const w=8.2,d=3.8,podH=.42,wallH=2.82
-   soft(0,0,w+1.8,d+2.2,0,.94)
-   // 3-step tiled podium + wide front apron
-   for(let i=0;i<3;i++){
-    const s=.42-.14*i
-    B(0,.15+i*.18,gy+i*.14,w+.8+i*.32,d+1.0+.42-i*.36,.14,i%2?0xc4c0b8:0xd2cec6,12)
+ // D. Campus Express Service Center. The service guide distinguishes the two
+ // staffed sites from the much smaller self-service lockers at Physics.
+ // Draw the walking surface in the relief pass, including its actual slope.
+ // Bounds are local to the building. A skewed front edge meets a curved kerb.
+ function serviceSlab(left,right,back,front,y,finish,frontY=y,rightFront=front,finishType=0){
+  const corners=[[left,back,y],[right,back,y],[right,rightFront,frontY],[left,front,frontY]]
+  const pts=corners.map(([u,v,h])=>[...dot(u,v),h,u,v])
+  ;(current.jwLateGround??=[]).push(ground=>{
+   ground.quad(...pts,finish,91,finishType)
+   for(let i=0;i<4;i++){
+    const a=pts[i],b=pts[(i+1)%4]
+    const length=hypot(a[0]-b[0],a[1]-b[1]),corner=(p,u,h)=>[p[0],p[1],h,u,0]
+    ground.quad(corner(a,0,a[2]),corner(b,length,b[2]),corner(b,length,-.016),corner(a,0,-.016),0x99968f,89,1,false)
    }
-   // Left wheelchair/cart ramp
-   B(-w*.5-.78,.95,gy,.92,2.15,.22,0xbcb8b0,6,.19,0)
-   // Interior parcel shelves & warm kraft boxes
-   const iy=gy+podH
-   for(const sx of [-2.4,0,2.4]){
-    B(sx,-.78,iy,1.65,.62,2.05,0x434a52,6)
-    for(let r=0;r<4;r++){
-     const sy=iy+.18+r*.48
-     B(sx,-.76,sy,1.56,.58,.04,0x7d848a,6)
-     for(let b=-1;b<=1;b++)B(sx+b*.48,-.74,sy+.04,.38,.42,.26+.06*((r+b+4)%2),((r+b)&1)?0xc49562:0xaa7c4c,6)
-    }
-   }
-   // Full-height dark-mullioned glass facade & side walls
-   B(0,-d*.5+.08,iy,w,.14,wallH,0xe8e4db,12) // back solid wall
-   B(0,d*.5-.08,iy,w,0.09,wallH,0x7fa4b0,15,.36) // front clear glass
-   for(const s of duo)B(s*(w*.5-.06),0,iy,.09,d,wallH,0x7fa4b0,15,.36)
-   for(let i=-4;i<=4;i++)B(i*(w/8),d*.5-.06,iy,.08,.12,wallH,dark,6)
-   // Front double sliding glass door frame (open perimeter frame so shelves show inside)
-   for(const s of duo)B(s*.94,d*.5-.02,iy+.02,.09,.12,2.22,0x272e35,6)
-   B(0,d*.5-.02,iy+2.18,1.97,.12,.09,0x272e35,6)
-   B(0,d*.5-.01,iy+.05,1.80,.06,2.13,0x9ac1cc,15,.22)
-   B(0,d*.5+.02,iy+.05,.05,.04,2.13,0x374049,6)
-   // Cantilevered light-grey flat roof canopy + cylindrical grey columns
-   B(0,.42,iy+wallH,w+1.2,d+1.6,.22,0xd6dad9,6)
-   B(0,.42,iy+wallH+.22,w+1.3,d+1.7,.08,0x8d9599,6)
-   for(const sx of [-3.95,-1.65,1.65,3.95])disc(sx,d*.5+.68,iy,.10,wallH,0x98a0a3,6,8)
-   // Warm wood-slat accent signboard fascia + blue CAI NIAO badge
-   B(0,d*.5+1.18,iy+wallH-.04,w+.8,.18,.68,0xa67448,6)
-   for(let i=-12;i<=12;i++)B(i*.32,d*.5+1.27,iy+wallH-.02,.04,.03,.64,0x7d5330,6)
-   B(-2.85,d*.5+1.29,iy+wallH+.06,1.65,.04,.46,0x1f62c9,4)
-   lettering(-2.85,d*.5+1.32,iy+wallH+.29,'CAI NIAO',1.42,.18,chalk,false,true)
-   lettering(.95,d*.5+1.30,iy+wallH+.30,'江湾校区快递服务中心',4.8,.28,chalk,false,true)
-   // Flanking white rectangular bamboo planters
-   for(const s of duo){
-    const px=s*(w*.5+.68),pz=d*.5+.55
-    B(px,pz,gy,.96,.52,.44,0xeceae3,6)
-    B(px,pz,gy+.42,.84,.40,.06,0x523f2e,6)
-    for(const k of [-.24,0,.24]){
-     B(px+k,pz,gy+.48,.045,.045,1.35,0x6e8d44,6)
-     B(px+k,pz,gy+1.22,.28,.28,.62,0x4c7c35,2)
-    }
-   }
-   // Warm night interior lighting
-   B(0,.10,iy+wallH-.08,w-1.2,.26,.06,0xffe8b0,bulb,.82)
-   lamps.push([x,iy+wallH-.3,z,4.8])
   })
  }
- expressPavilion(385.5,914.5,61)  // Old Living Area open courtyard plaza facing Gate 7
- expressPavilion(1077.5,462.5,116) // Physics Bldg east open red-brick plaza (快递服务点)
+ function collectionDoor(half,z,floorY){
+  const trim=0x293842
+  for(const s of duo){
+   B(s*(half-.032),z,floorY,.064,.12,2.32,trim,6)
+   B(s*half*.5,z,floorY+.065,half-.065,.064,2.16,0x83a7b9,15,.29)
+   B(s*.031,z+.046,floorY,.052,.055,2.26,trim,6)
+   B(s*half*.5,z+.048,floorY+.84,half-.06,.033,.085,fudanBlue,6)
+   B(s*.161,z+.13,floorY+.73,.035,.04,.74,bright,6)
+   for(const h of [.77,1.42])B(s*.161,z+.094,floorY+h,.031,.082,.032,metal,6)
+  }
+  for(const y of [0,2.21])B(0,z+.04,floorY+y,half*2,.11,.10,trim,6)
+  B(-.48,z+.065,floorY+1.26,.285,.014,.376,chalk,6)
+  for(let i=0;i<4;i++)B(-.48,z+.077,floorY+1.34+i*.067,i===3?.143:.207,.012,.023,i===3?fudanRed:dark,6)
+ }
+ // 国政路 6 号 · brick-framed storefront in a single existing bay by the canteen.
+ at(388.13,947.073,-29.366*rad,()=>{
+  soft(0,.74,3.83,1.22)
+  serviceSlab(-1.79,1.79,.32,.95,.154,0xbfb6a7)
+  serviceSlab(-1.79,1.79,.95,1.26,.081,0xc9bfae,.059)
+  B(0,.402,.121,3.63,.086,3.057,0x493e3b,6)
+  for(const side of duo){
+   const x=side*1.22
+   B(x,.478,.171,.719,.095,2.24,0x7191a5,15,.22)
+   B(x,.541,1.012,.718,.032,.084,fudanBlue,6)
+   B(x,.545,2.02,.761,.06,.053,dark,6)
+   B(side*1.71,.395,.11,.27,.4,3.07,0x965f4a,0)
+   B(side*1.71,.407,.059,.3,.436,.27,plinth,6)
+  }
+  collectionDoor(.858,.524,.154)
+  B(0,.864,2.51,3.64,.999,.116,dark,6)
+  B(0,1.37,2.575,3.64,.115,.427,fudanBlue,6)
+  B(0,1.37,2.99,3.71,.165,.05,bright,6)
+  lettering(0,1.449,2.78,'江湾生活园区快递中心',2.83,.239,chalk,false,true)
+  B(0,1.12,2.466,2.65,.094,.055,0xffedbb,bulb,.7)
+  B(-1.719,.683,.751,.36,.116,1.62,fudanBlue,6)
+  lettering(-1.719,.764,1.56,'快递服务',1.28,.228,chalk,true,true)
+  const [x,z]=dot(0,1)
+  lamps.push([x,2.42,z,2.9])
+ })
+ // 二号门北侧 · keep the entrance and separate food pickup bank clear.
+ at(1310.487,455.535,-13*rad,()=>{
+  soft(0,.81,8.67,5.67,0,.94)
+  soft(1.01,4.01,6.51,3.19,0,.53)
+  const floorY=.51,front=2.56,ramp=2.76
+  serviceSlab(-4.26,4.26,-1.91,front,floorY,0xc7c2b8)
+  // Two treads, three rises. Cart run and lower landing finish at the
+  // same level as the existing kerb. No flat slab protrudes over the path.
+  for(let i=0;i<2;i++){
+   const end=front+(i+1)*.34,y=floorY-(i+1)*.134
+   serviceSlab(-2.17,ramp,front+i*.34,end,y,0xc8c3b9)
+   B(.295,end-.046,y+.002,4.93,.036,.005,0x958979,6)
+  }
+  serviceSlab(-2.17,ramp,3.24,5.501,.108,0xb8b4aa)
+  serviceSlab(ramp,4.26,front,5.501,floorY,0xb8b4aa,.108)
+  for(const u of [ramp,4.22]){
+   for(const [z,y] of [[2.54,.51],[4.01,.31],[5.48,.11]])B(u,z,y-.035,.048,.048,.891,metal,6)
+   for(const h of [.36,.856])overheadBar(u,2.54,.51+h,u,5.48,.11+h,.049,bright)
+  }
+  at(0,0,0,()=>{
+   const edge=0x344552
+   B(0,-1.718,0,8.19,.15,2.83,0xc7c1b3,0)
+   // Recessed sorting racks. Unobstructed pickup windows show the parcels.
+   for(const x of [-2.9,-1.45,0,1.45,2.9]){
+    for(const s of duo)B(x+s*.708,-.979,0,.047,.53,2.139,edge,6)
+    for(let r=0;r<4;r++){
+     const y=.23+r*.484
+     B(x,-.966,y,1.412,.566,.051,metal,6)
+     for(let b=-1;b<=1;b++){
+      const h=.217+((r+2*b+8+Math.round(x*2))%4)*.054,u=x+b*.432
+      B(u,-.942,y+.052,.405,.452,h,h<.24?0xc5c1b7:(b+r)&1?0xc79663:0xa97a4c,6)
+      B(u-.084,-.707,y+.094,.14,.018,.071,0xf0e3cf,6)
+      if(h>.26)B(u+.035,-.942,y+h+.052,.054,.442,.008,0xe0bf84,6)
+     }
+    }
+   }
+   for(const s of duo){
+    B(s*4.023,-.064,0,.093,3.32,2.77,0x7996a6,15,.36)
+    for(const z of [-1.66,-.58,.5,1.52])B(s*4.055,z,0,.113,.09,2.81,edge,6)
+    const x=s*2.495
+    B(x,1.516,0,2.986,.136,.738,edge,6)
+    B(x,1.586,.058,2.821,.049,.61,0x6993ab,15,.23)
+    B(x,1.507,.73,3.092,.289,.089,metal,6)
+    for(const u of [1.89,3.16])B(s*u,1.54,.805,.063,.102,1.438,edge,6)
+    B(s*3.848,2.227,0,.14,.146,2.83,edge,6)
+    B(s*2.17,.218,2.65,2.61,.117,.085,0xffe7ab,bulb,.76)
+   }
+   collectionDoor(1,1.563,0)
+   B(0,1.529,2.218,8.18,.144,.109,edge,6)
+   B(0,1.542,2.327,8.103,.065,.405,0x7d9da8,15,.23)
+   for(let i=-4;i<=4;i++)B(i,1.562,2.32,.059,.119,.421,edge,6)
+   B(0,.317,2.719,8.55,4.371,.187,edge,5)
+   B(0,.317,2.901,8.364,4.171,.063,0xbac3c2,5)
+   B(0,2.493,2.54,8.62,.176,.617,0x996446,6)
+   for(let i=-13;i<=13;i++)B(i*.306,2.588,2.556,.035,.028,.581,0x754d34,6)
+   B(-2.85,2.614,2.613,1.714,.056,.476,0x225aab,6)
+   lettering(-2.85,2.665,2.851,'CAINIAO',1.313,.206,chalk,false,true)
+   lettering(.927,2.635,2.851,'江湾校区快递服务中心',4.46,.318,chalk,false,true)
+   B(-3.62,1.962,0,.793,.498,.447,0xe0e2dc,6)
+   B(-3.62,1.962,.445,.725,.424,.034,0x523f2e,6)
+   for(const off of [-.214,0,.214]){
+    B(-3.62+off,1.962,.466,.037,.037,.762,0x829450,6)
+    B(-3.62+off,1.962,.845,.298,.323,.603-abs(off),0x54794a,2)
+   }
+  },floorY)
+  const [x,z]=dot(0,1.7)
+  lamps.push([x,3.09,z,3.87])
+ })
+ // The Physics Building has a cabinet at the side wall, not a staffed pavilion.
+ at(1049.351,441.278,15.78*rad,()=>{
+  soft(0,.1,2.58,1.06)
+  B(0,0,.061,2.36,.69,.107,plinth,6)
+  B(0,0,.157,2.32,.651,1.916,0x52636e,6)
+  for(let b=-2;b<=2;b++){
+   const x=b*.451
+   for(let r=0;r<6;r++){
+    if(!b&&r>=2&&r<=4)continue
+    const y=.205+r*.285
+    B(x,.346,y,.436,.045,.272,0xe0e1d9,6)
+    B(x+.143,.373,y+.15,.077,.012,.023,0x51606d,6)
+   }
+  }
+  B(0,.348,.78,.427,.07,.834,dark,6)
+  B(0,.393,1.047,.336,.035,.421,0x4494c1,bulb,.49)
+  B(0,.419,1.163,.129,.018,.143,chalk,6)
+  B(-.013,.429,1.183,.061,.014,.081,dark,6)
+  for(const y of [1.083,1.386])B(0,.419,y,.216,.018,.028,chalk,6)
+  B(0,.403,.874,.13,.038,.067,0x151c27,6)
+  B(0,.07,2.03,2.428,.838,.218,fudanBlue,6)
+  lettering(0,.518,2.144,'快递柜',.638,.158,chalk,false,true)
+ })
 
  // E. Smart Food-Delivery Lockers (智能取餐柜)
  // 3 cream steel locker banks under white overhanging rain canopy at official gate sites.
@@ -947,68 +1072,147 @@ function jwCampusLife(site){
  tiltedMapBoard(1034.0,616.0,18) // Sun Lake north-west promenade
  tiltedMapBoard(882.0,376.5,-49) // North Dorm / Canteen approach
 
- // G. Timed Four-Category Trash Sorting Sheds (定时定点垃圾分类投放亭)
- function trashSortingShed(x,z,ang){
-  at(x,z,ang*rad,()=>{
-   const gy=max(0,jwGroundHeight(x,z))
-   const w=3.8,d=1.55,h=2.35
-   soft(0,0,w+.5,d+.7,0,.92)
-   B(0,0,gy,w+.24,d+.24,.10,0xbcb8b0,12)
-   B(0,-d*.5+.06,gy+.10,w,.10,h-.10,0x434c54,6)
-   for(const s of duo)B(s*(w*.5-.05),0,gy+.10,.10,d,h-.10,0x434c54,6)
-   B(0,.12,gy+h,w+.42,d+.48,.14,0x35404a,6)
-   B(0,d*.5+.18,gy+h-.12,w+.22,.08,.36,0x2a6d5b,4)
-   lettering(0,d*.5+.23,gy+h+.06,'生活垃圾定时投放点',2.4,.18,chalk,false,true)
-   // 4 color-coded sorting bins (recyclable blue, wet brown, dry dark grey, hazardous red)
-   const cols=[0x1f5ca8,0x785334,0x3d4147,0xb8302a]
-   for(let i=0;i<4;i++){
-    const bx=-1.26+i*.84
-    B(bx,.12,gy+.10,.62,.58,.88,cols[i],6)
-    B(bx,.12,gy+.98,.66,.62,.09,tint(cols[i],1.18),6)
+ // G. Timed Four-Category Trash Sorting Sheds. Both sites are in the
+ // residence area. The second apron follows the short kink between tree pits.
+ function sortingKiosk(byGarden){
+  const w=byGarden?3.75:4.04,floorY=.139,frame=0x465860,lip=0x376654
+  soft(0,.11,w+.04,2.11,0,.78)
+  serviceSlab(-w/2,w/2,-.959,.93,floorY,0xbdbdb1)
+  const edge=byGarden?[[-1.875,1.63],[-.68,1.63],[-.014,1.486],[1.875,1.444]]:[[-2.02,1.646],[2.02,1.645]]
+  for(let i=1;i<edge.length;i++)
+   serviceSlab(edge[i-1][0],edge[i][0],.93,edge[i-1][1],floorY,0xbdbdb1,.108,edge[i][1])
+  B(0,-.741,floorY,w-.24,.101,2.23,frame,6)
+  B(0,-.678,.378,w-.34,.061,1.749,0xccd3c5,6)
+  B(0,-.498,.211,w-.36,.299,.146,metal,6)
+  for(const sign of duo){
+   const u=sign*(w*.5-.138)
+   for(const z of [-.758,.768]){
+    B(u,z,floorY,.104,.104,2.17,frame,6)
+    B(u,z,floorY,.164,.164,.146,metal,6)
    }
-   B(0,.20,gy+h-.06,w-.6,.16,.05,0xffe7aa,bulb,.72)
-   lamps.push([x,gy+h-.12,z,2.8])
-  })
+   B(u,0,.279,.076,1.47,.984,frame,6)
+   for(let j=0;j<4;j++)B(u,-.02,1.37+j*.188,.076,1.45,.113,0x70827e,6)
+  }
+  B(0,.02,2.315,w+.236,1.994,.111,frame,6)
+  B(0,.027,2.413,w+.157,1.9,.052,0x7d928f,5)
+  B(0,1.015,2.063,w+.236,.106,.373,lip,6)
+  B(0,1.067,2.055,w+.247,.065,.033,metal,6)
+  lettering(0,1.092,2.254,'生活垃圾定时投放点',2.41,.203,chalk,false,true)
+  B(0,.557,2.262,w-.54,.109,.061,0xffe4a3,bulb,.69)
+  const colors=[0x2268ac,0x865336,0x424958,0xb63628],labels=['可回收物','湿垃圾','干垃圾','有害垃圾']
+  for(let i=0;i<4;i++){
+   const u=(i-1.5)*(w-.49)/4,c=colors[i],v=.031+.064*cos(i*2)
+   B(u,-.631,1.409,.702,.038,.584,c,6)
+   B(u,-.601,1.488,.531,.024,.24,chalk,6)
+   for(const row of [0,1])B(u,-.588,1.542+row*.066,.331+.103*row,.023,.029,c,6)
+   lettering(u,-.583,1.868,labels[i],labels[i].length*.145,.139,chalk)
+   for(const s of duo){
+    B(u+s*.245,v-.232,floorY,.094,.17,.178,dark,6)
+    B(u+s*.183,v+.245,floorY,.07,.08,.103,metal,6)
+   }
+   B(u,v,floorY+.086,.552,.587,.691,c,6)
+   B(u,v,floorY+.66,.609,.641,.177,tint(c,1.051),6)
+   B(u,v,floorY+.836,.643,.667,.048,dark,6)
+   B(u,v-.024,floorY+.883,.657,.671,.07,tint(c,1.202),6)
+   B(u,v+.323,floorY+.893,.226,.08,.047,tint(c,.72),6)
+   B(u,v+.298,.511,.241,.018,.174,chalk,6)
+   at(u,v+.313,0,()=>{
+    if(i===0){
+     for(const side of duo)overheadBar(side*.058,0,.562,0,0,.659,.022,c)
+     B(0,0,.551,.116,.019,.021,c,6)
+    }else if(i===1){
+     for(const side of duo)B(side*.034,0,.576,.071,.017,.043,c,overheadSteel,side*.542)
+     B(0,0,.54,.018,.017,.042,c,6)
+    }else if(i===2){
+     B(0,0,.55,.088,.021,.078,c,6)
+     B(0,0,.634,.118,.021,.019,c,6)
+    }else for(const side of duo)B(0,0,.589,.138,.018,.023,c,overheadSteel,side*.78)
+   })
+   B(u,v+.42,.162,.213,.145,.044,metal,6)
+  }
+  const [x,z]=dot(0,.4)
+  lamps.push([x,2.245,z,2.63])
  }
- trashSortingShed(656.5,681.5,0)  // Gate 5 interior north lawn edge (clear of asphalt)
- trashSortingShed(395.0,916.5,61) // Old Living Area dorm court facing plaza
+ at(293.223,843.399,-121.916*rad,()=>sortingKiosk(false)) // 15 号楼西侧
+ at(381.158,839.035,105.46*rad,()=>sortingKiosk(true)) // 4 号楼西侧靠中心花园
 
- // H. E-Bike Charging Sheds (电动车充电棚)
- // Steel-truss frame, translucent blue-grey roof, QR socket rail & parked e-bikes.
- function chargingShed(x,z,ang){
-  at(x,z,ang*rad,()=>{
-   const gy=max(0,jwGroundHeight(x,z))
-   const w=6.8,d=2.6,h=2.38
-   soft(0,0,w+.6,d+.6,0,.92)
-   B(0,0,gy,w+.20,d+.20,.08,0xb8b5ae,12)
-   // Steel posts & roof purlins
-   for(const sx of [-3.2,-1.05,1.05,3.2]){
-    for(const sz of [-1.15,1.15])B(sx,sz,gy+.08,.09,.09,h-.08,dark,6)
-    B(sx,0,gy+h-.06,.08,d+.12,.09,dark,6)
-   }
-   B(0,0,gy+h,w+.32,d+.48,.09,0x557b96,15,.48)
-   B(0,-d*.46,gy+1.25,w-.16,.08,.16,0xdfe4e8,6) // QR charging socket rail
-   for(let i=-5;i<=5;i++){
-    B(i*.58,-d*.40,gy+1.31,.09,.05,.09,i%3===0?0xe8b63a:0x36c76b,bulb,.82)
-   }
-   // 5 parked voxel e-bikes
-   for(let i=0;i<5;i++){
-    const bx=-2.5+i*1.25,col=[0x2c68b8,0xd9433a,0x34a874,0xe8eaed,0x49525e][i]
-    at(bx,.08,((i%2)*8-4)*rad,()=>{
-     B(0,-.48,gy+.08,.10,.46,.46,0x25282c,6)
-     B(0,.46,gy+.08,.10,.46,.46,0x25282c,6)
-     B(0,0,gy+.34,.32,.96,.30,col,6)
-     B(0,-.18,gy+.64,.26,.46,.12,0x2c3035,6)
-     B(0,.42,gy+.56,.10,.14,.48,col,6)
-     B(0,.42,gy+1.04,.60,.08,.08,0x333940,6)
+ // H. E-Bike Charging Sheds. Same socket rail, different frame and roof
+ // profiles. The Environmental Science forecourt already owns its vehicles.
+ function chargingBay(arch,existing){
+  const y=existing?.063:.124,rack=existing?-1.004:-1.217
+  const frame=arch?0xe1e7e6:0x485c6d,cap=arch?0xeaf2f2:0x8faabd
+  if(existing)soft(0,0,7.44,2.763,0,.859)
+  else{
+   soft(0,.08,7.37,3.107,0,.96)
+   const end=arch?1.607:1.783
+   serviceSlab(-3.65,3.65,-1.463,1.328,y,arch?0x427ca1:0x838e95,y,1.328,1)
+   serviceSlab(-3.65,3.65,1.328,end,y,0xb9b8b0,.108)
+   if(arch){
+    // Fan out to the paving seam. The verge on the far side stays open.
+    at(0,0,H,()=>{
+     serviceSlab(-1.607,-.35,3.65,6.118,y,0xb9b8b0,.108,5.351)
+     serviceSlab(-.35,.604,3.65,5.351,y,0xb9b8b0,.108,4.704)
     })
    }
-   B(0,0,gy+h-.05,w-1.0,.14,.05,0xfff0c4,bulb,.72)
-   lamps.push([x,gy+h-.10,z,3.6])
-  })
+   for(let j=-4;j<=4;j++)B(j*.842,.064,y+.002,.036,2.361,.007,0xe1e5de,6)
+   for(const z of [-1.104,1.228])B(0,z,y+.002,6.772,.031,.006,0xe1e5de,6)
+  }
+  // Chords share roof vertices with the ribs, including the ridge.
+  const rise=v=>arch?2.248+.625*(1-v*v/2.25):2.453+.095*v
+  const z0=existing?-1.213:-1.5,z1=1.5,sections=arch?8:1
+  function roofLine(x,width,h,offset,color){
+   for(let i=0;i<sections;i++){
+    const p=lerp(z0,z1,i/sections),q=lerp(z0,z1,(i+1)/sections)
+    const a=rise(p),b=rise(q),pitch=atan2(b-a,q-p)
+    B(x,(p+q)*.5,y+(a+b-h)*.5+offset,hypot(q-p,b-a)+.017,width,h,color,overheadSteel,pitch,-H)
+   }
+  }
+  roofLine(0,7.425,.058,0,arch?0xb1c9cd:0x648298)
+  for(const z of [z0,z1])B(0,z,y+rise(z)-.098,7.513,.103,.149,frame,6)
+  for(const x of [-3.51,0,3.51]){
+   B(x,rack,y,.11,.113,rise(rack)-.041,frame,6)
+   B(x,rack,y,existing?.152:.242,existing?.147:.234,.134,metal,6)
+   roofLine(x,.096,.095,-.066,frame)
+   overheadBar(x,rack,y+1.617,x,.29,y+rise(.29)-.13,.077,frame)
+   if(arch&&x!==0){
+    B(x,1.206,y,.101,.105,rise(1.206)-.086,frame,6)
+    overheadBar(x,1.206,y+1.804,x,.66,y+rise(.66)-.116,.068,frame)
+   }
+  }
+  for(let j=-4;j<=4;j++)roofLine(j*.921,.04,.036,.035,cap)
+  B(0,.522,y+rise(.522)-.1,7.107,.138,.073,frame,6)
+  for(const s of duo)B(s*1.728,.522,y+rise(.522)-.154,2.516,.12,.066,0xffefd7,bulb,.676)
+  B(0,rack+.087,y+1.279,7.096,.116,.222,0xd3dada,6)
+  for(let i=0;i<8;i++){
+   const u=(i-3.5)*.843
+   B(u,rack+.165,y+1.309,.195,.062,.167,dark,6)
+   B(u-.037,rack+.207,y+1.341,.077,.029,.062,0x202a2f,6)
+   B(u+.046,rack+.211,y+1.418,.047,.034,.031,i%3?0x4fffad:0xffc457,bulb,.72)
+  }
+  for(const s of duo)B(s*1.775,0,y+rise(0)-.177,3.402,.088,.09,frame,6)
+  B(0,1.522,y+rise(1.5)-.221,2.761,.107,.279,0x285474,6)
+  lettering(0,1.604,y+rise(1.5)-.073,'电动车充电棚',1.729,.184,chalk,false,true)
+  if(!existing){
+   const models=arch?[2,11,null,13,0,-3,16,3]:[0,2,16,-1,13,6,null,11]
+   for(let i=0;i<models.length;i++){
+    if(models[i]===null)continue
+    const u=(i-3.5)*.843,v=.106+.075*cos(13*i),id=models[i]
+    const angle=(i%3===0?-H:H)+.066*cos(i*1.74)
+    parkJW(u,v,y,angle,abs(id),id>=0,-1,i===1||i===6)
+    if(i===1||i===4){
+     const points=[[u-.037,rack+.217,1.373],[u-.125,rack+.33,.99],[u-.18,-.734,.748],[u-.173,-.555,.721],[u-.154,v-.286,.72]]
+     for(let j=1;j<points.length;j++){
+      const [xx,zz,h]=points[j-1],[x,z,b]=points[j]
+      overheadBar(xx,zz,y+h,x,z,y+b,.022,0x252931)
+     }
+    }
+   }
+  }
+  const [x,z]=dot(0,.346)
+  lamps.push([x,y+2.075,z,3.46])
  }
- chargingShed(755.0,895.5,18)   // Gymnasium east grassy pocket (clear of driveway)
- chargingShed(1051.5,442.5,-64) // Physics north paved apron (clear of brick wall & stalls)
+ at(398.304,917.32,150.634*rad,()=>chargingBay(false,false))
+ at(1297.986,486.293,-13*rad,()=>chargingBay(false,true))
 
  // I. Tan Jiazhen Bronze Bust (谈家桢铜像 1909-2008) in Life Sciences courtyard medallion
  ;(function tanJiazhenBust(){
@@ -1040,56 +1244,81 @@ function jwCampusLife(site){
  // ARCHIVE-VERIFIED SCULPTURES (28-folder archive + video sheets)
  // ============================================================
 
- // Helper: red-and-white lifebuoy ring hung on bridge balustrade or lakeside rescue post
- // Verified in archive 25-10, 25-16 & v3_tour 13:17s
- function lifebuoyRing(x,z,y,ang){
-  at(x,z,ang*rad,()=>{
-   const r=.29,n=8
-   for(let j=0;j<n;j++){
-    const a0=j*TAU/n,a1=(j+1)*TAU/n
-    const c=j%2===0?0xe03d2d:0xf4f2eb
-    overheadBar(r*cos(a0),.05,y+r*sin(a0),r*cos(a1),.05,y+r*sin(a1),.105,c)
-   }
-  })
+ // Rings face the walkable side. Keep each cradle on the actual handrail,
+ // including the swept ribs and the oval panel on the two girder bridges.
+ function lifeRing(z,y){
+  const radius=.294,reach=.379,paint=0xee5634,line=0xc79558
+  const arc=(a,r,u)=>[r*cos(a),z+u,y+r*sin(a)]
+  for(let j=0;j<16;j++){
+   const a=(j-.5)*PI/8,b=a+PI/8
+   overheadBar(...arc(a,radius,0),...arc(b,radius,0),j%4?.108:.117,j%4?paint:0xffeed6)
+   overheadBar(...arc(a,reach,.005),...arc(b,reach,.005),.017,line)
+   if(j%4===0)overheadBar(...arc(a+PI/16,.321,.005),...arc(a+PI/16,reach,.005),.027,0xf7dfaf)
+  }
  }
-
- // A. Bridge balustrade lifebuoy rings on 5 major campus stone arch bridges
- for(const [bx,bz,ba,bw,bd] of [
-  [942.056,467.965,-36,28.51,9.8],   // Science canal bridge
-  [995.843,540.474,-36,26.06,11.0],  // 日湖北桥
-  [631.0,694.0,0,46.0,12.0],         // 西桥
-  [865.668,1054.084,109.071,21.914,12.873], // 学德路桥
-  [888.7,408.6,-40.5,33.0,9.0],      // North river bridge
- ]){
+ for(const i of [0,1,2,4,5]){
+  const [bx,bz,ba,w,d]=jwSpans[i]
+  const silver=i===2,oval=i===4
+  const rail=d*.5-(oval?.225:.267)
+  // The ten lifebuoys use three different handrail profiles.
+  const top=oval?1.539:silver?1.457:1.384
+  const edge=oval?.047:silver?.082:.213
+  const z=oval?.141:silver?.243:.302,y=oval?1.066:silver?.991:.925
   at(bx,bz,-ba*rad,()=>{
-   for(const s of duo){
-    lifebuoyRing(0,s*(bd*.5-.02),.92,s>0?0:180)
+   for(const side of duo){
+    const u=oval?side*(.905+(w*.5-1.112)/8):0
+    at(u,side*rail,side>0?PI:0,()=>{
+     for(const s of duo){
+      const x=s*.122,tip=y+.199
+      B(x,.012,top-.002,.044,edge*2+.038,.028,0x9b9a87,6)
+      B(x,-edge,top-.054,.044,.025,.065,0x6d726b,6)
+      B(x,edge+.011,tip-.005,.043,.032,top-tip+.03,0x8a8c82,6)
+      B(x,(edge+z+.035)*.5,tip-.014,.044,z-edge+.081,.035,0xb3b1a3,6)
+      B(x,z+.064,tip-.011,.044,.023,.079,0x757673,6)
+     }
+     lifeRing(z,y)
+    })
    }
   })
  }
 
- // B. Lakeside Lifebuoy Rescue Stations (救生圈 + 救生杆 + 水深危险牌)
- function rescueStation(x,z,ang){
+ // Rescue posts on solid ground. The Moon Lake pier already carries two
+ // rings on its timber railing, so the station stands at the landward end.
+ function rescueStation(site,x,z,ang){
+  const gy=max(site.level(x,z),jwGroundHeight(x,z))
   at(x,z,ang*rad,()=>{
-   const gy=max(0,jwGroundHeight(x,z))
-   B(0,0,gy,.24,.24,.10,0x787d80,6)
-   B(0,0,gy+.10,.075,.075,1.82,0xf0ede6,6)
-   B(0,0,gy+1.52,.085,.085,.14,0xd9352b,6)
-   // Red-and-white lifebuoy mounted facing +Z
-   lifebuoyRing(0,.04,gy+1.16,0)
-   // Blue/white safety warning sign plaque
-   B(0,.045,gy+1.62,.52,.03,.32,0x1f4b8e,4)
-   B(0,.06,gy+1.65,.46,.02,.26,chalk,6)
-   lettering(0,.075,gy+1.78,'水深危险',.38,.09,0xc92c24,false,false)
-   // Yellow rescue hook pole leaning alongside
-   overheadBar(.22,-.02,gy+.08,.18,-.02,gy+2.35,.04,0xe6b430)
-   B(.18,-.02,gy+2.36,.16,.05,.09,0xe6b430,6)
-  })
+   const base=0x86817b,rod=0xe6b438
+   B(0,0,-.085,.306,.279,.171,base,6)
+   B(0,0,.086,.251,.222,.031,0xb8b9ad,6)
+   for(const s of duo)for(const t of duo)B(s*.094,t*.08,.117,.024,.024,.017,0x858a88,6)
+   B(0,0,.113,.078,.078,1.792,0xebe9dd,6)
+   B(0,0,.125,.099,.099,.117,0x9d9d92,6)
+   B(0,0,.239,.085,.085,.193,0xc63a2b,6)
+   B(0,0,1.899,.098,.098,.041,0xadaba1,6)
+   // Two retaining clips hold the rescue pole above the turf.
+   for(const y of [.493,1.482]){
+    B(.123,0,y,.295,.055,.041,0x777e7a,6)
+    B(.236,0,y-.022,.079,.084,.086,0x92978e,6)
+   }
+   B(.236,0,.197,.039,.039,2.113,rod,6)
+   B(.236,0,.135,.045,.045,.166,0x545952,6)
+   overheadBar(.236,0,2.304,.311,0,2.358,.036,rod)
+   overheadBar(.311,0,2.358,.386,0,2.313,.036,rod)
+   overheadBar(.386,0,2.313,.381,0,2.245,.036,rod)
+   B(0,.085,1.229,.139,.161,.044,base,6)
+   B(0,.182,1.234,.121,.035,.087,metal,6)
+   lifeRing(.112,1.021)
+   B(0,.058,1.545,.56,.043,.338,0x244f86,6)
+   B(0,.084,1.57,.506,.016,.284,chalk,6)
+   lettering(0,.099,1.708,'水深危险',.424,.099,0xb92d26)
+  },gy)
  }
- rescueStation(760.5,971.0,142)  // Moon Lake north timber lookout edge
- rescueStation(1152.5,583.5,175) // Sun Lake NE lawn bank
- rescueStation(1017.5,668.5,112) // Sun Lake SW promenade edge
- rescueStation(892.0,742.5,180)  // Lotus Pond north shore edge
+ ;(current.jwLateGround??=[]).push(site=>{
+  rescueStation(site,768.9,968.12,105)
+  rescueStation(site,1152.26,586.89,174)
+  rescueStation(site,1017.5,668.5,116)
+  rescueStation(site,888.95,742.75,-142)
+ })
 
  // C. Authentic Campus Cross-Blade Street-Name Poles (verified in archive 25-14 & waymarks.js)
  function campusStreetSign(x,z,ang,mainCN,mainEN,subCN,subEN){
@@ -1644,14 +1873,36 @@ function jwCampusLife(site){
  // WAVE 8: REAL-WORLD ACCURACY POLISH (07e12868 & archcollege)
  // ============================================================
 
- // 1. Black Swan Habitat science plaque (科普宣传牌, 2026 official update)
- at(1193.5,628.5,atan2(-1,.28),()=>{
-  const gy=max(0,jwGroundHeight(1193.5,628.5))
-  for(const s of duo)B(s*.44,0,gy,.08,.08,1.58,0x4c3726,6)
-  B(0,0,gy+.72,1.02,.08,.76,0x2c5c3e,6)
-  B(0,.045,gy+.78,.90,.02,.64,0xf0f2ea,6)
-  B(0,.06,gy+.82,.82,.015,.28,0x3a7a8c,6)
-  lettering(0,.065,gy+1.28,'黑天鹅科普',.72,.12,0x1d4b32,false,false)
+ // Timber-backed panel faces the visitors on the bank. Its two feet
+ // are stepped independently on the small rise behind the waterline.
+ ;(current.jwLateGround??=[]).push(site=>{
+  const x=1195.17,z=628.95,gy=site.level(x,z)
+  at(x,z,67*rad,()=>{
+   for(const s of duo){
+    const y=site.level(...dot(.534*s,0))-gy
+    B(.534*s,0,y-.039,.153,.147,.097,0x8b8981,6)
+    B(.534*s,0,y+.038,.083,.081,1.539-y,0x5c4031,6)
+    B(.534*s,0,y+.047,.092,.09,.169,0x4c4b44,6)
+   }
+   B(0,0,.581,1.243,.087,.906,0x325d4a,6)
+   B(0,.015,1.468,1.352,.159,.057,0x614636,6)
+   B(0,.046,.635,1.13,.025,.777,0xf6efd6,6)
+   lettering(0,.069,1.286,'黑天鹅科普',.793,.135,0x234e3f)
+   B(0,.064,.713,.999,.014,.429,0xb9d9d5,6)
+   B(0,.074,.713,.999,.014,.197,0x65a9ad,6)
+   // Small pixel illustrations on the board use the same shoreline colours.
+   for(const s of duo){
+    const x=.229*s,c=0x252932
+    B(x,.091,.827,.232,.019,.067,c,6)
+    B(x,.09,.884,.174,.018,.035,c,6)
+    B(x-s*.085,.091,.868,.041,.023,.109,c,6)
+    B(x-s*.065,.092,.958,.035,.022,.077,c,6)
+    B(x-s*.091,.092,1.023,.072,.022,.041,c,6)
+    B(x-s*.143,.094,1.019,.057,.022,.021,0xcb452f,6)
+    B(x,.093,.789,.288,.018,.013,0xd3e7da,6)
+    for(const t of [0,1,2])B(s*(.384+t*.036),.094,.729,.013,.019,.127+t*.064,0x4b765a,6)
+   }
+  },gy)
  })
 
  // 2. Gymnasium lawn corner red dual-port fire-water coupler (消防水泵接合器)
@@ -1685,29 +1936,8 @@ function jwCampusLife(site){
   })
  })
 
- // 4. North Dorms white arched translucent bike/e-bike shed (official Q&A 12)
- at(978.5,246.5,-49*rad,()=>{
-  const gy=max(0,jwGroundHeight(978.5,246.5))
-  const w=7.2,d=2.8,h=2.18
-  soft(0,0,w+.6,d+.6,0,.92)
-  // Blue painted non-motorized parking bay with white borders
-  B(0,0,gy,w+.24,d+.24,.04,0xf2f2ec,6)
-  B(0,0,gy+.04,w-.10,d-.10,.03,0x2c6eb0,6)
-  // White steel arch frames & translucent curved roof
-  for(const sx of [-3.4,-1.1,1.1,3.4]){
-   for(const sz of [-1.25,1.25])B(sx,sz,gy+.06,.09,.09,h-.32,0xeef2f2,6)
-   for(let j=0;j<6;j++){
-    const a0=PI*j/6,a1=PI*(j+1)/6
-    overheadBar(sx,cos(a0)*1.35,gy+h-.32+sin(a0)*.58,sx,cos(a1)*1.35,gy+h-.32+sin(a1)*.58,.07,0xeef2f2)
-   }
-  }
-  for(let j=0;j<6;j++){
-   const th=PI*(j+.5)/6
-   B(0,cos(th)*1.35,gy+h-.32+sin(th)*.58,w+.30,.52,.05,0xdce8f0,15,.44)
-  }
-  B(0,-d*.46,gy+1.15,w-.2,.08,.14,0xdfe4e8,6) // charging strip
-  for(let i=-4;i<=4;i++)B(i*.70,-d*.40,gy+1.20,.08,.04,.08,0x36c76b,bulb,.80)
- })
+ // 4. North Dorms white arch. Set back into the lawn clear of the diagonal footway.
+ at(977.792,245.683,-49*rad,()=>chargingBay(true,false))
 
  seed=prior
 }
