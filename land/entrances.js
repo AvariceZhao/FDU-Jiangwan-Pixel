@@ -2944,3 +2944,114 @@ function jwChemistrySapling(site){
  },.057))
  seed=prior
 }
+
+// Environmental science, south court. The paving survey contains two
+// narrow planting beds, three open lawns and four small islands at the
+// ends of the wings. Take the inner boundary from the actual mitres.
+function jwEnvironmentRim(site,ring){
+ if(ring.length!==16&&ring.length!==17)return
+ const [x,z]=ring[0]
+ if(x<1225||x>1308||z<508||z>547)return
+ let left=Infinity,right=-Infinity,lo=Infinity,hi=-Infinity
+ for(const [a,b,h,rise,bank] of ring){
+  if(!bank||rise!==10||h!==.058)return
+  const [u,v]=jwLocal(a,b,1273,502,13)
+  left=Math.min(left,u);right=Math.max(right,u)
+  lo=Math.min(lo,v);hi=Math.max(hi,v)
+ }
+ const inner=left> -20.5&&right<20.5
+ const hedge=inner&&lo>13.53&&hi<18
+ const open=inner&&lo>20.92&&hi<39.37
+ const wing=lo>24&&hi<28.85&&(left>23.79&&right<40.2||left> -39.7&&right< -23.79)
+ if(!hedge&&!open&&!wing)return
+ const rim=[]
+ ;(site.envRims??=[]).push({rim,hedge,open,u:(left+right)/2,v:(lo+hi)/2})
+ return rim
+}
+function jwEnvironmentOpenLawn(x,z){
+ if(x<1243||x>1290||z<517||z>546)return false
+ const [u,v]=jwLocal(x,z,1273,502,13)
+ return Math.abs(u)<20.35&&v>21&&v<39.3
+}
+function jwEnvironmentLawns(site){
+ const {sin,cos,abs}=Math
+ const pt=(u,v)=>jwWorld(1273,502,13,u,v)
+ const beds=site.envRims||[]
+ for(const {rim,hedge,open,u,v} of beds){
+  const [x,z]=pt(u,v)
+  // From the upright kerb to the soil cap the surfaces share every
+  // vertex. The long grassy pockets swell more gently near their ends.
+  let row=rim
+  for(const scale of hedge?[.986]:open?[.914,.706,.481,.229]:[.776,.405]){
+   const inner=rim.map(([a,b])=>{
+    const X=x+(a-x)*scale,Z=z+(b-z)*scale
+    const swell=.108+.021*cos(X*.527+Z*.353)+.017*sin(Z*.678-X*.352)
+    const y=hedge?.156:.127+(1-scale*scale)*(open?swell:.036)
+    return [X,Z,y]
+   })
+   for(let i=0;i<row.length;i++){
+    const j=(i+1)%row.length
+    site.quad(row[i],row[j],inner[j],inner[i],hedge?0x789a4c:0x88b658,91,6)
+   }
+   row=inner
+  }
+  if(hedge)site.fill(row.map(([X,Z])=>[X,Z]),.156,0x765239,91,5)
+  else{
+   const centre=[x,z,open?.235+.021*cos(x*.527+z*.353)+.017*sin(z*.678-x*.352):.163]
+   for(let i=0;i<row.length;i++)site.tri(row[i],row[(i+1)%row.length],centre,0x88b658,91,6)
+  }
+ }
+ delete site.envRims
+ return ()=>{
+  const prior=seed
+  seed=297153
+  // A slim flared lantern with a small stepped footing. Keep the two
+  // pairs at the far end on the lawn side of the loop path.
+  function lantern(u,v,h){
+   const [x,z]=pt(u,v),y=site.level(x,z)
+   at(u,v,0,()=>{
+    B(0,0,-.065,.435,.435,.166,0x989082,6)
+    B(0,0,.082,.297,.297,.18,0x646a66,6)
+    B(0,0,.203,.112,.112,h-.213,0x817e70,6)
+    B(0,0,h-.167,.216,.216,.214,0x514f4b,6)
+    for(let j=0;j<4;j++){
+     const d=.251+j*.107
+     B(0,0,h+.021+j*.078,d,d,.081,0xfbe4a9,4)
+    }
+    B(0,0,h+.329,.714,.714,.087,0x96988d,6)
+    B(0,0,h+.412,.527,.527,.052,0xb0aa9b,6)
+    soft(0,0,.51,.51,0,.79)
+   },y)
+  }
+  at(1273,502,-13*jwDegree,()=>{
+   for(const side of [-1,1]){
+    for(const v of [16.979,24.244,35.37,43.394])lantern(19.631*side,v,3.327)
+    for(const u of [4.536,12.661])lantern(u*side,21.451,3.164)
+   }
+   // Boxwood follows the long axes of the beds, with six planting
+   // gaps for the young trees. Both the foliage and stems sit on soil.
+   for(const {hedge,u,v} of beds)if(hedge){
+    const side=Math.sign(u),width=16.015,roots=[6.275,12.388,18.501]
+    for(let j=0;j<26;j++)for(let k=-1;k<=1;k++){
+     const t=width/26,X=u+side*(j-12.5)*t,Z=v+.994*k
+     if(k===1&&j===25||!k&&roots.some(r=>abs(abs(X)-r)<.583))continue
+     const h=.369+.036*sin(X*27.493+k*3.271)+.019*cos(Z+17.133*X)
+     const shade=.965+.077*sin(X*5.638+Z*13.84)
+     B(X,Z,.144,t+.008,1.008,h,tint(k?0x546e2b:0x637933,shade),2)
+    }
+    for(let j=0;j<3;j++){
+     const x=side*roots[j],z=15.752,h=3.935+.853*sin(j*4.121)
+     at(x,z,side*.197,()=>{
+      tree(0,0,h,.476+.084*j,{planted:true,trunk:.361,crown:.641,clearance:.196})
+      for(let k=0;k<3;k++)at(0,0,k*2.094395,()=>{
+       overheadBar(.712,0,-.009,.048,0,1.389,.053,0x765342)
+       overheadBar(.371,0,.713,-.1855,.321,.713,.037,0x70543b)
+      })
+      B(0,0,1.339,.186,.186,.098,0x493e35,6)
+     },.156)
+    }
+   }
+  })
+  seed=prior
+ }
+}

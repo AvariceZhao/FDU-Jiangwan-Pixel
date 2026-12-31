@@ -178,6 +178,7 @@ function jwRelief(){
  jwPavements(site)
  paving?.finish()
  paving=null
+ const plantSouthCourt=jwEnvironmentLawns(site)
  jwQuayPaving(site)
  jwLibraryApron(site)
  jwSpanAprons(site)
@@ -299,6 +300,7 @@ function jwRelief(){
   jwAnimalNorthTrees(site)
   plantChemistry()
   jwChemistrySapling(site)
+  plantSouthCourt()
   jwGroundFlora(site)
   jwQuayLawns(site)
   jwShoreGrades(site)

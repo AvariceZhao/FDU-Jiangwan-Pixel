@@ -2550,8 +2550,20 @@ function jiangwanFaculties(){
     jwEnvironmentPortal()
    }else{
     door(0,.944,6.03,.532,3.49)
-    B(0,1.889,0,8.247,2.739,.614,0xc8bda6,12,-.927)
-    stair(0,3.217,8.218,.621,1.797,4)
+    // Equal rises from the 58 mm pavement to the granite landing.
+    // Match the four notches in the paving and stagger the stone joints.
+    B(0,1.867,0,8.254,2.698,.614,0xb5aa99,12,-.927)
+    for(let j=0;j<4;j++){
+     const a=3.216+j*.451,w=8.267+j*.239,h=.614-j*.139
+     const n=j%2===0?8:9,sw=w/n
+     B(0,a+.2255,0,w,.451,h-.031,0x8b8176,6)
+     B(0,a+.456,h-.082,w+.018,.024,.056,0x756b60,6)
+     for(let i=0;i<n;i++){
+      const p=(i+.5-n*.5)*sw,t=.997+.033*cos(i*8.251+j)
+      B(p,a+.235,h-.034,sw-.006,.469,.034,tint(0xc4b9a8,t),6)
+      B(p,a+.475,h-.034,sw-.006,.011,.034,0xe3d6c1,6)
+     }
+    }
     canopy(0,1.028,9.998,4.253,2.669,bone)
    }
   })
@@ -2576,6 +2588,7 @@ function jiangwanFaculties(){
      for(let t of pair)B(t*2.685+u,1.511,y+.272,.422,2.166,1.089,bone,6)
     }
     door(0,.428,4.191)
+    B(0,.881,.039,4.472,.368,.037,0xa89680,6)
     canopy(0,.351,6.432,4.006)
    })
   })

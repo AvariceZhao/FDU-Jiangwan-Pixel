@@ -576,6 +576,8 @@ function jwSurfacing(){
   if(i===593)continue
   // The SCMS apron meets the actual sill.
   if(i===303)continue
+  // The Dorm 18 and 19 ramps replace their old flat underpaint aprons.
+  if(i===576||i===580)continue
   let p=pad
   // Stop the old court at the rounded building line behind the mirror.
   if(i===12)p=[...pad.slice(0,3),

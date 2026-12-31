@@ -23,6 +23,7 @@ function buildJiangwan(){
  if(typeof jwForecourts==='function')jwPhase('forecourt',jwForecourts)
  if(typeof jwTownAprons==='function')jwTownAprons()
  if(typeof jwArchStreet==='function')jwPhase('archStreet',jwArchStreet)
+ if(typeof jwCampusLife==='function')jwPhase('campusLife',jwCampusLife)
  const finishRelief=jwRelief()
  jwPhase('green',jwCrossGreen)
  if(typeof jwGarden==='function')jwPhase('garden',jwGarden)

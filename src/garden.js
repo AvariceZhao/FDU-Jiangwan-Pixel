@@ -48,6 +48,46 @@ function jwGarden(){
  // Keep the lotus-pool sightline to the distant clock tower.
  cache(877.75,732,1.30,19.7,cos(.083),sin(.083))
  cache(918,642,30.57,30.57,1,0,true)
+ // Reserve the curved shuttle arcade corner and its curb approach.
+ cache(852.5,714.0,7.2,7.2,1,0,true)
+ cache(856.8,722.2,6.4,6.4,1,0,true)
+ cache(845.5,710.2,6.2,6.2,1,0,true)
+ cache(876.6,695.0,2.4,2.4,1,0,true)
+ // Reserve Wave 3.5 landmarks: Black Swan Habitat, Treehouse Pods, Library letter benches,
+ // Tan Jiazhen bust, Express Service Centers, Trash Sorting & E-Bike Charging Sheds.
+ cache(1198.5,632.0,4.6,4.0,1,0,true)
+ cache(1142.0,581.5,3.2,3.2,1,0,true)
+ cache(923.5,797.5,3.2,3.2,1,0,true)
+ cache(1003.8,631.5,5.5,9.5,cos(18*rad),sin(18*rad))
+ cache(990.5,386.5,2.6,2.6,1,0,true)
+ cache(385.5,914.5,6.2,4.4,cos(29*rad),sin(29*rad))
+ cache(1077.5,462.5,5.6,3.8,cos(26*rad),sin(26*rad))
+ cache(1323.0,476.0,3.2,2.2,1,0,true)
+ cache(997.0,198.5,3.2,2.2,1,0,true)
+ cache(438.5,905.0,3.0,2.0,1,0,true)
+ cache(656.5,681.5,3.2,2.4,1,0,true)
+ cache(395.0,916.5,3.2,2.4,1,0,true)
+ cache(755.0,895.5,4.6,3.0,cos(18*rad),sin(18*rad))
+ cache(1051.5,442.5,4.6,3.0,cos(26*rad),sin(26*rad))
+ // Reserve Wave 4 landmarks: Wu Zhengyi statue, Motto boulder, Track dugouts/scoreboard/fitness
+ cache(926.5,763.5,3.2,3.2,1,0,true)
+ cache(878.5,760.5,3.2,2.2,1,0,true)
+ cache(672.6,818.0,2.8,2.8,1,0,true)
+ cache(676.0,834.0,2.8,2.8,1,0,true)
+ cache(673.2,844.5,3.4,2.2,1,0,true)
+ cache(692.0,869.5,3.8,2.0,cos(18*rad),sin(18*rad))
+ cache(673.2,809.5,2.4,2.4,1,0,true)
+ cache(978.5,246.5,4.8,2.8,cos(49*rad),sin(49*rad))
+ // Reserve Wave 5 dining patios, dorm fitness, village ping-pong & courtyard fixtures
+ cache(756.5,726.0,6.5,4.2,cos(35*rad),sin(35*rad))
+ cache(877.0,367.0,5.2,3.5,cos(49*rad),sin(49*rad))
+ cache(934.0,306.5,3.4,2.4,cos(49*rad),sin(49*rad))
+ cache(364.5,839.0,6.8,5.2,cos(28*rad),sin(28*rad))
+ // Reserve Wave 7: Env tensile umbrellas, Law stele, Fengchao locker
+ cache(1265.0,530.0,3.0,3.0,1,0,true)
+ cache(1277.5,532.5,3.0,3.0,1,0,true)
+ cache(898.5,637.5,1.8,1.2,1,0,true)
+ cache(381.0,920.0,2.2,1.2,1,0,true)
  // Open bank seen across the boulder on the winter walk. The only trees
  // here are the aligned dawn redwoods surveyed on the actual bank.
  cache(785.9,990.57,12.73,13.39,1,0)
@@ -173,7 +213,9 @@ function jwGarden(){
   if(!jwGrass(x,z,.944)||!onCampus(x,z)||!free(x,z,1.61))continue
   const r=vary(1.56,3.087)
   const next=seed,color=pick([0x698e40,0x557f3e,0xa4bd48,0x6e9741,0x34764e,0x6a9136])
-  if(vergeFree(x,z,r))bush(x,z,r,color)
+  if(vergeFree(x,z,r)){
+   if(!jwEnvironmentOpenLawn(x,z))bush(x,z,r,color)
+  }
   else deferred.push([x,z,r,color])
   seed=next
   cache(x,z,r*.52,r*.51)
