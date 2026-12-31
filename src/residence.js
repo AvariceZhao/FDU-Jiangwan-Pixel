@@ -11,10 +11,10 @@ function jwResidenceDetails(){
  }
  function keep(x,z,w,d){reserve(...dot(x,z),w,d,A)}
  // 掌握树冠轮廓和分枝高度，留下人行道下方的视线。
- function canopy(x,z,h,r,i){
+ function canopy(x,z,h,r,i,lawn=false){
   const pit=h>9?1.67:1.33
   const v=[.168,.391,.27,.474,.522,.204,.345][i%7]
-  tree(x,z,h,v,{planted:true,clearance:.69,trunk:.55,crown:r/(h*.351)})
+  tree(x,z,h,v,{planted:true,clearance:.69,trunk:.55,crown:r/(h*.351),soil:lawn?.53:0})
   // 人眼高度能看到冠下的分枝和零散小叶簇，主路中央保留天空。
   for(let k=0;k<7;k++){
    let a=TAU*k/7+i*1.42,b=r*(.521+.153*sin(i*4+k*17))
@@ -26,6 +26,7 @@ function jwResidenceDetails(){
   }
   // Use the measured pavement cut where there is one. Elsewhere the rim
   // height follows the slope of the kerb, after the ground pass.
+  if(lawn)return
   ;(current.residenceWells??=[]).push([...dot(x,z),-A,pit])
  }
  // 高腰油漆灯杆和弯起的短挑臂。灯在道路一侧，树在杆后。
@@ -43,6 +44,125 @@ function jwResidenceDetails(){
    keep(0,0,.748,.748)
   })
  }
+ // The same centre serves the lamp mesh, the halo and the baked pool.
+ function courtLamp(x,z){
+  const fixture=[x,.496,z,1.653]
+  lamps.push(fixture)
+  keep(x,z,.471,.471)
+  ;(current.jwLateGround??=[]).push(site=>{
+   const y=site.level(x,z)
+   fixture[1]=y+.496
+   own('village',()=>at(x,z,0,()=>{
+    B(0,0,-.051,.171,.171,.118,coal)
+    B(0,0,.06,.134,.134,.333,0xd4d5ce,6)
+    B(0,0,.369,.172,.172,.055,coal)
+    B(0,0,.417,.126,.126,.158,warm,4)
+    for(const u of duo)for(const v of duo)B(u*.072,v*.072,.418,.016,.016,.166,coal)
+    B(0,0,.574,.203,.203,.032,steel,6)
+    B(0,0,.602,.147,.147,.032,0x60605d,6)
+    B(0,0,.632,.083,.083,.021,steel,6)
+   },y))
+  })
+ }
+ // Four loose benches and the four on the oval share blackened timber
+ // planks and twin stone supports. Read both actual foot grades after
+ // the garden paths, rather than extrapolating across the low kerb.
+ function courtSeat(w){
+  const [x,z]=dot(0,0),a=A
+  cover(0,0,w+.078,.622)
+  ;(current.jwLateGround??=[]).push(site=>own('village',()=>at(x,z,a,()=>{
+   const foot=w*.358,grade=u=>site.level(...dot(u,0)),seat=Math.max(grade(foot),grade(-foot))+.436
+   for(const t of duo){
+    const u=foot*t,low=grade(u)-.052
+    B(u,0,low,.236,.397,seat-.103-low,0x565253,12)
+    B(u,0,seat-.111,.257,.455,.058,0x393336)
+   }
+   for(let j=0;j<4;j++){
+    const v=.122*(j-1.5)
+    B(0,v,seat-.058,w,.109,.058,[0x675048,0x745a4b,0x705547,0x6c4f40][j],6)
+    if(j===0||j===3)for(const t of duo)B(t*foot,v,seat-.001,.024,.024,.006,0xa09889,6)
+   }
+  })))
+ }
+ // The slope, two rock groups and plum-coloured spreading maple flank
+ // the west garden fork, outside the paving and the raised tree collars.
+ function oldGardenBank(site){
+  own('village',()=>at(364,841,-29.366*rad,()=>{
+   const ground=(u,v)=>site.level(...dot(u,v))
+   // Separate saplings occupy the lawn on either side of the path.
+   const before=seed
+   seed=76411
+   tree(-24.962,11.643,5.192,.526,{planted:true,soil:.37,crown:1.137,trunk:.51})
+   tree(-33.338,4.796,6.858,.198,{planted:true,soil:.45,crown:1.258,trunk:.65})
+   seed=before
+   const point=(x,z,y)=>[...dot(x,z),y]
+   const outline=[[-18.16,10.75],[-17.672,10.327],[-16.412,9.989],[-15.143,9.736],[-14.646,9.339],[-14.12,8.77],[-13.37,8.321],[-12.414,9.222],[-11.217,10.656],[-11.143,11.634],[-12.24,12.268],[-13.55,12.531],[-14.207,11.735],[-15.442,11.709],[-16.784,12.203],[-17.754,11.737]]
+   const cx=-14.523,cz=10.631
+   const ring=(f,y)=>outline.map(([u,v],i)=>point(cx+(u-cx)*f,cz+(v-cz)*f,y*(1+.083*cos(i*1.319))))
+   const hilltop=point(cx,cz,.516)
+   const low=ring(1,-.018),mid=ring(.732,.173),cap=ring(.38,.418)
+   for(let i=0;i<outline.length;i++){
+    const j=(i+1)%outline.length
+    site.quad(low[i],low[j],mid[j],mid[i],0x8fb45d,91,6)
+    site.quad(mid[i],mid[j],cap[j],cap[i],0x89b059,91,6)
+    site.tri(cap[i],cap[j],hilltop,0x8bb259,91,6)
+   }
+   function rock(x,z,w,d,h,a){
+    const y=ground(x,z),top=point(x+w*.113,z+d*.106,y+h)
+    const band=(s,t)=>Array.from({length:7},(_,i)=>{
+     const k=i*TAU/7+a,r=s*(1.+.123*sin(i*2.823+a))
+     return point(x+r*w*cos(k),z+r*d*sin(k),y+t*h+.093*h*cos(i*1.83+a))
+    })
+    const foot=band(.89,-.74),edge=band(1,.237),rim=band(.61,.767)
+    for(let i=0;i<7;i++){
+     const j=(i+1)%7
+     site.quad(foot[i],foot[j],edge[j],edge[i],0x5b5a54,88,0,false)
+     site.quad(edge[i],edge[j],rim[j],rim[i],0x807974,88,0,false)
+     site.tri(rim[i],rim[j],top,0x99928b,88,0,false)
+    }
+   }
+   rock(-14.23,10.723,.594,.34,.253,.2)
+   rock(-14.757,10.416,.275,.212,.167,.51)
+   rock(-22.947,3.164,.665,.513,.783,.69)
+   rock(-22.235,3.03,.43,.32,.504,.43)
+   rock(-22.836,3.683,.41,.277,.271,.56)
+   function shrubs(x,z,r,h,n,colour){
+    for(let i=0;i<n;i++){
+     const u=x+cos(i*2.316)*r*(.48+.52*cos(i*.901)),v=z+sin(i*2.316)*r*.574
+     const y=ground(u,v),size=h*(.79+.219*sin(i*3.8427))
+     B(u,v,y-.092,size*.744,size*.811,size*.666,colour,2)
+     B(u+.017,v,y+size*.501,size*.637,size*.582,size*.364,tint(colour,1.151),2)
+    }
+   }
+   shrubs(-16.35,10.56,.851,.365,6,0x809947)
+   shrubs(-12.586,10.802,.833,.472,7,0x698e42)
+   shrubs(-22.931,2.174,1.059,.776,7,0x507434)
+   shrubs(-24.843,1.102,1.824,1.441,7,0x426939)
+   shrubs(-24.125,11.673,1.037,.707,8,0x6f8b44)
+   shrubs(-26.323,12.274,1.022,.781,6,0x52783e)
+   // Exposed branch forks survive winter. Only the fine tapering leaf
+   // sprays use the existing deciduous material and its seasonal culling.
+   const mx=-21.867,mz=4.401,wood=0x583b2f
+   at(mx,mz,0,()=>{
+    B(0,0,-.04,.122,.137,.274,wood,87)
+    overheadBar(0,0,.167,.091,-.048,.989,.09,wood)
+    overheadBar(.091,-.048,.989,-.084,.09,1.617,.069,wood)
+    for(let i=0;i<8;i++){
+     const a=i*TAU/8+.37,r=1.194+.249*cos(i*3.291),x=r*cos(a),z=r*sin(a),y=1.743+.18*sin(i*3.693)
+     const p=[x*.491,z*.569,y-.275]
+     overheadBar(.09,-.046,.967,...p,.045,wood)
+     overheadBar(...p,x,z,y,.029,wood)
+     overheadBar(...p,x*.635-.126*sin(a),z*.514+.187*cos(a),y+.164,.024,wood)
+     B(x*.934,z*.935,y-.129,.838,.793,.287,i%2?0x99505b:0x9e4952,38,2.353)
+     B(x*.636,z*.612,y+.042,.773,.713,.293,i%2?0xab5052:0x924354,38,2.46)
+     B(x*1.076,z*1.061,y-.205,.505,.407,.219,0x833745,38,2.471)
+     B(x*1.156+.175*sin(a),z*1.118-.236*cos(a),y-.241,.419,.394,.188,0x9e4051,38,2.466)
+    }
+    B(0,0,1.648,1.114,1.12,.537,0x903744,38,2.411)
+    B(-.125,.106,2.124,.778,.674,.193,0xa4515a,38,2.492)
+   },ground(mx,mz))
+  }))
+ }
  // 花园原先被旧版一块矩形铺地压住。重绘该处绿地，仍使用测绘的三条入口步道。
  function greenCourt(){
   const poly=[[4.82,-126.75],[24.49,-126.75],[29.6,-118.11],[27.21,-85.01],[4.91,-83.7]].map(([u,v])=>avenue(u,v))
@@ -56,25 +176,26 @@ function jwResidenceDetails(){
   jwRoadPaint(jwSurvey.paths.filter(r=>r[2].some(([x,z])=>x>320&&x<406&&z>812&&z<884)))
   pen.restore()
   const [cx,cz]=garden(634,518)
+  // Early stem reservation, late ground sampling.
+  at(364,841,-29.366*rad,()=>{
+   keep(-21.867,4.401,.431,.431)
+   jwFallSite(...dot(-21.867,4.401),1.651,.855)
+  })
+  ;(current.jwLateGround??=[]).push(oldGardenBank)
   at(cx,cz,14.844*rad,pergola)
   // The surveyed branches now meet in a single mitred walk at the oval.
   let i=0
   for(let [u,v,h,r] of [[519,440,9.91,4.349],[617,474,8.219,3.483],[596,494,7.115,3.139],[584,539,7.225,3.211],[606,548,9.418,4.271],[632,459,10.776,4.225],[682,537,8.217,3.558],[659,552,7.219,2.917],[659,598,11.427,4.634],[713,605,9.579,4.621],[693,556,9.28,4.196]]){
-   canopy(...garden(u,v),h,r,++i)
+   canopy(...garden(u,v),h,r,++i,[617,596,584,606,659].includes(u))
   }
-  for(let [u,v] of [[495,447],[542,502],[553,492],[582,507],[596,524],[651,501],[680,510],[649,547],[620,571],[602,617],[540,535],[523,517],[575,523]]){
-   const [x,z]=u===602&&v===617?avenue(-3.921,-107.795):garden(u,v)
-   B(x,z,0,.127,.131,.398,coal)
-   B(x,z,.394,.147,.147,.192,warm,4)
-   B(x,z,.575,.191,.191,.06,steel)
-   light(x,z,.496,1.653)
-   keep(x,z,.591,.591)
-  }
-  for(let [u,v,deg] of [[522,461,53],[577,531,157],[682,476,136],[646,583,109]]){
+  // Bollards sit just off each path. The crossing light belongs on
+  // the garden side of the avenue, away from the narrow centre strip.
+  for(const [u,v] of [[493.52,448.88],[541.76,504.5],[553,492],[582.52,505.16],[596,524],
+   [656.15,494.61],[683.95,508.49],[649,547],[620,571],[638.32,591.52],[542.54,529.1],
+   [523,517],[575.26,525.21]])courtLamp(...garden(u,v))
+  for(let [u,v,deg] of [[522,461,53],[586.22,521.922,157.366],[677.242,485.847,58.2],[646,583,109]]){
    at(...garden(u,v),-deg*rad,()=>{
-    B(0,0,.361,2.087,.493,.143,0x8d7862)
-    for(let s of duo)B(.787*s,0,.024,.164,.413,.372,0x716f65)
-    cover(0,0,2.169,.658)
+    courtSeat(2.087)
    })
   }
  }
@@ -140,20 +261,45 @@ function jwResidenceDetails(){
     let [x,z]=arc(a+(b-a)*ran(),ran())
     leaves(x,z,high-.091+ran()*.143,.323+ran()*.456,.201+.322*ran())
    }
+   // The grape arbour has a heavy outer curtain on the west bend, and
+   // a thinner run of wire and sleeves over the pump-house louvres.
+   if(!gap){
+    const l=j===5||j===6?8:j===9||j===14?5:3
+    let p=[x,z,high-.038]
+    for(let i=0;i<l;i++){
+     const q=[x+.161*sin(i*1.317+j),z+.147*cos(i*.87-j),high-.128-i*.142]
+     overheadBar(...p,...q,.033,0x705138)
+     leaves(q[0],q[1],q[2]-.116,.482-.026*i,.218+.113*cos(i+j))
+     p=q
+    }
+    if(j===5||j===6){
+     for(let i=1;i<6;i++){
+      const [u,v]=arc(a+(i/6)*(b-a),1+.052*sin(i*4.196))
+      leaves(u,v,high-.334+.138*cos(i*1.98),.664+.118*sin(i*2.271),.165+.121*cos(i+j))
+     }
+    }
+   }
+   if(j>0&&j<6){
+    const [e,f]=arc(b,0),m=[(u+e)/2,(v+f)/2,high-.143]
+    overheadBar(u,v,high,...m,.014,0xb2afa4)
+    overheadBar(...m,e,f,high,.014,0xb2afa4)
+    if(j===2||j===4){
+     B(m[0],m[1],high-.261,.027,.025,.129,oil)
+     B(m[0],m[1],high-.294,.068,.072,.049,0xa4ada4)
+     B(m[0],m[1],high-.458,.052,.054,.167,0xedeeda,4)
+    }
+   }
    if([0,2,5,8,10,13,14].includes(j)){
     const x=4.133*cos(a),z=3.131*sin(a)
     overheadBar(x,z,3.086,x+.119,z,2.752,.026,0x898e42)
     for(let i=0;i<16;i++){
      let r=.103*(1-i/16)
-     B(x+.119+cos(i*2.4)*r,z+sin(i*2.4)*r,2.725-i*.018,.077,.072,.079,[0x98aa46,0xb4c15e,0x8c9944,0x77913a][i%4],38)
+     B(x+.119+cos(i*2.4)*r,z+sin(i*2.4)*r,2.725-i*.018,.077,.072,.079,[0x98aa46,0xb4c15e,0x8c9944,0x77913a][i%4],39)
     }
    }
   }
   for(let a of [.691,2.347,3.949,5.423])at(7.214*cos(a),5.043*sin(a),-a-H,()=>{
-   B(0,0,.468,2.286,.624,.15,0x725c4d)
-   B(0,0,.609,2.286,.621,.074,0xad947e)
-   for(let s of duo)B(.856*s,0,.101,.221,.481,.418,0x605852)
-   cover(0,0,2.317,.659)
+   courtSeat(2.286)
   })
  }
 

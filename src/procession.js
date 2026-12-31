@@ -149,29 +149,6 @@ function jwProcession(){
    panel(left[j-1],right[j-1],right[j],left[j],0x747579,4)
   }
  }
- // Split-ring lamps observed on the lawn along both splayed wings.
- function foreLamp(x,z,a){
-  at(x,z,a,()=>{
-   const steel=0x99a9a8,body=0xc9d2ce,rim=0x536260
-   B(0,0,0,.367,.367,.123,0x8f9088)
-   for(let i of duo)for(let j of duo)B(.139*i,.139*j,.121,.038,.038,.034,0x5b6265,6)
-   B(0,0,.122,.213,.213,.814,steel,6)
-   B(0,0,.932,.231,.231,.069,body,6)
-   B(0,0,.999,.164,.164,.055,steel,6)
-   B(0,0,1.05,.115,.115,2.653,body,6)
-   B(0,0,3.687,.148,.148,.131,rim,6)
-   for(let s of duo){
-    overheadBar(0,0,3.751,s*.264,0,4.048,.066,rim)
-    const mid=s*H
-    ring(0,0,4.052,.341,.129,.067,rim,6,6,mid-1.318,mid+1.318)
-    ring(0,0,4.033,.342,.096,.021,0xffebc9,4,6,mid-1.291,mid+1.291)
-   }
-   B(0,.116,.346,.098,.036,.22,0x7a8887,6)
-   const [u,v]=dot(0,0)
-   lamps.push([u,4.041,v,5.51])
-   soft(0,0,.59,.59)
-  })
- }
  function foreLawn(){
   const saved=seed
   seed=350775
@@ -249,13 +226,13 @@ function jwProcession(){
      [46.125,29.91,28.22,6.88,.731],[52.393,31.64,29.38,6.611,.18]]){
     sapling(u*s,(s>0?right:left)-6.328,h+.15*s,cv)
    }
-   foreLamp(16.971*s,20.924,-.034*s)
-   foreLamp(35.472*s,s>0?22.086:22.952,-.124*s)
+   jwSplitLantern(16.971*s,20.924,-.034*s)
+   jwSplitLantern(35.472*s,s>0?22.086:22.952,-.124*s)
   }
   // Leave an open patch in front of the sculpture and the blue bicycle.
   reserve(...dot(60.768,24.091),11.367,5.207,A-.276)
   sapling(63.113,25.415,6.296,.212)
-  foreLamp(58.92,25.982,-.276)
+  jwSplitLantern(58.92,25.982,-.276)
   // Clipped dark red border along the plinth, stopping before the corner.
   for(let s of duo)at(33.488*s,14.116,-.14*s,()=>{
    for(let j=-16;j<=16;j++){

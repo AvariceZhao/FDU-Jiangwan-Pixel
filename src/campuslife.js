@@ -566,19 +566,143 @@ function jwCampusLife(site){
   greenhouseRig(-20.8105,5.775,16.989,5.832,3.174,4)
  })
 
- // 8. 生命科学学院楼前庭蓝色立式学院公告栏 (matches archive photo 10-02)
+ // 8. 生科院南门。10-01、10-02 是毕业季的桁架展板，位于台阶左侧。
+ // Leave both diagonal ramps and the line between the doors and stone open.
+ at(1002.965,411.261,26.227*rad,()=>at(-6.869,9.145,-.022,()=>{
+  const w=1.522,h=2.246,d=1.287,y=site.level(...dot(0,0))
+  const frame=0xaebcc1,base=0x536977
+  soft(0,-d*.5,3.376,1.504,0,.73)
+  for(const s of duo){
+   const u=s*(w-.075)
+   for(const t of duo){
+    const x=u+t*.066,b=site.level(...dot(x,-d))
+    B(x,-d,b-.008,.084,.159,.045,base,6)
+    B(x,-d,b,.026,.022,h+y-b,frame,6)
+    B(x,-.101,y,.028,.032,h,frame,6)
+    for(const k of [0,h-.133]){
+     for(const a of [.015,.122])B(x,-.686,y+k+a,.03,1.227,.023,frame,6)
+     for(let j=0;j<4;j++){
+      const v=-.101-.297*j,b=y+k+.023
+      overheadBar(x,v,b+(j%2)*.106,x,v-.297,b+((j+1)%2)*.106,.018,frame)
+     }
+    }
+   }
+   for(let j=0;j<8;j++){
+    const z=y+.277*j
+    B(u,-d,z,.147,.032,.031,frame,6)
+    overheadBar(u-s*.068,-d,z+.013,u+s*.068,-d,z+.273,.021,frame)
+   }
+   B(u,-d+.051,y+.072,.228,.198,.131,0x946644,6)
+  }
+  B(0,-.045,y,2*w,.099,h,0xd9e0de,6)
+  B(0,.006,y+.038,2*w-.034,.032,h-.063,0x97cfde,6)
+  // Blue sky, the hall and its two lower wings printed on the cloth.
+  for(let j=0;j<5;j++)B(0,.022,y+.048+j*.206,2*w-.047,.018,.207,[0x5285a5,0x6196bd,0x75a6ca,0x7fb8d7,0x8ac6dd][j],6)
+  B(0,.024,y+h-.109,2*w-.046,.021,.087,0x61bdc3,6)
+  lettering(0,.056,y+1.674,'生命科学学院',1.816,.244,0x264462,false,false,true)
+  lettering(0,.056,y+1.401,'School of Life Sciences',1.799,.105,0x366087)
+  for(const s of duo){
+   for(let j=0;j<7;j++){
+    const u=s*(.508+.138*j)
+    B(u,.034,y+.095,.139,.022,.437-.027*j,0xb5ccd2,6)
+    B(u,.053,y+.159,.052,.025,.29-.026*j,0x49748d,6)
+   }
+   B(s*.368,.039,y+.127,.146,.027,.49,0xdde4dd,6)
+   B(s*.368,.057,y+.232,.062,.024,.287,0x648397,6)
+   for(let j=0;j<3;j++)B(s*(.821+.243*j),.063,y+.081,.233,.017,.086+.082*sin(5*j),0x436c72,6)
+  }
+  B(0,.038,y+.103,.648,.024,.639,0xd4ded9,6)
+  B(0,.057,y+.115,.434,.022,.43,0x365e74,6)
+  for(let k=-3;k<=3;k++)B(k*.062,.057,y+.534,.063,.022,.216*sqrt(1-(k/3.5)**2),0x365e74,6)
+  B(0,.072,y+.113,.037,.024,.524,0xb5ccd2,6)
+ }))
+ // Broad evergreen mounds between the east tree row and the apron (09:12).
  at(1002.965,411.261,26.227*rad,()=>{
-  at(10.8,14.8,8*rad,()=>{
-   soft(0,0,1.45,.45,0,.95)
-   for(const s of duo)B(s*.62,0,0,.12,.14,2.35,0x1d3f75,6)
-   B(0,0,.38,1.16,.14,1.88,fudanBlue,6)
-   for(const s of duo)at(0,0,s>0?0:PI,()=>{
-    B(0,.08,1.82,1.02,.03,.32,0x275ca6,4)
-    lettering(0,.10,1.98,'生命科学学院',.88,.14,chalk,false,true)
-    B(0,.08,.56,.98,.03,1.16,0xf0f4f7,6)
-    for(let j=0;j<4;j++)B(0,.10,1.45-j*.24,.82,.015,.07,j===0?0x1f4b8e:0x8a9aa8,6)
-   })
-  })
+  for(const [u,v] of [[22.1,11.74],[23.6,11.68],[26.7,12.69],[29.8,12.45],
+   [31.4,12.98],[34.9,13.33],[38.3,14.06],[40.4,14.29]]){
+   const y=site.level(...dot(u,v)),r=1+.169*sin(u),h=1.29+.178*sin(u*1.65)
+   B(u,v,y-.017,r*1.318,r*1.119,.579,0x2d492f,2)
+   for(let j=0;j<8;j++){
+    const a=j*2.389,d=r*.691*sqrt(j/8)
+    B(u+cos(a)*d,v+sin(a)*d,y+.255,.779*r,.686*r,h-.589*d-.234,[0x425d33,0x3f5c32,0x526d38][j%3],2)
+   }
+   soft(u,v,2.168*r,1.891*r,0,.918)
+  }
+ })
+
+ // South verge, winter walking footage 27:53–28:06 and plate 14-02.
+ // A second mirror and the 20 sign already stand at the annex turn.
+ at(1024.364,267.909,-24.141*rad,()=>{
+  const level=(x,z)=>site.level(...dot(x,z))
+  const save=seed
+  seed=80347
+  // Whitewash on the two surviving street trees and the two planes
+  // between the diagonal walks. Preserve the clear line from the drive.
+  for(const [x,z,h,w] of [[-20.292,28.695,0,.489],[-13.008,26.268,0,.489],
+   [-19.122,22.411,9.277,.344],[-7.653,24.24,9.35,.344],[4.202,20.554,5.568,.165]]){
+   const y=level(x,z)
+   at(x,z,h?0:24.141*rad,()=>{
+    if(h)tree(0,0,h,h<6?.179:.522,{planted:true,trunk:h<6?.317:.436,crown:h<6?.737:.849,soil:h<6?.436:.572,clearance:.143})
+    if(h>=6||!h){
+     const line=1.261+.037*sin(x)
+     B(0,0,0,w,w,line,0xdad7cb,6)
+     for(const s of duo)B(s*w*.286,0,line-.027,w*.372,w+.001,.027+.045*(1+s*sin(z)),0xddd9cd,6)
+    }
+   },y-.018)
+  }
+  seed=save
+  // Small rounded bushes at the edge of the parking and along the
+  // side strip, each low enough to keep the forecourt visible.
+  for(const [x,z,h] of [[-26.432,17.957,.82],[-17.398,20.974,.742],[-1.55,14.57,.911],
+    [1.219,14.531,.849],[4.306,14.663,.821],[29.218,20.738,.827]]){
+   at(x,z,0,()=>{
+    soft(0,0,1.492,1.368,0,.738)
+    B(0,0,-.023,.117,.132,h*.744,0x594c41,6)
+    B(0,0,h*.263,.873,.819,h*.574,0x435735,2)
+    for(let k=0;k<8;k++){
+     const a=k*2.394+x,r=.441*sqrt(k/8),v=h*(.638-r*.813)
+     B(r*cos(a),r*sin(a),v,.474,.447,h*.453,[0x445a30,0x576d37,0x647435,0x4f6136][k%4],2)
+    }
+   },level(x,z))
+  }
+  for(const [x,z,m] of [[-22.095,28.264,1.09],[-18.891,28.644,.876],[-14.29,27.041,1],[-12.241,26.016,.731],[-6.686,23.574,.904]]){
+   at(x,z,.526+sin(z),()=>{
+    const stone=0x736e61
+    B(0,0,-.037,m*.719,m*.463,.213*m,0x666256,12)
+    B(m*.046,.007,.151*m,m*.579,m*.414,.117*m,0x888070,12,0,.077)
+    B(m*.017,.014,.25*m,m*.461,m*.344,.048*m,0x948975,12,0,.117)
+    for(const s of duo){
+     B(s*m*.317,-.022,.011,m*.193,m*.392,.191*m,stone,12,0,.13*s)
+     B(.016,s*.191,.002,m*.564,m*.166,.197*m,0x777263,12,0,.187*s)
+    }
+    soft(0,0,1.288*m,.962*m,0,.792)
+   },level(x,z))
+  }
+  // The silver lanterns below the plane and between the ramp and first tree.
+  for(const [x,z] of [[-14.833,27.423],[15.369,19.868]])jwSplitLantern(x,z,0,level(x,z),5.51)
+  // The two visible traffic mirrors face different forks. Only the
+  // first one is missing, in the grass below the parking island.
+  at(2.816,21.343,-.514,()=>{
+   const steel=0xa2a39c,trim=0x626764
+   soft(0,0,.471,.512,0,.779)
+   B(0,0,-.043,.218,.219,.118,0x817c70,6)
+   B(0,0,.075,.142,.145,.029,trim)
+   overheadBar(0,0,.089,0,0,2.459,.071,steel,jwTube)
+   for(const y of [2.091,2.373])B(0,.034,y,.098,.241,.055,trim)
+   for(let k=-7;k<=7;k++){
+    const y=2.312+.064*k,w=.953*sqrt(1-(k/7.524)**2),d=.209+.073*(1-(k/7.524)**2)
+    B(0,.142,y-.034,w,.137,.066,k>1?0xb33c33:trim,6)
+    if(k>1)for(const s of duo)B(s*(w*.5-.021),.231,y-.032,.042,.249,.064,0xb1372d,6)
+    if(k===7||k===-7)continue
+    B(0,(d+.205)*.5,y-.032,w-.068,d-.205,.064,
+     k>3?0x97c2ce:k>1?0x95a6a4:k>=0?0x657668:k===-1?0x435955:0x8f9290,6)
+    if(k<0)B(-.092-k*.034,d+.004,y-.032,.024,.008,.063,0xd8d2c5,6)
+    if(k<4&&k>=0)for(const i of duo)B(i*(.233+k*.029),d+.005,y-.032,.067,.01,.063,0x535d48,6)
+   }
+   B(0,.258,2.736,.342,.19,.064,0xb44036,6)
+   B(-.063,.346,2.787,.352,.081,.041,0xae3d39,6)
+   B(-.112,.272,2.551,.193,.022,.027,0xdce3dc,6)
+  },level(2.816,21.343))
  })
 
  // Parking markers flank the parking bays. Keep the central lane clear.

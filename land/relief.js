@@ -1282,7 +1282,7 @@ function jwInsetParking(site,car){
  for(const [id,s,b,,depth,n,lip,parallel] of jwParkingPockets){
   const short=id!==72,stall=id===95?depth-.68*s:depth
   const order=id===128?[-1,-1,-1,1,-1,0,4,3,-1,1,-1,0,-1,-1,6]:id===161?(n===4?[4,0,-1,1]:[6,2]):id===95?(s>0?[0,-1,3,-1,2,7,6]:[3,1,4,0,6,3,-1]):id===106?[4,3,-1,2,1,-1,0]:n===4?[6,5,-1,0]:b<30?[3]:[2]
-  const trim=parallel?7:5,rear=lip.slice(trim,-trim)
+  const trim=parallel||id===64?7:5,rear=lip.slice(trim,-trim)
   const legs=[]
   let length=0
   for(let i=1;i<rear.length;i++){
@@ -1296,6 +1296,30 @@ function jwInsetParking(site,car){
     at(x+u*m,z+v*m,-atan2(v,u),fn,.003)
     return
    }
+  }
+  // Jing 4 Road at the Mingxi garden. The cars face the same way
+  // around a changing tangent. Keep the rear stripe out of the gutter.
+  if(id===64){
+   const pitch=length/n,inner=.366,outer=depth-.106
+   for(let j=0;j<=n;j++)place(pitch*j,()=>{
+    B(0,-(inner+outer)*.5,.001,.081,outer-inner+.087,.008,paint,6)
+   })
+   for(let j=0;j<n;j++){
+    // Subdivide at tangent breaks so neither stripe drifts under a tyre.
+    for(const inset of [inner,outer]){
+     let distance=0
+     for(const [x,z,u,v,l] of legs){
+      const a=max(.039+j*pitch-distance,0),b=min(l,(j+1)*pitch-distance-.039)
+      if(b>a)B(x+u*(a+b)*.5+v*inset,z+v*(a+b)*.5-u*inset,.004,b-a,.079,.008,paint,6,0,-atan2(v,u))
+      distance+=l
+     }
+    }
+    if(j<2)place((j+.5)*pitch,()=>{
+     at(j?.15:-.08,-1.294,PI*.5+(j?.014:-.007),()=>car(j?0xe9e9e5:0x32363c,j?1:0))
+    })
+    if(j===3)place((j+.5)*pitch,()=>parkJW(.435,-.788,0,PI+.114,0,false))
+   }
+   continue
   }
   // The three spaces opposite the maths entrance follow the changing
   // tangent of the drive. Finish each stripe clear of the stone gutter.

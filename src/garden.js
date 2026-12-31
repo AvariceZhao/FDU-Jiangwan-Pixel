@@ -1,3 +1,28 @@
+// Split-ring luminaires along the research drives. A continuous steel
+// collar carries two cantilevers. Only their lower diffusers emit light.
+function jwSplitLantern(x,z,a,base=.09,pool=5.51){
+ at(x,z,a,()=>{
+  const steel=0x9ca9ab,body=0xc5cdcc,rim=0x545f60
+  B(0,0,-.104,.357,.357,.177,0x91928c,6)
+  B(0,0,.073,.301,.301,.026,steel,6)
+  for(let i of duo)for(let j of duo)B(.118*i,.118*j,.099,.029,.029,.036,0x616663,6)
+  B(0,0,.098,.194,.194,.829,steel,6)
+  B(0,0,.927,.214,.214,.058,body,6)
+  B(0,0,.985,.164,.164,.049,steel,6)
+  B(0,0,1.034,.112,.112,2.663,body,6)
+  B(0,0,3.697,.147,.147,.123,rim,6)
+  for(let s of duo){
+   overheadBar(0,0,3.765,s*.235,0,4.062,.061,rim)
+   const mid=s*H
+   ring(0,0,4.05,.342,.135,.066,rim,6,5,mid-1.323,mid+1.323)
+   ring(0,0,4.023,.343,.101,.027,0xffebc9,4,5,mid-1.306,mid+1.306)
+  }
+  B(0,.099,.326,.102,.024,.262,0x7a8887,6)
+  lamps.push([X,Y+4.034,Z,pool])
+  soft(0,0,.56,.56)
+ },base)
+}
+
 // Roadside planting, groves and lake banks. No random sequence depends on an earlier building.
 function jwGarden(){
  const prior=seed
@@ -143,19 +168,25 @@ function jwGarden(){
   seed=next
   return true
  }
+ const pegs=[]
  function lantern(x,z,rot){
   if(!onCampus(x,z)||!jwGrass(x,z,.244)||!free(x,z,.573))return
+  // Reserve the planting space at the survey peg before resolving
+  // the finished footway. The seeded planting order stays unchanged.
   cache(x,z,1.05,1.05,1,0,true)
-  at(x,z,rot,()=>{
-   const pole=0x374658
-   B(0,0,.01,.367,.379,.55,pole)
-   B(0,0,.468,.175,.183,3.715,pole)
-   B(0,0,4.079,.483,.483,.103,0x536461)
-   B(0,0,4.174,.563,.563,.578,0xffebb3,bulb,.88)
-   B(0,0,4.734,.787,.782,.114,pole);B(0,0,4.84,.404,.394,.16,pole)
-   lamps.push([x,4.469,z,6.66])
-  })
+  for(const [u,v,p,q] of returns)if(abs(u-x)<.12&&abs(v-z)<.12){
+   x=p;z=q;break
+  }
+  pegs.push([x,z,rot])
  }
+ // Move bases behind the lowered crossings, the north drive and the
+ // garden parking bays. The last peg avoids the tree well by the glasshouse.
+ const returns=[
+  [690.27,729.36,690.5,727.86],[695.52,700.31,695.28,702.71],
+  [1004.72,227.56,1005.68,226.36],[1097.5,495.85,1097.98,497.41],
+  [1247.31,567.73,1247.08,568.956],[827.53,456.46,828.61,455.38]
+ ]
+ current.roadLanterns=pegs
  // Set lamps first, leaving the shafts visible under tree canopies.
  for(let row of roads)if(row.type>=1&&!row.deck){
   const side=pick(duo)

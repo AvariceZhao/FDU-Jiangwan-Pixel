@@ -2204,9 +2204,8 @@ function jwWestParking(site){
  })
  // Whitewashed plane trees on both sides. The measured mature trunks
  // stay in place, including the tree well where the walk narrows.
- function wash(t,v,a=0){
+ function wash(t,r,a=0){
   const [x,z,,,,w]=t,y=site.level(x,z)
-  const r=Math.min(.794,7.038-Math.abs(v))
   if(r>.36&&r>w*.76&&site.cover(x,z,r)>=0){
    const rim=[],soil=[],root=[]
    for(let i=0;i<10;i++){
@@ -2242,7 +2241,7 @@ function jwWestParking(site){
   let x,z
   place(m,v,()=>{[x,z]=dot(0,0)})
   const t=old.find(t=>Math.abs(t[0]-x)<.12&&Math.abs(t[1]-z)<.12)
-  if(t)wash(t,v)
+  if(t)wash(t,Math.min(.794,7.038-Math.abs(v)))
  }
  for(const [m,v,h] of [[17.81,5.26,10.63],[32.24,-5.76,11.32],[16.57,-5.45,9.68],
    [42.15,-5.57,10.28],[48.14,-5.58,10.68],[62.63,-5.486,10.92],
@@ -2252,9 +2251,28 @@ function jwWestParking(site){
    const [x,z]=dot(0,0)
    if(site.cover(x,z,.56)<0||old.some(r=>hypot(x-r[0],z-r[1])<3.49))return
    at(0,0,0,()=>tree(0,0,h,.365+.092*sin(m),{planted:true,crown:.851,trunk:.484}),site.level(x,z)-.034)
-   t=[old[old.length-1],v,A]
+   t=[old[old.length-1],Math.min(.794,7.038-Math.abs(v)),A]
   })
   if(t)wash(...t)
+ }
+ // The bend from the apartments to the animal centre. Several of the
+ // whitewashed planes already sit in tree wells in the footway mesh.
+ for(const [u,v,r,stake] of [
+  [972.76,339.70,0],[979.54,330.89,.49],[984.43,322.07,.638,1],
+  [989.19,311.76,0],[991.71,301.49,.627,1],[993.65,272.3,0],
+  [975.52,308.08,0],[977.06,299.46,.452],[978.82,289.59,0],[979.53,270.98,.55]
+ ]){
+  const t=old.find(p=>hypot(p[0]-u,p[1]-v)<.043)
+  if(!t)continue
+  wash(t,r)
+  if(!stake)continue
+  const [x,z,,,,w]=t,y=site.level(x,z),wood=0x896a4c
+  B(x,z,y+1.524,w+.085,w+.085,.096,0x524b42,6)
+  for(let i=0;i<3;i++){
+   const a=.26+i*PI*2/3,dx=cos(a),dz=sin(a)
+   const x1=x+.775*dx,z1=z+.775*dz
+   overheadBar(x1,z1,site.level(x1,z1)-.027,x+w*.52*dx,z+w*.52*dz,y+1.565,.064,wood)
+  }
  }
  // Short roadside mast with two pale heads, between the limewashed trees.
  place(66.237,-5.118,()=>{

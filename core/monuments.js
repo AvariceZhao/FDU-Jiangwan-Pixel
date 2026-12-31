@@ -267,6 +267,37 @@ function jiangwanMonuments(){
    }
   }
   const runs=Math.round(len/2.24)
+  const pt=(x,v,y)=>{const [u,w]=dot(x,v);return [u,Y+y,w]}
+  const bay=len/runs
+  for(const s of pair){
+   let v=z+s*(r+.107),y=h-.025
+   for(let i=0;i<=n;i++){
+    const w=z+s*(i===n?0:r*sqrt(1-i*i/(n*n))+.067)
+    const q=h+(i===n?r+.173:(i+1)*dy+.119),l=hypot(v-w,q-y)
+    const c=s*(q-y)/l,normal=[bb*c,abs(w-v)/l,aa*c]
+    let u=lerp(v,w,.958),k=lerp(y,q,.958)
+    for(let d=0;d<runs;d++){
+     const x=a+bay*d,p=x+(d?.047:.096),j=x+bay-(d===runs-1?.096:.047)
+     face([pt(p,v,y),pt(j,v,y),pt(j,u,k),pt(p,u,k)],normal,
+       [0x89b0c4,0x93baca,0x8eb5c6,0x99bcca][(d*13+i*7+(i>>1))%4],3)
+     let m=d?x-.047:x
+     face([pt(m,v,y),pt(p,v,y),pt(p,u,k),pt(m,u,k)],normal,0xe5e6dc,6)
+    }
+    face([pt(b-.096,v,y),pt(b,v,y),pt(b,u,k),pt(b-.096,u,k)],normal,0xd9d9cc,6)
+    face([pt(a,u,k),pt(b,u,k),pt(b,w,q),pt(a,w,q)],normal,0xcbd8d9,6)
+    if(rib!=null){
+     // A short lead collar closes the gap between the last glazed
+     // segment and the set-forward fanlight above the east door.
+     const end=(v,y)=>{
+      const a=Math.atan2(y-16.627,Math.abs(v-z))
+      return pt(47.702,z+s*4.786*cos(a),16.627+4.786*sin(a))
+     }
+     face([pt(b,v,y),end(v,y),end(w,q),pt(b,w,q)],normal,
+      i%2?0xb8b9b2:0xc5c4b9,6)
+    }
+    v=w;y=q
+   }
+  }
   for(let j=0;j<=runs;j++){
    const x=a+len*j/runs
    for(const s of pair){
@@ -913,31 +944,187 @@ function jiangwanMonuments(){
   B(0,.231,3.677,4.268,.156,.778,0x355f59)
   lettering(0,.341,4.076,'开 架 阅 读',3.515,.476,0xfff1cb)
  }
+ // Fanlight bars are folded steel with a shallow rectangular section.
+ // Keep stone archivolts stepped, like the other pixel buildings. Tangent
+ // chords meet at the outer edge so the fine inner rings stay open.
+ function leeArc(x,z,y,r,t,d,c,n,closed=false){
+  const step=(closed?2:1)*PI/n,len=(2*r+t)*Math.tan(step*.5)+.002
+  for(let i=0;i<n;i++){
+   const a=(i+.5)*step
+   B(x+r*cos(a),z,y+r*sin(a)-t/2,len,d,t,c,overheadSteel,a+PI/2)
+  }
+ }
+ function leeGlass(z,y,r,c,v,n){
+  const h=r/n
+  for(let i=0;i<n;i++){
+   const u=r*Math.sqrt(1-((i+.46)/n)**2)
+   B(0,z,y+i*h,2*u,.105,h,c,3,v)
+  }
+ }
+ // Square head, circular glazing bar and a single cross on both towers
+ // and the two small lights in the spandrels of the main entrance.
+ function leeEye(x,z,y,r){
+  const w=2.24*r
+  rectBlock(x,z+.035,y-w*.703,w*1.457,.165,w*1.406,ash)
+  cap(x,z+.092,y+w*.554,w*1.408,.252,r*.189,joint)
+  B(x,z+.134,y-w*.55,w*1.107,.154,w*1.1,0x69584c)
+  B(x,z+.193,y-r,r*2,.117,r*2,0xb2c1be,3,.578)
+  leeArc(x,z+.275,y,r*.915,r*.131,.063,metal,12,true)
+  B(x,z+.283,y-r,.131*r,.081,r*2,metal)
+  B(x,z+.288,y-.065*r,r*2,.08,.13*r,metal)
+ }
+ function leeTowerWindow(z,b,idx){
+  const y=b+.402,spring=15.302,r=.824,c=[0x69909f,0x688590,0x587585,0x7394a0][idx]
+  B(0,z+.099,y-.053,1.744,.127,spring-y+.055,deep)
+  B(0,z+.183,y,r*2,.086,spring+r-y,c,3,seedAt(idx))
+  soffit(0,z+.175,spring,.889,.244,faceStone,4)
+  // Pairs of narrow transoms alternate with full-height stair glazing.
+  for(const t of [.081,.139,.194,.222,.367,.501,.556,.612,.662,.754,.788,.817,.934,1])
+   B(0,z+.251,y+(spring-y)*t-.023,1.676,.07,.046,metal)
+  B(0,z+.256,y,.057,.072,spring-y+r,metal)
+  for(const s of pair){
+   cap(s*.861,z+.178,y-.012,.096,.278,spring-y+.1,joint)
+   cap(s*.974,z+.197,y-.124,.159,.341,spring-y+.186,ash)
+   cap(s*1.081,z+.229,y-.098,.061,.377,spring-y+.121,faceStone)
+   cap(1.932*s,z+.257,spring-.19,1.52,.528,.171,joint)
+   cap(1.945*s,z+.274,spring-.021,1.492,.532,.213,ash)
+  }
+  sill(0,z+.106,y,1.797)
+  for(const s of pair){
+   const u=s*.601
+   for(const t of pair)cap(u+t*.326,z+.203,.761,.093,.237,1.989,joint)
+   cap(u,z+.226,2.704,.788,.292,.188,ash)
+   cap(u,z+.201,.738,.743,.299,.114,faceStone)
+  }
+  leeArc(0,z+.256,spring,.813,.072,.172,joint,7)
+  moulding(0,z+.214,spring,.889,.218,.305,ash,4)
+  moulding(0,z+.202,spring,1.102,.246,.461,faceStone,5)
+ }
  function libraryBay(i){
   rectBlock(0,-.52,0,4.17,1.08,15.13)
   rectBlock(0,-.44,0,4.196,.97,1.31,umber)
-  glazed(0,.08,1.04,2.79,5.82,i,3,5)
-  archWindow(0,.09,7.681,2.121,2.712,4+i)
-  // Triple tracery above the reading-room windows.
-  for(let j of [-1,1]){
-   B(j*.397,.297,7.718,.045,.071,1.437,metal)
-   overheadBar(j*.396,.289,9.167,j*.121,.289,9.565,.061,metal)
-   for(let u of [.715,.886])cap(j*u,.281,12.566,.069,.143,1.742,ash)
-  }
-  B(0,.313,9.133,2.098,.087,.068,metal)
-  for(let y of [7.444,7.559,10.74,14.711])line(0,.47,y,4.191,.067,.236,joint)
-  line(0,.308,12.565,3.49,.139,.388,creamEdge)
-  for(const s of pair)glazed(s*.946,.095,12.71,1.091,1.42,i+(s>0?2:0),2,2,0x728d9b)
+  // The lower windows are three lights wide. The shadows under the
+  // head and side reveals continue through to the surrounding stone.
+  glazed(0,.08,1.04,2.79,5.82,i,1,1)
   for(const s of pair){
+   B(s*.467,.251,1.046,.052,.07,5.821,metal)
+   cap(s*1.404,.247,1.033,.083,.438,5.839,shade)
+  }
+  for(const y of [1.974,2.908,3.842,4.776,5.71,6.536])B(0,.261,y,2.8,.069,.054,metal)
+  line(0,.311,6.853,2.811,.121,.593,shade)
+  // Each half-round contains a second arch and just three short spokes.
+  const r=1.06,y=7.804,spring=9.018,c=[0x7196a3,0x80a2ab,0x759ba7,0x7596a2,0x7796a3][i]
+  B(0,.124,y-.057,2.221,.138,spring-y+.057,deep)
+  B(0,.209,y,r*2,.086,spring+r-y,c,3,seedAt(i+4))
+  soffit(0,.204,spring,r,.204,faceStone,4)
+  moulding(0,.244,spring,r,.175,.286,ash,4)
+  leeArc(0,.265,spring,1.026,.055,.096,metal,7)
+  leeArc(0,.282,spring,.53,.049,.089,metal,5)
+  for(const t of [PI*.25,PI*.5,PI*.75]){
+   overheadBar(.53*cos(t),.293,spring+.53*sin(t),1.034*cos(t),.293,spring+1.034*sin(t),.054,metal)
+  }
+  for(const s of pair){
+   cap(s*1.143,.242,y-.026,.166,.269,spring-y+.03,ash)
+   B(s*.526,.271,y,.056,.081,spring-y,metal)
+   cap(s*1.108,.264,spring-.094,.313,.337,.143,joint)
+  }
+  B(0,.273,y+.331,.049,.085,spring-y-.327,metal)
+  for(const h of [y+.322,spring])B(0,.282,h-.032,r*2,.082,.064,metal)
+  sill(0,.081,y,2.147)
+  for(const s of pair){
+   // Narrow cap over a single top light, two tall casements below.
+   const u=s*.999
+   glazed(u,.095,12.669,1.131,1.446,i+(s>0?2:0),1,1,0x81a1af)
+   B(u,.281,12.669,.046,.067,.748,metal)
+   B(u,.285,13.392,1.124,.073,.056,metal)
+   cap(u,.16,14.139,1.278,.372,.105,joint)
    rectBlock(s*1.789,.28,1.31,.591,.824,5.707,ash)
    cap(s*1.789,.39,1.241,.713,.861,.198,joint)
    cap(s*1.789,.39,6.752,.713,.861,.245)
    rectBlock(s*1.79,.162,7.392,.49,.48,3.524)
   }
+  // Continuous coping, sill and frieze; no posts across the glazing.
   for(const h of [.85,7.1,7.39,10.98,12.296,14.364,14.698,15.159])
    line(0,.206,h,4.232,h===14.698?.332:.155,.538,h===14.698?joint:creamEdge)
   rectBlock(0,.157,11.135,4.227,.51,1.161,ash)
-  line(0,.274,3.92,2.81,.173,.075,lead)
+  for(const y0 of [7.444,10.85,14.612])line(0,.438,y0,4.191,.086,.219,joint)
+ }
+ function leeFront(z,h){
+  const spring=8.98,lo=h+3.401,outer=4.36,inside=3,steel=0x47494a
+  const trimBar=(x,y,w,t,c=steel)=>B(x,z+.318,y-t*.5,w,.092,t,c)
+  // The outer band is glazed, not solid. Its five joints radiate only
+  // through the ring, then return to horizontal rails on each side.
+  for(const s of pair){
+   const x=3.897*s
+   B(x,z+.133,lo,.955,.18,spring-lo,0x86a6ab,3,.341)
+   for(const y of [4.511,5.204,5.888,6.573,7.268,7.955,8.539,spring])trimBar(x,y,.952,.049)
+   cap(x,z+.243,lo-.137,1.107,.457,.183,ash)
+  }
+  leeGlass(z+.158,spring,outer,0x86a6ab,.341,14)
+  moulding(0,z+.156,spring,outer,.39,.791,ash,14)
+  moulding(0,z+.149,spring,4.748,.19,.634,joint,14)
+  for(let j=1;j<6;j++){
+   const t=j*PI/6,x=cos(t),y=sin(t)
+   overheadBar(3.33*x,z+.319,spring+3.33*y,4.454*x,z+.319,spring+4.454*y,.061,steel)
+  }
+  for(let j=1;j<18;j++){
+   const t=j*PI/18,x=cos(t),y=sin(t)
+   overheadBar(4.436*x,z+.553,spring+4.436*y,4.767*x,z+.553,spring+4.767*y,.037,shade)
+  }
+  // Keep the central mullions dark against the lighter clerestory.
+  // A single pane continues across the spring line. The glazing returns
+  // mask its upper corners behind the stepped stone, preserving one
+  // reflection instead of restarting the sky at every stone course.
+  B(0,z+.205,lo,6.034,.101,spring+inside-lo,0x40596e,3,.538)
+  for(let i=0;i<10;i++){
+   const u=inside*Math.sqrt(1-((i+.46)/10)**2)
+   for(const s of pair)B(s*(u+3.034)/2,z+.262,spring+i*.3,3.034-u,.06,.3,0x86a6ab,3,.341)
+  }
+  moulding(0,z+.388,spring,inside,.443,.738,creamEdge,10)
+  moulding(0,z+.268,spring,inside-.084,.147,.481,joint,10)
+  for(const s of pair){
+   const post=(x,y,end)=>B(s*x,z+.311,y,.059,.088,end-y,steel)
+   post(.548,lo,7.021)
+   post(1.387,lo,11.651)
+   post(2.242,lo,11.003)
+   trimBar(s*1.959,spring,2.112,.068)
+   for(const y of [5.391,6.232,7.929,9.839])trimBar(s*2.615,y,.774,.056)
+   // Projecting stone frames and paired lower sidelights.
+   for(const p of [-1,1]){
+    cap(3.951*s+p*.389,z+.927,.759,.107,.173,1.926,joint)
+    cap(6.098*s+p*.553,z+.781,.604,.114,.19,2.007,joint)
+   }
+   for(const y of [.658,2.594])cap(3.951*s,z+.924,y,.895,.192,.103,ash)
+   cap(s*3.011,z+.539,h,.091,.407,8.472,shade)
+   cap(s*3.357,z+.544,h,.107,.458,8.457,creamEdge)
+   cap(s*4.895,z+.223,7.397,.138,.386,6.911,ash)
+   cap(s*6.071,z+.201,13.493,1.094,.475,.135,joint)
+   cap(s*6.071,z+.223,11.311,1.034,.419,.147,ash)
+   leeEye(4.201*s,z+.037,13.092,.32)
+  }
+  trimBar(0,5.984,1.122,.062)
+  trimBar(0,7.012,6.038,.067)
+  trimBar(0,10.797,4.789,.066)
+  B(0,z+.314,7.011,.069,.088,1.075,steel)
+  B(0,z+.314,9.906,.069,.088,2.08,steel)
+  // A pair of open rings linked by eight short stays. The background
+  // remains the same uninterrupted pane, including at night.
+  for(const [r,n] of [[.454,12],[.929,16]])leeArc(0,z+.339,spring,r,.06,.105,0x80715d,n,true)
+  for(let i=0;i<8;i++){
+   const x=cos(i*PI/4),y=sin(i*PI/4)
+   overheadBar(.452*x,z+.337,spring+.452*y,.935*x,z+.337,spring+.935*y,.057,0x89735b)
+  }
+  // Frame the fixed transom and leaves without occupying their slide.
+  cap(0,z+.33,h+2.875,5.86,.867,.147,shade)
+  for(const s of pair){
+   for(const x of [1.626,2.122])B(s*x,z+.723,h+2.318,.064,.089,.531,metal)
+   B(s*1.914,z+.694,h+.036,.066,.078,2.206,steel)
+  }
+  // Two shadowed slots under the shallow central parapet.
+  rectBlock(0,z-.189,14.406,15.044,.619,.854,ash)
+  cap(0,z+.092,14.385,15.275,.439,.112,joint)
+  cap(0,z+.127,14.521,15.309,.475,.127,creamEdge)
+  for(const s of pair)B(s*2.737,z+.151,15.029,.803,.11,.093,shade)
  }
  function libraryEntry(rear){
   const z=rear?.1:1.1
@@ -953,11 +1140,13 @@ function jiangwanMonuments(){
    cap(0,z-4.06,y,w,d,.243,ink)
   roofPlate(0,z-4.06,15.04,8.12,16.1)
   const h=rear?.634:.534
-  glazed(0,z+.14,h+2.93,8.72,8.98-h-2.93,4,7,4)
-  fanlight(0,z+.14,8.98,4.36,col(4),4,11)
-  moulding(0,z+.15,8.98,4.36,.39,.78,ash,11)
-  moulding(0,z+.43,8.98,3,.45,.66,creamEdge,9)
-  moulding(0,z+.27,8.98,4.756,.183,.47,joint,11)
+  if(rear){
+   glazed(0,z+.14,h+2.93,8.72,8.98-h-2.93,4,7,4)
+   fanlight(0,z+.14,8.98,4.36,col(4),4,11)
+   moulding(0,z+.15,8.98,4.36,.39,.78,ash,11)
+   moulding(0,z+.43,8.98,3,.45,.66,creamEdge,9)
+   moulding(0,z+.27,8.98,4.756,.183,.47,joint,11)
+  }else leeFront(z,h)
   for(const s of pair){
    const u=s*6.101
    cap(s*3.22,z+.43,h,.45,.66,8.98-h,ash)
@@ -974,34 +1163,27 @@ function jiangwanMonuments(){
     glazed(s*3.957,z+.912,.834,.612,1.715,0,1,2)
    }
   }
-  for(const s of pair){
-   const a=s*4.21
-   for(const t of pair)cap(a+t*.46,z+.334,11.683,.092,.164,.991)
-   for(let h of [11.663,12.576])cap(a,z+.324,h,1.03,.173,.103,ash)
-   roundel(a,z+.341,12.14,.31)
-  }
-  // The projecting frames contain a recessed ring over a broad grid of panes.
-  for(let s of pair){
-   for(let i=0;i<3;i++){
-    const x=s*(3.609+i*.304)
-    cap(x,z+.361,h+3.197,.048,.171,6.493,joint)
+  if(rear){
+   for(const s of pair){
+    const a=s*4.21
+    for(const t of pair)cap(a+t*.46,z+.334,11.683,.092,.164,.991)
+    for(let h of [11.663,12.576])cap(a,z+.324,h,1.03,.173,.103,ash)
+    roundel(a,z+.341,12.14,.31)
    }
-   for(let y of [7.239,7.381,14.314,14.625,15.118])cap(s*6.18,z+.366,y,2.712,.394,.084,ash)
-   for(let y of [2.161,4.832,5.934,7.485,10.763,13.721]){
-    cap(s*5.912,z+.475,y,2.14,.169,.058,joint)
-   }
-   for(let y of [9.923,10.929])B(s*5.922,z+.655,y,1.231,.134,.071,ash)
-  }
-  if(!rear){
-   B(0,z+.34,8.914,5.932,.087,.092,metal)
-   B(0,z+.34,10.094,5.323,.084,.084,metal)
-   for(let i=-2;i<=2;i++)B(i*1.005,z+.337,8.966,.067,.084,2.946-.222*i*i,metal)
-   for(let i=0;i<19;i++){
-    const a=i*PI/18
-    overheadBar(4.453*cos(a),z+.552,8.963+4.444*sin(a),4.757*cos(a),z+.552,8.963+4.76*sin(a),.054,shade)
+   // The projecting frames contain a recessed ring over a broad grid of panes.
+   for(let s of pair){
+    for(let i=0;i<3;i++){
+     const x=s*(3.609+i*.304)
+     cap(x,z+.361,h+3.197,.048,.171,6.493,joint)
+    }
+    for(let y of [7.239,7.381,14.314,14.625,15.118])cap(s*6.18,z+.366,y,2.712,.394,.084,ash)
+    for(let y of [2.161,4.832,5.934,7.485,10.763,13.721]){
+     cap(s*5.912,z+.475,y,2.14,.169,.058,joint)
+    }
+    for(let y of [9.923,10.929])B(s*5.922,z+.655,y,1.231,.134,.071,ash)
    }
   }
-  roundel(0,z+.401,8.789,.931,true)
+  if(rear)roundel(0,z+.401,8.789,.931,true)
   line(0,z+.36,h+3.031,5.858,.474,.78,ash)
   openDoor(0,z+.598,h,5.472,2.91,2.389)
   for(const s of pair){
@@ -1024,7 +1206,22 @@ function jiangwanMonuments(){
  function squareTower(type){
   const lib=type==='library',law=type==='law'
   const w=lib?5.22:law?5.94:4.7,h=lib?20.86:law?23:20.94,b=lib?3.28:law?4.34:1.56
-  shell(0,0,w,w,h,b,ash)
+  if(type!=='teaching')shell(0,0,w,w,h,b,ash)
+  else{
+   // Square, open-topped lanterns. The recessed ochre bed lies below
+   // the four short slots on each face of their stone parapets.
+   cover(0,0,w,w)
+   rectBlock(0,0,0,w,w,h-1.078,ash)
+   rectBlock(0,0,0,w+.15,w+.15,b,umber)
+   cap(0,0,.03,w+.26,w+.26,.25,toe)
+   cap(0,0,b-.12,w+.3,w+.3,.15,rose)
+   B(0,0,h-1.095,w-.125,w-.125,.065,0x92785d,felt)
+   for(let a of axes)turn(0,0,a,()=>{
+    rectBlock(0,w/2-.212,h-1.119,w,.424,1.382,ash)
+    cap(0,w/2-.066,h-.402,w+.27,.441,.127,joint)
+    cap(0,w/2-.158,h+.218,w+.187,.503,.115,creamEdge)
+   })
+  }
   const t=lib?17.31:law?15.81:16.72
   cap(0,0,t,w+.47,w+.47,.266)
   cap(0,0,t-.225,w+.28,w+.28,.225,joint)
@@ -1032,12 +1229,12 @@ function jiangwanMonuments(){
   for(const a of axes)turn(0,0,a,()=>{
    const z=w/2
    if(lib){
-    archWindow(0,z+.051,b+.456,1.652,12.372,a/90+1)
+    leeTowerWindow(z,b,a/90)
     for(const s of pair){
      glazed(.601*s,z+.113,.854,.473,1.825,a/90+1,1,2)
      rectBlock(1.961*s,z+.072,b+.108,.747,.455,t-b-.283,ash)
     }
-    moulding(0,z+.244,15.302,1.069,.227,.518,faceStone,5)
+    cap(0,z+.148,t-.425,w+.04,.492,.161,shade)
     line(0,z+.217,19.83,w+.236,.179,.463)
    }else{
     const low=law?5.97:5.354
@@ -1060,8 +1257,27 @@ function jiangwanMonuments(){
     }
    }
    const y=law?19.698:h-2.242
-   rectBlock(0,z+.036,y-.946,2.171,.254,1.904,joint)
-   roundel(0,z+.164,y,law?.834:.605,law)
+   if(lib)leeEye(0,z+.037,y,.472)
+   else{
+    rectBlock(0,z+.036,y-.946,2.171,.254,1.904,joint)
+    roundel(0,z+.164,y,law?.834:.605,law)
+    if(type==='teaching'){
+     for(let s of pair)overheadBar(-.429,z+.418,y-.429*s,.429,z+.418,y+.429*s,.048,metal)
+     cap(0,z+.464,y-.195,.393,.069,.391,metal)
+     B(0,z+.511,y-.146,.297,.059,.295,0xaabfc2,3,.75)
+     // Deep recesses under the coping and a carved belt over the oculus.
+     cap(0,z+.135,h-1.135,3.41,.189,.671,0xb79b79)
+     repeat(4,3.132,u=>cap(u,z+.218,h-1.106,.561,.115,.608,0x917960))
+     for(const s of pair){
+      cap(s*1.588,z+.128,h-1.22,.252,.383,.85,ash)
+      cap(s*.987,z+.172,y-1.052,.182,.344,1.984,0xe1c8a4)
+      cap(s*1.707,z+.393,b+.231,.276,.108,t-b-.637,0xe7d1ab)
+     }
+     cap(0,z+.174,h-1.304,3.562,.295,.126,creamEdge)
+     cap(0,z+.172,h-.479,3.597,.295,.116,ash)
+     cap(0,z+.205,y-1.092,2.304,.463,.117,ash)
+    }
+   }
    for(const s of pair)rectBlock(s*(w*.5-.312),z+.053,t+.256,.348,.241,h-t-1.221)
   })
  }
@@ -1073,7 +1289,7 @@ function jiangwanMonuments(){
    hall(shape.map(([x,z])=>[s*x,z]),16.65,3.45)
    shell(20.078*s,-55.58,22.789,16.974,13.19,3.432)
    rectBlock(27.1*s,-46.42,0,8.45,4.25,13.08)
-   turn(s*38.133,-32.021,s*4.74,()=>squareTower('law'))
+   turn(s*38.133,-32.021,s*4.74,lawLantern)
    turn(s*34.93,-74.84,0,()=>hall(sector(22.5,337.5,6.85,7),15.24,3.45))
    lawArcade(s)
    lawReturn(s)
@@ -1103,7 +1319,12 @@ function jiangwanMonuments(){
    B(28.714,.05+s*8.295,16.265,35.48,7.679,.449,roofTop,felt)
    for(const [x0,z0,w,d] of [[28.714,outer,35.48,.275],[11.083,.05+s*9.143,.301,6.12],[46.315,.05+s*9.143,.319,6.12]])
     cap(x0,z0,16.686,w,d,.486,ash)
-   equipment(18.149,.05+s*8.061,16.727,5)
+   equipment(18.149,.05+s*8.061,16.714,5)
+   cap(26.161,.05+s*6.413,16.792,24.61,.117,.11,flash)
+   for(const x of [13.934,17.841,21.691,29.683,36.717]){
+    cap(x,.05+s*6.413,16.714,.18,.239,.091,lead)
+    cap(x,.05+s*7.656,16.799,.109,2.475,.088,flash)
+   }
    rectBlock(11.163,s*9.124+.046,0,.402,6.052,16.413)
    turn(10.937,.05+s*9.201,90,()=>teachingWall(5.71,16.709,2,'side'))
   }
@@ -1139,7 +1360,7 @@ function jiangwanMonuments(){
  function zhihua(){
   turn(2.407,4.006,0,()=>{
    shell(-48.733,-13.112,32.386,6.226,16.314,1.46,faceStone,5.961)
-   shell(-58.354,-1.171,13.163,17.793,15.624,1.46,faceStone,8.635)
+   turn(-58.354,-1.171,90,lectureTerrace)
    shell(-48.746,10.345,32.411,7.514,16.318,1.46)
    shell(-35.513,-1.661,6.803,16.691,15.627,1.46,faceStone,5.867)
    for(const z of [-16.171,11.257])turn(-33.871,z,0,()=>squareTower('teaching'))
@@ -1152,11 +1373,28 @@ function jiangwanMonuments(){
     for(const s of pair)glazed(s*1.289,.138,5.726,1.677,3.598,s,2,4)
    })
    turn(-19.941,9.541,0,()=>stairDrum(4.636,16.153,14))
-   turn(-38.305,-.317,90,()=>stairDrum(2.757,15.512,10))
-   turn(-48.733,-16.225,180,()=>teachingWall(32.393,16.314,10,'main'))
+   turn(-38.305,-.317,90,()=>{
+    stairDrum(2.757,15.254,10)
+    // D-shaped rain cap at the stair drum, against the return wing.
+    const pts=[]
+    for(let i=-3;i<=3;i++){
+     let t=i*PI/6
+     const [u,v]=dot(2.67*sin(t),2.67*cos(t))
+     pts.push([u,Y+16.006,v])
+     if(i===3)break
+     let j=t+PI/6
+     side([2.668*sin(t),2.668*cos(t)],[2.668*sin(j),2.668*cos(j)],w=>{
+      rectBlock(0,0,15.166,w+.055,.217,.842)
+      cap(0,0,15.985,w+.088,.251,.139,ash)
+     })
+    }
+    face(pts,[0,1,0],roofTop,felt)
+    cap(0,.007,15.612,5.307,.103,.397,0x80837d)
+   })
+   turn(-48.733,-16.225,180,()=>teachingWall(32.393,16.314,10,'north'))
    turn(-48.746,14.102,0,()=>teachingWall(32.407,16.318,10,'main'))
    turn(-64.943,-1.171,90,()=>{
-    teachingWall(17.793,15.624,5,'side',x=>Math.abs(x)<3.149)
+    teachingWall(17.793,15.624,5,'terrace',x=>Math.abs(x)<3.149)
     for(const t of pair)turn(t*11.503,0,0,()=>teachingWall(6.471,16.312,2,'side'))
    })
    for(const [x,z,a,w] of [[-45.271,6.589,180,12.846],[-45.271,-9.999,0,12.846],
@@ -1164,9 +1402,25 @@ function jiangwanMonuments(){
     turn(x,z,a,()=>teachingWall(w,15.639,Math.round(w/3.217),'inner',u=>a===0&&Math.abs(u)<2.042))
    }
    B(-45.308,-1.682,.024,12.989,16.842,.067,0xcabca8,tile,-1.283)
-   equipment(-60.632,-13.684,16.375,3)
-   equipment(-41.663,9.261,16.376,3)
-   equipment(-61.496,3.034,15.686,3)
+   equipment(-60.632,-13.684,16.364,3)
+   equipment(-41.663,9.261,16.364,3)
+   equipment(-54.613,-14.278,16.364,3)
+   // Short insulated service runs follow the parapet returns.
+   for(const z of [-11.287,11.24]){
+    cap(-47.816,z,16.426,23.811,.111,.092,flash)
+    for(const u of [-58.74,-52.08,-45.167,-38.82])cap(u,z,16.364,.115,.191,.062,lead)
+   }
+   cap(-52.29,-1.697,15.79,.118,15.762,.092,flash)
+   for(const [u,v] of [[-11.287,-9.57],[11.24,6.169]]){
+    cap(-52.29,v,15.794,.118,.118,.682,flash)
+    cap(-52.29,(u+v)/2,16.422,.118,Math.abs(u-v),.092,flash)
+    cap(-52.29,v,15.731,.192,.221,.077,lead)
+   }
+   cap(-52.29,-1.697,15.731,.192,.199,.066,lead)
+   for(const x of [-58.74,-52.08,-45.167,-38.82]){
+    cap(x,-13.02,16.405,.101,3.566,.091,flash)
+    cap(x,10.64,16.398,.097,1.433,.091,flash)
+   }
   })
   zhihuaHall()
   westPassage()
@@ -1656,35 +1910,105 @@ function jiangwanMonuments(){
    }
   })
  }
+ // Stone rings and bronze tracery share the centre of their glazing.
+ // Radial spans are local to this elevation. Neither the plaza nor the
+ // teaching arcade uses the proportions of the law building.
+ function lawArch(y,r,w,z,d,c,n){
+  const da=PI/n,t=Math.tan(.5*da)
+  for(let i=0;i<n;i++){
+   const a=(i+.5)*da,q=r+.5*w
+   B(q*cos(a),z,y+q*sin(a)-.5*w,2*q*t+.003,d,w,tint(c,1+.029*sin(i*5.71+r)),overheadSteel,a-H)
+  }
+ }
+ function lawRing(x,z,y,r,w,c,n=16){
+  for(let i=0;i<n;i++){
+   const a=i*TAU/n,b=a+TAU/n
+   overheadBar(x+r*cos(a),z,y+r*sin(a),x+r*cos(b),z,y+r*sin(b),w,c)
+  }
+ }
+ function lawWheel(x,z,y,r,wall=true){
+  const iron=0x39434a
+  if(wall){
+   for(let i=-3;i<=3;i++){
+    const w=2*r*sqrt(1-(i/3.5)**2)
+    B(x,z,y+(i-.5)*r/3.5,w,.089,r/3.5+.004,0x74909b,3,.719)
+   }
+   lawRing(x,z+.069,y,r,.168,0x88705a,12)
+  }else{
+   // A lit central light behind the tracery preserves the warm night view.
+   for(let i=-4;i<=4;i++){
+    const w=1.915*r*sqrt(1-(i/4.5)**2)
+    B(x,z+.071,y+(i-.5)*r/4.639,w,.077,r/4.639,0x72929f,3,.719)
+   }
+  }
+  lawRing(x,z+.122,y,r*.951,.065,iron)
+  lawRing(x,z+.123,y,r*.403,.053,iron,10)
+  for(let i=0;i<8;i++){
+   const a=PI*i/4,dx=r*cos(a),dy=r*sin(a)
+   overheadBar(x+dx*.385,z+.119,y+dy*.385,x+dx*.972,z+.119,y+dy*.972,.048,iron)
+  }
+ }
+ // Small returns take the window recess right back to its masonry.
+ function lawRecess(x,z,y,w,h,i,cols=2,rows=2,paint=0){
+  rectBlock(x,z-.149,y-.107,w+.353,.248,h+.264,y<3?0x5f453e:0xc8b098)
+  glazed(x,z,y,w,h,i,cols,rows,paint)
+  line(x,z+.049,y-.162,w+.454,.115,.462,y<3?0x816454:0xe1c29e)
+ }
+ function lawFanlight(z,y,r,c,v,n=8){
+  for(let i=0;i<n;i++){
+   const d=2*r*sqrt(1-((i+.44)/n)**2)
+   B(0,z,y+i*r/n,d,.089,r/n+.006,c,3,v)
+  }
+ }
+ // Four interlocking chords give the column an octagonal section.
+ function lawShaft(x,z,y,r,h,c){
+  for(let i=0;i<4;i++)B(x,z,y,2*r,.82843*r,h,c,tile,0,i*PI/4)
+ }
  function lawArcade(s){
-  // Six fully glazed arches and a seventh, narrow recess terminate at
-  // each square tower. Paired stone shafts stand clear of the glass.
+  // The two colonnades use six full arches each. Their last shallow
+  // niches are interrupted by the square lanterns at the ends.
   for(let i=0;i<7;i++){
    const a=s*(13.834+(i+.5)*4.981-(i===6?.438:0))
    const w=i===6?3.412:4.101,r=i===6?.981:1.316
    orbit(a,46.689,()=>{
     if(i===6){
-     for(const y of [4.346,7.957])glazed(0,.174,y,.92,2.005,i,1,3)
+     rectBlock(.118*s,-.441,3.691,2.424,1.109,8.045,ash)
+     rectBlock(.118*s,-.463,.087,2.397,1.137,3.607,umber)
+     for(const y of [4.346,7.957])lawRecess(0,.174,y,.92,2.005,i,1,3)
     }else{
-     glazed(0,.174,3.55,2.768,6.942,i+2,3,7)
-     fanlight(0,.174,10.492,r,col(i+2),i+2,5)
-     line(0,.393,6.216,2.83,.158,.108,lead)
+     // Thin rails continue into the shaded head of each bay. A second
+     // frame stands behind the columns, at the actual plane of the glass.
+     const tint=[0x39596c,0x3e6680,0x3a5866,0x436777][i%4]
+     B(0,.205,3.513,2.892,.157,7.131,deep)
+     B(0,.296,3.573,2.762,.084,6.973,tint,3,seedAt(i+2))
+     lawFanlight(.298,10.492,r,tint,seedAt(i+2),6)
+     for(const p of pair){
+      cap(.472*p,.361,3.589,.043,.068,8.017,metal)
+      cap(1.344*p,.37,3.579,.077,.073,6.943,metal)
+     }
+     for(let j=1;j<=7;j++)cap(0,.377,3.655+j*.986,j===7?2.604:2.804,.096,j===3?.093:.047,metal)
+     cap(0,.378,11.181,2.187,.093,.043,metal)
     }
     glazed(0,.171,.611,1.84,1.887,i,2,2)
+    line(0,.342,.473,2.076,.127,.298,toe)
+    line(0,.312,2.519,2.121,.105,.258,0x886451)
     line(0,.694,3.321,w+.143,.41,1.873,toe)
-    line(0,.785,3.725,w+.156,.136,1.828,rose)
-    soffit(0,.838,10.491,r,1.581,faceStone,6)
-    moulding(0,1.623,10.491,r,.223,.381,ash,6)
+    line(0,.785,3.725,w+.156,.136,1.828,0x86634e)
+    // Arched intrados with a narrow lip, leaving a gap to the window.
+    soffit(0,.878,10.491,r,1.347,faceStone,8)
+    lawArch(10.491,r-.097,.209,1.342,.713,ash,9)
     rectBlock(0,.697,10.491+r,w+.021,1.558,12.273-10.491-r)
     for(const q of pair){
-     cap(q*r,1.594,10.312,.342,.627,.21)
-     cap(q*r,1.574,10.526,.251,.571,.097,joint)
+     cap(q*r,1.383,10.312,.365,.763,.23)
+     cap(q*r,1.417,10.538,.302,.596,.093,joint)
     }
     rectBlock(0,.788,12.092,w+.05,1.579,1.073,ash)
     line(0,.899,11.973,w+.143,.146,1.711,joint)
     line(0,.924,13.168,w+.123,.174,1.628)
     rectBlock(0,.315,13.297,w+.104,.888,2.84)
-    for(let j=-1;j<=1;j++)glazed(j*w*.271,.841,13.656,j? .44:1.452,1.573,i+1,j?1:2,2)
+    for(let j=-1;j<=1;j++)glazed(j*w*.271,.841,13.656,j?.44:1.452,1.573,i+1,j?1:2,2)
+    for(let p of pair)cap(p*.806,1.012,13.46,.145,.386,1.984,ash)
+    line(0,.936,15.284,w-.57,.116,.367,shade)
     line(0,.417,15.543,w+.132,.181,1.126,joint)
     line(0,.524,15.981,w+.085,.123,1.21)
     cap(0,.384,16.183,w+.133,1.06,.481,ash)
@@ -1692,85 +2016,220 @@ function jiangwanMonuments(){
    })
    orbit(s*(13.834+i*4.981),46.689,()=>{
     rectBlock(0,.719,3.514,1.356,1.663,7.929,ash)
-    rectBlock(0,.806,3.643,1.617,1.816,1.514,rose)
-    cap(0,.874,5.091,1.621,1.918,.252,joint)
+    rectBlock(0,.806,.077,1.632,1.756,3.223,0x6f5043)
+    cap(0,.96,3.204,1.871,1.947,.416,toe)
+    cap(0,.979,3.62,1.923,2.063,.173,0x835d4b)
+    cap(0,.973,3.793,1.745,1.849,.129,joint)
+    for(let j=0;j<4;j++)rectBlock(0,.876,3.921+j*.256,1.666-j*.083,1.86-j*.061,.25,j%2?0x8a6855:0x84604d)
+    cap(0,1.771,3.901,.398,.177,1.069,0xc9ad8e)
+    cap(0,1.862,3.963,.263,.046,.935,0xe1cbaa)
+    cap(0,1.023,4.944,1.517,1.562,.23,joint)
+    cap(0,1.065,5.174,1.424,1.496,.151,creamEdge)
     for(const t of pair){
-     rectBlock(t*.314,1.432,5.336,.521,.738,5.929,ash)
-     for(const y of [5.439,11.215])cap(t*.314,1.478,y,.62,.797,.157)
+     lawShaft(t*.331,1.552,5.303,.316,6.084,ash)
+     cap(t*.331,1.582,5.282,.663,.668,.122,joint)
+     cap(t*.331,1.582,11.261,.681,.664,.149,creamEdge)
+     // A pair of small uplights on the projecting foot of the pier.
+     cap(t*.421,2.007,3.746,.218,.203,.126,0x838783)
+     B(t*.421,2.103,3.793,.152,.036,.077,0xffdeb3,4,.214)
     }
-    cap(0,.786,11.369,1.745,1.979,.28)
-    cap(0,.788,11.656,1.814,1.996,.252,joint)
+    cap(0,1.788,5.337,.051,.114,5.966,0xb39a7e)
+    cap(0,.803,11.382,1.571,2.092,.224,ash)
+    cap(0,.817,11.606,1.726,2.174,.359,0xdfc3a0)
+    cap(0,.818,11.965,1.781,2.196,.093,creamEdge)
     rectBlock(0,.675,13.297,.672,1.357,3.361,ash)
     cap(0,.671,16.539,.912,1.46,.256)
    })
   }
-  curvedTitle(s<0?'廖凯原法学楼':'LEO KOGUAN LAW BUILDING',s*28.765,45.041,12.641,
-              s<0?2.145:.623,s<0?1.013:.713)
+  // Mount each glyph on its stone bay, allowing for the faceted frieze.
+  const name=s<0?'廖凯原法学楼':'LEO KOGUAN LAW BUILDING',pitch=s<0?2.145:.623
+  Array.from(name).forEach((ch,i)=>{
+   if(ch===' ')return
+   const a=s*28.765+(i-(name.length-1)/2)*pitch/(R*45.095)
+   const bay=s*(13.834+(Math.floor((Math.abs(a)-13.834)/4.981)+.5)*4.981)
+   orbit(bay,46.689,()=>lettering(45.103*sin((a-bay)*R),1.592,12.641,ch,pitch,s<0?1.013:.713,0x693d2f,false,false,true))
+  })
+ }
+ function lawLantern(){
+  const w=5.94,z=w*.5,t=15.81
+  shell(0,0,w,w,23,4.34,ash)
+  cap(0,0,22.717,w-.054,w-.054,.218,ash)
+  cap(0,0,t,w+.47,w+.47,.266)
+  cap(0,0,t-.225,w+.28,w+.28,.225,joint)
+  cap(0,0,21.583,w+.56,w+.56,.185,joint)
+  cap(0,0,21.755,w+.74,w+.74,.145)
+  for(const a of axes)turn(0,0,a,()=>{
+   // Slender paired lights and the spoke window are set into the ashlar,
+   // with an outer hood proud of the continuous stone string course.
+   glazed(0,z+.068,5.97,1.48,9.018,a/90+1,2,9)
+   sill(0,z+.23,5.97,1.86)
+   line(0,z+.256,15.179,2.652,.243,.566)
+   rectBlock(0,z+.096,.053,2.816,.322,4.285,0x5e453f)
+   line(0,z+.209,4.266,3.525,.167,.474,0x5c4034)
+   lawRecess(0,z+.267,1.235,1.612,1.548,2,2,2)
+   lawFanlight(z+.388,2.778,.824,0x436b7d,seedAt(2),5)
+   lawArch(2.778,.811,.128,z+.357,.273,ash,9)
+   cap(0,z+.44,2.685,.073,.069,.912,metal)
+   cap(0,z+.44,2.739,1.686,.077,.074,metal)
+   for(const s of pair)cap(s*.879,z+.323,1.143,.138,.388,1.682,ash)
+   for(const s of pair){
+    rectBlock(s*2.316,z+.136,4.34,.565,.525,11.299,ash)
+    cap(s*.921,z+.229,5.824,.21,.46,9.421)
+    glazed(s*1.266,z+.12,5.97,.241,9.006,3,1,6)
+    overheadBar(s*1.714,z+.289,4.244,0,z+.289,5.471,.234,toe)
+    overheadBar(s*1.568,z+.136,4.344,0,z+.136,5.46,.338,umber)
+    rectBlock(s*2.664,z+.053,t+.256,.348,.241,5.473)
+    lawShaft(s*1.792,z+.124,16.092,.167,3.365,faceStone)
+    cap(s*1.792,z+.129,19.312,.406,.457,.147,joint)
+    turn(s*.688,0,0,()=>{
+     lawRecess(0,z+.058,16.366,.876,1.257,2,2,2,0x365677)
+     lawFanlight(z+.169,17.619,.44,0x365677,seedAt(2),4)
+     lawArch(17.619,.436,.152,z+.155,.272,joint,7)
+     cap(0,z+.236,17.613,.864,.064,.05,metal)
+     cap(0,z+.255,17.531,.061,.065,.507,metal)
+     for(const t of pair)cap(t*.508,z+.14,16.286,.153,.262,1.339,faceStone)
+    })
+    cap(s*1.986,z+.083,19.469,2.175,.321,.325,faceStone)
+   }
+   for(let i=0;i<4;i++)B(0,z+.128,4.53,.527,.218,.551,0xc5a36a,overheadSteel,i*PI/4)
+   lawArch(19.698,.917,.206,z+.152,.337,joint,10)
+   lawArch(19.698,1.102,.299,z+.142,.472,ash,10)
+   lawWheel(0,z+.223,19.698,.859)
+   lawRing(0,z+.342,19.698,.559,.053,metal,12)
+   repeat(10,w-.319,u=>cap(u,z+.154,21.887,.279,.332,.415))
+  })
  }
  function lawEntry(){
+  const y=11.556,b=3.746
   for(const s of pair){
    const x=s*8.32
-   shell(x,-1.488,4.744,8.999,16.68,6.83)
+   // Recessed roof behind each square cheek, visible from the towers.
+   shell(x,-1.488,4.744,8.999,14.918,6.83)
    rectBlock(x,3.021,7.133,4.729,.42,6.292)
-   for(const y of [3.891,6.882,11.71,13.289,14.794])line(x,3.117,y,4.987,.193,.594,y<7?rose:creamEdge)
+   rectBlock(x,2.848,14.75,4.719,.302,.968)
+   cap(x,2.896,15.637,4.862,.421,.129,ash)
+   for(let t of pair){
+    rectBlock(x+2.19*t,-1.553,14.763,.323,8.983,.962)
+    cap(x+2.19*t,-1.558,15.666,.417,8.988,.108,ash)
+   }
+   for(const a of [3.891,6.782,11.71,13.289,14.794])line(x,3.117,a,4.987,.169,.594,a<7?0x795b4b:creamEdge)
+   cap(x,3.153,6.573,4.921,.503,.174,0x5c4339)
    for(const t of pair){
     glazed(x+t*.321,3.237,7.792,.372,3.537,3,1,4)
     rectBlock(x+t*1.962,3.132,7.109,.421,.576,4.611,ash)
+    cap(x+t*.627,3.354,7.738,.181,.338,3.894,0xd9bd98)
+    cap(x+t*2.063,3.127,4.021,.218,.477,2.57,0x704e40)
+    cap(x+t*.927,3.339,11.681,.181,.397,1.707,ash)
    }
-   roundel(x,3.341,6.884,.724,true)
-   roundel(x,3.343,12.564,.456)
-   for(let j=-1;j<=1;j++)glazed(x+j*1.271,3.066,13.811,.5,.595,2,1,1)
+   cap(x,3.345,7.768,.138,.328,3.833,ash)
+   cap(x,3.338,11.61,2.078,.392,.142,joint)
+   cap(x,3.32,11.742,1.786,.228,1.529,0xdac1a1)
+   cap(x,3.364,13.292,2.037,.458,.146,ash)
+   lawWheel(x,3.461,12.514,.478)
+   // The dark plinth wraps the larger circular window, with the lighter
+   // band of masonry stepping back to meet the mullions above.
+   turn(x,0,0,()=>lawArch(6.83,.781,.246,3.33,.521,0x775749,11))
+   lawWheel(x,3.395,6.83,.751)
+   for(let j=-1;j<=1;j++){
+    glazed(x+j*1.271,3.025,13.811,.5,.595,2,1,1)
+    cap(x+j*1.271,3.284,14.423,.769,.427,.117,joint)
+   }
    rectBlock(s*5.283,.829,0,2.126,2.071,11.55)
    rectBlock(s*5.283,.942,0,2.194,2.257,6.489,umber)
-   glazed(s*5.273,1.961,6.92,.386,3.418,1,1,4)
+   lawRecess(s*5.273,1.961,6.92,.386,3.418,1,1,4)
+   lawRecess(s*5.293,2.032,4.927,.391,.898,2,1,2)
    cap(s*5.283,1.696,11.183,2.296,.966,.34)
+   cap(s*5.284,1.878,6.389,2.277,.571,.214,0x765345)
   }
-  const y=11.556,b=3.746
   rectBlock(0,.441,0,9.213,1.184,3.532,umber)
   rectBlock(0,.266,11.52,12.389,.851,5.152)
-  glazed(0,.186,b+2.95,8.068,y-b-2.95,3,9,4,0x71979f)
-  for(const s of pair)glazed(3.141*s,.186,b,1.776,2.913,3,2,2,0x71979f)
-  fanlight(0,.747,y,4.044,0x7296a7,3,11)
-  // Recess a smaller arch and a rose light within the stone outer ring.
-  rectBlock(0,.493,b+2.921,4.682,.62,1.046,ash)
-  for(const s of pair)rectBlock(s*2.105,.493,b,.481,.62,3.119,ash)
-  glazed(0,.514,7.713,4.301,y-7.713,4,5,3,0x9bb4b1)
-  fanlight(0,.948,y,2.182,0x9bb4b1,4,7)
-  moulding(0,1.192,y,2.212,.438,.673,creamEdge,7)
-  moulding(0,1.187,y,3.222,.318,.753,ash,9)
-  moulding(0,1.325,y,3.865,.412,.78,shade,11)
-  moulding(0,1.473,y,4.286,.569,.864,ash,11)
-  moulding(0,1.538,y,4.814,.293,.897,joint,12)
-  for(const s of pair){
-   for(const [v,w,d,c] of [[2.432,.424,.779,ash],[3.379,.328,.856,creamEdge],[4.496,.728,.853,ash]]){
-    rectBlock(s*v,1.22,b,w,d,y-b,c)
-    cap(s*v,1.31,y-.211,w+.15,d+.069,.231)
-    cap(s*v,1.28,b,w+.14,d+.08,.347,rose)
-   }
+  // A single recessed plane of glass behind the two stone rings.
+  // The horizontal and vertical tracery stops at the circular lights.
+  B(0,.759,b+2.949,7.614,.082,y-b-2.948,0x7695a2,3,.362)
+  lawFanlight(.759,y,3.78,0x7695a2,.362,20)
+  for(let j=0;j<8;j++){
+   const a=PI*j/8,q=a+PI/8
+   overheadBar(3.659*cos(a),.817,y+3.659*sin(a),3.659*cos(q),.817,y+3.659*sin(q),.056,metal)
+   overheadBar(2.479*cos(a),.827,y+2.479*sin(a),3.705*cos(a),.827,y+3.705*sin(a),.053,metal)
   }
-  openDoor(0,1.179,b,3.849,2.972,2.116)
+  lawWheel(0,.759,y,.904,false)
+  for(const s of pair){
+   B(3.105*s,.759,b,1.367,.082,2.949,0x41677c,3,.425)
+   for(let j=0;j<6;j++)cap(3.118*s,.839,b+.589+j*1.383,1.196,.057,.044,metal)
+   for(let t of [2.67,3.592])cap(s*t,.841,b,.058,.063,y-b,metal)
+   for(let j of [1,2]){
+    const x=s*j*.849,h=y+sqrt(2.061**2-x*x)
+    cap(x,.833,7.74,.051,.061,h-7.74,metal)
+   }
+   cap(1.473*s,.849,y-.025,1.161,.064,.048,metal)
+   overheadBar(.609*s,.849,y+.606,1.484*s,.849,y+1.477,.05,metal)
+  }
+  cap(0,.841,7.653,.052,.057,3.057,metal)
+  cap(0,.844,12.43,.052,.046,1.209,metal)
+  for(const h of [8.021,8.597,10.079])cap(0,.832,h,4.111,.061,.052,metal)
+  // Inner arch, tall outer reveal, dressed ring and projecting keystone.
+  for(const [r,w,z,d,c,n] of [[2.054,.12,1.138,.592,joint,15],[2.158,.369,1.123,.74,ash,15],
+   [2.52,.109,1.237,.644,creamEdge,15],[3.662,.227,1.073,.591,0xb19171,21],
+   [3.878,.227,1.162,.762,0xd7b894,21],[4.084,.141,1.391,.694,shade,21],
+   [4.217,.635,1.431,.926,ash,21],[4.839,.139,1.485,.933,joint,21],
+   [4.971,.113,1.517,1.009,creamEdge,21]])lawArch(y,r,w,z,d,c,n)
+  for(const s of pair){
+   const x=s*2.356
+   rectBlock(x,1.116,b,.621,.794,y-b,ash)
+   cap(x,1.513,5.009,.087,.031,4.438,0xb19678)
+   for(let t of pair)cap(x+.222*t,1.507,4.206,.062,.072,6.637,creamEdge)
+   cap(x,1.559,9.514,.47,.063,.106,joint)
+   cap(x,1.531,10.413,.552,.143,.148,joint)
+   cap(x,1.566,10.61,.371,.153,.37,faceStone)
+   cap(x,1.619,11.087,.651,.196,.158,joint)
+   cap(x,1.414,11.245,.823,.897,.232,ash)
+   cap(x,1.457,11.475,.919,.966,.122,creamEdge)
+   cap(x,1.398,b,.795,.981,.352,0xc6a789)
+   // Tall, deep-set side windows in the outer stone reveal.
+   for(let [v,w,d,c] of [[3.778,.271,.616,joint],[4.055,.289,.752,0xccae8a],[4.524,.659,.937,ash]]){
+    rectBlock(s*v,1.233,b,w,d,y-b,c)
+    cap(s*v,1.31,y-.211,w+.142,d+.069,.231)
+    cap(s*v,1.28,b,w+.141,d+.08,.347,0x916852)
+   }
+   for(let j=0;j<8;j++)cap(s*4.524,1.701,4.62+j*.907,.624,.031,.02,0xb0967b)
+  }
+  // The original pair opens on exactly the same axis. Only the fixed
+  // sidelights and transom sit behind the sliding tracks.
+  jwPairOfDoors(0,1.456,b,2.116,2.307)
   for(const s of pair){
    B(s*1.085,.641,b,.113,1.057,2.286,metal)
    B(s*1.021,.659,b+.11,.056,.928,2.106,0x608092,15,.407)
    B(s*.978,.287,b+.72,.066,.083,.825,goldLight)
+   B(s*1.513,1.182,b,.903,.104,2.367,0x3f5869,15,.557)
+   for(let x of [1.063,1.914])cap(s*x,1.231,b,.093,.138,2.87,metal)
+   cap(s*1.507,1.238,b+1.158,.834,.07,.044,0xbbaca2)
+   cap(s*1.987,1.21,b,.173,.517,3.094,0xc5a989)
+   cap(s*1.293,1.266,b+2.36,.061,.118,.559,metal)
   }
-  lettering(0,.882,6.991,'复旦大学法学院',3.378,.415,0x674432,false,false,true)
-  line(0,1.183,7.172,4.336,.147,.519,joint)
-  roundel(0,1.415,y,.888,true)
-  // The projecting high crown is visible in silhouette from the avenue.
-  rectBlock(0,-1.667,16.265,17.886,6.57,3.993)
+  B(0,1.16,b+2.328,3.841,.103,.551,0x425e73,15,.61)
+  cap(0,1.26,b+2.36,.058,.112,.522,metal)
+  for(let h of [2.279,2.839])cap(0,1.242,b+h,3.822,.117,.09,metal)
+  rectBlock(0,1.105,b+2.924,4.328,.656,1.095,ash)
+  cap(0,1.367,6.642,4.215,.427,.109,0xb0967b)
+  cap(0,1.279,7.739,4.283,.463,.114,creamEdge)
+  lettering(0,1.448,7.188,'复旦大学法学院',3.412,.452,0x644130,false,false,true)
+  // A hollow parapet shields the rooftop equipment from the plaza.
+  rectBlock(0,1.279,16.265,17.886,.677,3.993)
   for(let j=-3;j<=3;j++){
-   if(j)glazed(j*1.799,1.682,17.345,.57,.792,j+3,1,1)
-   else roundel(0,1.705,17.774,.351)
-   if(j)line(j*1.799,1.798,18.215,.948,.131,.314)
+   if(j){
+    glazed(j*1.799,1.637,17.345,.57,.792,j+3,1,1)
+    line(j*1.799,1.758,18.215,.948,.131,.314)
+    cap(j*1.799,1.733,17.176,.807,.316,.097,joint)
+   }else roundel(0,1.647,17.774,.351)
   }
   for(const y0 of [16.629,18.618,19.651,20.15])line(0,1.665,y0,18.39,.185,.719)
   repeat(28,17.943,x=>cap(x,1.692,19.004,.329,.543,.42,joint))
-  cap(0,-1.595,20.258,18.869,7.614,.271)
-  roofPlate(0,-1.603,18.631,7.464,20.586,.191)
-  cap(0,1.855,15.618,.649,.508,1.704,shade)
+  cap(0,1.691,20.258,18.869,.918,.271)
+  cap(0,1.579,20.523,18.691,.982,.174,faceStone)
+  cap(0,1.855,15.236,.567,.508,1.822,shade)
   cap(0,1.947,16.15,1.051,.717,.948,ash)
-  cap(0,2.351,15.872,.224,.146,1.391,joint)
+  cap(0,2.351,15.772,.226,.146,1.491,joint)
+  for(let s of pair)overheadBar(.171*s,2.167,15.307,.446*s,2.167,16.871,.202,faceStone)
  }
  function lawInside(){
   const f=3.746,mid=7.676,top=11.606
@@ -2147,11 +2606,11 @@ function jiangwanMonuments(){
     rectBlock(0,.154,.09,3.7,.94,12.6)
     rectBlock(0,.258,.091,3.79,1.052,3.452,umber)
     archWindow(0,.801,.651,2.117,2.699,0)
-    roundel(0,.881,8.627,.78,true)
+    lawWheel(0,.667,8.627,.78)
     flight(2.309,.694,.517,4,.31,.141,.074,3)
    }else{
-    glazed(0,.218,.679,1.86,2.117,i,2,2)
-    glazed(0,.132,4.086,1.452,5.636,i+4,2,5)
+    lawRecess(0,.218,.679,1.86,2.117,i,2,2)
+    glazed(0,.072,4.086,1.452,5.636,i+4,2,5)
     sill(0,.095,4.049,1.467)
     rectBlock(1.43,.144,3.608,.432,.43,7.687,ash)
     for(const t of pair)B(t*.793,.157,11.822,.276,.178,.456,shade)
@@ -2216,41 +2675,110 @@ function jiangwanMonuments(){
   for(let i=0;i<4;i++)B(0,.222-.062*i,y+1.604+.068*i,.139-.022*i,.137-.013*i,.103,high)
  }
  function lawRoof(){
+  const trimZ=-53.606
   for(const s of pair){
-   for(let i=0;i<6;i++){
-    const x=s*(12.904+i*2.958),d=6.5+i*1.054,z=-60.856+d/2
-    B(x,z,13.233,2.953,d,.31,lead)
-    B(x,z,13.543,2.951,d,.166,i%2?0x7aa8b2:0x678f9e,45)
-    for(const t of pair)cap(x+t*1.425,z,13.708,.117,d+.153,.149,flash)
-    for(let j=1;j<5;j++)cap(x,z+(j/5-.5)*d,13.71,2.881,.076,.063,0xa2bec2)
+   // A continuous trapezoidal light, cut to the curved wings. The caps
+   // and the side walls follow the edge rather than ending in six steps.
+   const left=11.425,right=29.171,rear=-60.856
+   const pt=(t,k)=>{
+    const u=left+(right-left)*t,v=rear+(6.008+6.361*t)*k
+    return [s*u,v]
    }
-   for(let j=0;j<5;j++)equipment(37.564*s,-56.619+1.961*j,16.711,2)
+   const pane=(t,k)=>{const [x,z]=dot(...pt(t,k));return [x,Y+13.707,z]}
+   const curb=(a,b,d=.158)=>side(a,b,w=>B(0,0,13.219,w+.052,d,.516,lead))
+   for(const t of [0,1]){
+    curb(pt(t,0),pt(t,1))
+    curb(pt(0,t),pt(1,t))
+   }
+   for(let i=0;i<6;i++){
+    const u=i/6,v=(i+1)/6
+    face([pane(u,0),pane(v,0),pane(v,1),pane(u,1)],[0,1,0],i%2?0x789dab:0x6e919e,45)
+    cap(...pt(u,.5),13.704,.156,6.187+6.361*u,.157,flash)
+   }
+   cap(...pt(1,.5),13.704,.156,12.548,.157,flash)
+   for(let j=0;j<=6;j++)side(pt(0,j/6),pt(1,j/6),w=>cap(0,0,13.719,w+.22,.088,.074,0xb7c8c7))
+   for(let j=0;j<5;j++){
+    const z=-56.619+1.961*j
+    equipment(37.564*s,z,16.643,2)
+    cap(37.564*s,z-.762,16.711,3.949,.142,.146,lead)
+   }
    for(let j=-1;j<=1;j++)B((37.564+j*.25)*s,-43.67,17.143,.113,10.01,.129,flash)
-   for(let j=0;j<6;j++)B(37.52*s,-61.14-j*2.312,16.658,11.37,.072,.054,0x74727b)
+   for(let j=0;j<4;j++)cap(37.564*s,-47.716+j*2.946,16.628,.774,.118,.518,lead)
+   for(let j=0;j<6;j++)B(37.52*s,-61.14-j*2.312,16.649,11.37,.072,.054,0x74727b)
    for(let j=0;j<13;j++)orbit(s*(11.42+j*2.504),50.332,()=>{
-    B(0,0,16.659,.066,6.65,.047,0x78757c)
+    B(0,0,16.648,.066,6.65,.047,0x78757c)
    })
+   rectBlock(s*8.676,trimZ,15.617,.763,21.764,4.65)
+   cap(s*8.676,trimZ,19.651,.936,21.837,.185)
+   cap(s*8.676,trimZ,20.258,1.229,21.949,.271)
+   cap(s*8.676,trimZ,20.523,1.071,21.882,.174,faceStone)
+   // Two weatherproof service rooms at the rear of the screened plant.
+   const x=s*5.692,z=-60.875
+   B(x,z,17.278,4.932,5.761,1.617,0xe1dfcf,tile)
+   B(x,z,18.893,5.044,5.874,.116,0x434550,felt)
+   for(let j=-2;j<=2;j++)cap(x+j*.895,z,19.009,.027,5.777,.021,0x727881)
+   B(x+s*.951,z+2.907,17.29,.829,.11,1.416,metal)
+   cap(x,z-.423,19.007,.48,.454,.127,flash)
+   cap(x,z-.423,19.131,.271,.199,.054,metal)
   }
-  for(const x of [-5.753,0,5.753]){
-   B(x,-55.785,17.184,4.605,12.1,.18,0x646b69)
-   for(let j=0;j<5;j++)equipment(x,-60.342+j*2.15,17.337,2)
+  rectBlock(0,-64.235,16.898,17.948,.617,3.367)
+  cap(0,-64.209,19.651,18.124,.965,.185)
+  cap(0,-64.209,20.258,18.759,1.063,.271)
+  cap(0,-64.209,20.523,18.549,.953,.174,faceStone)
+  B(0,trimZ,17.168,17.913,21.253,.126,0x555762,felt)
+  // Three cooler banks between the transverse steel beams. Each bank
+  // has its own supports, collector lines and twin rows of fan guards.
+  for(let j=0;j<3;j++){
+   const x=-3.733,z=-46.652-j*4.283,n=j===2?4:5
+   cap(x,z,17.292,4.87,2.379,.333,metal)
+   B(x,z,17.624,4.795,2.148,1.117,0xe3e0cd,19)
+   for(const t of pair){
+    cap(x,z+t*1.034,18.729,4.841,.092,.148,flash)
+    repeat(n,4.491,u=>{
+     const v=z+t*.452
+     cap(x+u,v,18.735,.745,.746,.109,0x434854)
+     cap(x+u,v,18.842,.876,.419,.03,lead)
+     cap(x+u,v,18.872,.195,.199,.045,flash)
+    })
+   }
+   cap(-.632,z-.447,18.04,1.708,.115,.167,flash)
+   cap(-.632,z-.095,18.038,1.708,.115,.167,bronze)
   }
-  for(let j=-3;j<=3;j++)cap(j*2.379,-55.316,18.418,.141,13.74,.159,flash)
-  for(let j=-2;j<=2;j++)cap(0,-55.382+j*3.18,18.542,15.876,.127,.178,0xcfd1ca)
+  for(const z of [-44.408,-48.759,-53.04,-57.434]){
+   for(const x of [-7.822,-.612,3.253,7.811])cap(x,z,17.283,.211,.206,1.853,flash)
+   cap(0,z,19.113,16.081,.214,.233,0xdcdace)
+  }
+  for(const x of [-7.822,-4.2,-.612,3.253,7.811])cap(x,-50.903,19.313,.187,13.435,.163,0xd2cfc3)
+  for(let i=0;i<2;i++){
+   const x=.988+i*3.829
+   for(let j=0;j<3;j++){
+    const u=x+j*.298,z=-57.564+j*.312,c=j===0?0xb06f51:0xd4d3c8
+    for(const dx of [u,x+1.593-j*.298]){
+     cap(dx,(z-44.352)*.5,18.031,.148,-44.352-z,.165,c)
+     cap(dx,-44.352,17.289,.148,.168,.874,c)
+    }
+    cap((u+x+1.593-j*.298)*.5,z,18.031,1.74-j*.596,.148,.165,c)
+   }
+   for(let k=0;k<4;k++)cap(x+.775,-46.412-k*3.367,17.288,2.209,.175,.744,lead)
+  }
  }
  function lawReturn(s){
   function bays(w,n,kind){
    repeat(n,w,(x,p,i)=>{
-    if(kind==='court'&&Math.abs(x)<3.38)return
-    glazed(x,.212,.785,1.601,1.871,i+2,2,2)
-    if(kind==='tall'||kind==='court')glazed(x,.149,4.28,1.641,6.964,i+4,2,6)
-    else{
-     for(const y of [4.37,8.638])glazed(x,.171,y,1.636,2.882,i,2,2)
+    if(kind==='court'){
+     if(Math.abs(x)<3.38)return
+     lawRecess(x,.093,3.751,1.818,6.596,i+4,3,7)
+     for(const t of pair)cap(x+1.384*t,.036,3.532,.293,.324,6.875,ash)
+     return
     }
-    if(kind!=='court')glazed(x,.162,13.09,1.567,2.116,i+1,2,2)
+    lawRecess(x,.212,.785,1.601,1.871,i+2,2,2)
+    if(kind==='tall')lawRecess(x,.149,4.28,1.641,6.964,i+4,2,6)
+    else for(const y of [4.37,8.638])lawRecess(x,.171,y,1.636,2.882,i,2,2)
+    lawRecess(x,.162,13.09,1.567,2.116,i+1,2,2)
     if(i<n-1)rectBlock(x+p*.5,.154,3.423,.463,.378,8.77,ash)
    })
-   for(const y of [3.422,11.92,12.346])line(0,.137,y,w+.048,.168,.461)
+   const h=kind==='court'?[3.422,10.448,11.314,12.136]:[3.422,11.92,12.346]
+   for(const y of h)line(0,.137,y,w+.048,.168,.461)
   }
   turn(s*44.759,-46.726,-90*s,()=>bays(22.508,7,'paired'))
   turn(s*43.572,-66.746,-90*s,()=>bays(16.538,5,'tall'))
@@ -2258,21 +2786,56 @@ function jiangwanMonuments(){
   turn(s*34.93,-74.84,0,()=>{
    for(let j=-2;j<=2;j++)turn(0,0,180+j*45,()=>{
     for(const t of pair){
-     glazed(t*1.186,6.528,.872,1.432,1.953,j,2,2)
-     for(const y of [4.338,8.894])glazed(t*1.186,6.471,y,1.512,2.937,j+1,2,3)
+     lawRecess(t*1.186,6.528,.872,1.432,1.953,j,2,2)
+     for(const y of [4.338,8.894])lawRecess(t*1.186,6.471,y,1.512,2.937,j+1,2,3)
     }
-    rectBlock(0,6.47,3.599,.388,.448,9.592,ash)
+    rectBlock(0,6.412,3.599,.388,.448,9.592,ash)
     for(const y of [3.54,12.442,13.324])line(0,6.41,y,5.45,.153,.577)
    })
   })
   turn(s*20.087,-64.087,180,()=>{
+   // The smaller portal faces the garden on each side of the drum.
+   // Leave the surveyed landings and the planted cheeks intact.
    bays(21.531,7,'court')
+   const y=8.17,r=1.364
    for(const t of pair){
-    rectBlock(t*2.998,.237,.113,.888,.725,11.92,ash)
-    cap(t*2.998,.296,10.943,1.194,.977,.261)
+    rectBlock(t*2.998,.193,.113,.811,.628,10.291,ash)
+    cap(t*2.998,.296,9.139,1.009,.739,.277,joint)
+    cap(t*2.998,.246,9.404,.982,.753,.126)
+    rectBlock(t*1.574,.323,3.532,.477,.738,4.668,ash)
+    cap(t*1.578,.456,8.022,.634,.814,.216)
+    cap(t*1.776,.691,3.547,.098,.117,4.494,joint)
    }
-   archWindow(0,.244,3.55,4.247,7.687,2)
-   door(0,.536,3.55,4.464,2.88)
+   glazed(0,.133,5.715,2.684,2.362,2,3,3,0x618090)
+   lawFanlight(.251,y,r,0x618090,seedAt(2),9)
+   lawArch(y,r,.247,.369,.715,0xcfb18e,12)
+   lawArch(y,1.603,.217,.413,.783,ash,12)
+   lawArch(y,1.811,.093,.497,.772,creamEdge,12)
+   lawArch(y,.752,.042,.331,.069,metal,8)
+   for(let i=1;i<4;i++){
+    const a=PI*i/4
+    overheadBar(.722*cos(a),.326,y+.722*sin(a),r*cos(a),.326,y+r*sin(a),.045,metal)
+   }
+   cap(0,.42,8.052,2.809,.53,.174,shade)
+   cap(0,.462,7.998,2.915,.606,.112)
+   cap(0,.692,9.507,.312,.414,.811,joint)
+   for(const t of pair)overheadBar(.068*t,.788,9.618,.214*t,.788,10.31,.098,ash)
+   rectBlock(0,.107,10.617,21.311,.36,.691,0xe1c6a1)
+   roundel(0,.284,10.958,.213)
+   for(let j=-3;j<=3;j++)if(j){
+    cap(j*3.075,.319,10.739,.511,.128,.449,joint)
+    cap(j*3.075,.388,10.823,.342,.058,.301,ash)
+   }
+   // Narrow stiles and centered glazed doors below the transom.
+   B(0,.144,3.527,2.775,.404,2.425,deep)
+   B(0,.378,3.562,2.668,.077,2.32,0x315064,15,.793)
+   for(const t of pair){
+    cap(1.316*t,.427,3.532,.089,.114,2.422,metal)
+    cap(.853*t,.416,3.532,.072,.106,2.422,metal)
+    cap(.116*t,.493,4.259,.042,.174,.835,bronze)
+   }
+   cap(0,.417,3.532,.076,.107,2.415,metal)
+   for(const h of [3.603,5.722])cap(0,.423,h,2.719,.129,.093,metal)
    const high=flight(6.481,.331,1.167,21,.322,.148,.441,3,0xb89373)
    flight(13.519,high.foot,6.651,3,.654,.122,.075,0,0xc5a480)
    // Each flight steps down through three stone planting beds. Keep
@@ -2303,25 +2866,74 @@ function jiangwanMonuments(){
    for(let j=0;j<3;j++)cap(0,high.foot+6.651+.654*(j+.5),.441-j*.122,.79,.653,.008,0xc8b9a5)
   })
  }
+ // Radial joints on the half-round window surrounds. A dark, continuous
+ // inner bed supports each stone; the light lip stands proud of the face.
+ function teachingArch(z,base,r,w,d,n){
+  const da=PI/n
+  for(let j=0;j<n;j++){
+   const a=(j+.5)*da,x=cos(a),y=sin(a)
+   function archStone(q,h,len,t,v,c){
+    B(x*q,z+v,base+y*q-h*.5,len,t,h,c,overheadSteel,a-H)
+   }
+   const t=Math.tan(da*.5)
+   archStone(r+w*.5,w,2*(r+w)*t,d-.077,-.039,0xaa9079)
+   archStone(r+w*.5,w,2*r*t-.013,.119,d*.5-.056,tint(ash,1+.038*sin(j*11.91)))
+   archStone(r+w-.026,.116,2*(r+w)*t+.008,.12,d*.5+.037,creamEdge)
+  }
+ }
  function teachingWall(w,h,n,type,omit=()=>false){
-  const side=type==='side',inner=type==='inner'
+  const inner=type==='inner',north=type==='north',terrace=type==='terrace'
   repeat(n,w,(u,p,i)=>{
-   if(omit(u))return
+   if(omit(u)||north&&Math.abs(u)<3.21)return
    const width=Math.min(1.896,p*.578)
    if(inner){
     for(let j=0;j<3;j++)glazed(u,.106,2.121+j*4.405,width,2.754,i+j,2,2)
    }else{
     glazed(u,.153,2.146,width,8.946,1+i,2,7)
     line(u,.352,6.112,width+.06,.253,.129,metal)
-    glazed(u,.163,12.346,width,2.415,i+4,2,2)
+    if(!terrace)glazed(u,.163,12.346,width,2.415,i+4,2,2)
     sill(u,.157,12.326,width)
-    if(side)line(u,.203,2.018,width+.251,.127,.547,joint)
+    line(u,.203,2.018,width+.251,.127,.547,joint)
+    cap(u,.33,10.964,width+.117,.177,.158,shade)
+    const x=u-p*.468
+    cap(x,.371,1.584,.603,.126,.282,joint)
+    cap(x,.37,1.866,.559,.149,.085,ash)
+    cap(x,.387,1.951,.258,.096,9.137,0xe3c9a4)
+    cap(x,.381,10.784,.56,.182,.255,ash)
+    cap(x,.391,11.038,.649,.224,.115,creamEdge)
+    cap(x,.212,.292,.034,.177,1.134,0x573d37)
    }
    rectBlock(u-p*.468,.136,1.558,.439,.482,h-2.421,ash)
    if(!inner)cap(u,.196,15.114,width+.163,.226,.365,0xc5aa89)
   })
-  for(const y of [1.443,h-5.151,h-4.876,h-.858,h-.462,h-.182])
-   line(0,.163,y,w+.162,.163,.564,y<2?rose:y>h-.6?creamEdge:joint)
+  for(const y of [1.443,h-5.151,h-4.876,h-.858,h-.462,h-.182]){
+   const c=y<2?rose:y>h-.6?creamEdge:joint
+   if(north&&y>10&&y<12)for(const s of pair)line(s*(w/4+1.42),.163,y,w/2-2.732,.163,.564,c)
+   else line(0,.163,y,w+.162,.163,.564,c)
+  }
+  if(inner)return
+  cap(0,.143,.032,w+.127,.268,.243,toe)
+  cap(0,.192,.275,w+.132,.208,.079,0x876355)
+  cap(0,.235,1.361,w+.144,.309,.086,0x593c35)
+  cap(0,.257,1.586,w+.165,.483,.101,0xc6a587)
+  cap(0,.235,h-.65,w+.15,.401,.125,0xb39980)
+  if(!north)return
+  // The long wall facing the northern lawn is split by a tall recessed
+  // arched bay (aerial sequence 00:24-00:28), not two more straight bays.
+  const r=2.398,y=11.258
+  glazed(0,.081,2.057,4.861,y-2.057,2,4,7,0x314d60)
+  fanlight(0,.107,y,r,0x3e5f70,3,9)
+  cap(0,.283,6.123,4.831,.185,.253,metal)
+  cap(0,.323,10.976,4.842,.139,.166,metal)
+  sill(0,.201,2.061,4.99)
+  for(const s of pair){
+   rectBlock(s*(r+.221),.388,1.583,.442,.829,y-1.583,ash)
+   rectBlock(s*3.009,.254,1.583,.534,.594,13.523)
+   cap(s*(r+.401),.825,1.687,.112,.128,y-1.687)
+   for(const [v,w] of [[1.697,.606],[2.013,.494],[10.945,.67],[11.068,.758]])
+    cap(s*(r+.214),.479,v,w,.926,.124,v===10.945?joint:creamEdge)
+  }
+  teachingArch(.406,y,r,.437,.83,15)
  }
  function stairDrum(r,h,n=14){
   hall(sector(180/n,360-180/n,r,n-1),h,1.503)
@@ -2336,7 +2948,6 @@ function jiangwanMonuments(){
  }
  function teachingEastDoor(){
   const cz=17.865,r=7.43,front=cz+r
-  // Faceted half drum, with the ground-floor entrance cut through it.
   for(const s of pair){
    for(let i=0;i<6;i++){
     const a=s*(6.512+13.045*i)
@@ -2344,18 +2955,32 @@ function jiangwanMonuments(){
      if(i>1){
       rectBlock(0,r-.352,0,1.805,.948,5.34,umber)
       cover(0,r-.352,1.805,.948)
+      cap(0,r+.111,.088,1.812,.11,.257,toe)
+      cap(0,r+.105,1.39,1.817,.093,.147,rose)
      }
      rectBlock(0,r-.262,5.322,1.796,.788,4.987)
-     if(i<2)glazed(0,r+.169,6.536,.744,3.045,i+3,1,2)
-     else roundel(0,r+.174,8.34,.349)
-     cap(-.811,r+.114,6.483,.198,.389,3.169)
-     for(const h of [5.296,6.272,9.698,10.147])line(0,r+.082,h,1.884,.175,.553)
-     if(!i)return
-     rectBlock(0,6.661,10.5,.473,.529,3.342,ash)
-     for(const y of [10.538,13.583])cap(0,6.653,y,.644,.731,.235)
-     cap(0,6.679,13.819,1.811,.726,.445,ash)
-     cap(0,6.679,14.247,1.866,.849,.177)
-     cap(0,6.679,14.413,1.83,.842,.121,lead)
+     if(i<2){
+      glazed(0,r+.17,6.524,.786,2.826,i?6:3,1,2,col(i+3))
+      for(let d of pair){
+       rectBlock(.492*d,r+.249,6.467,.145,.405,3.093,0xdcc19b)
+       cap(.592*d,r+.41,6.459,.058,.11,3.136,ash)
+      }
+      cap(0,r+.267,9.36,1.067,.349,.209,joint)
+      cap(0,r+.33,9.517,1.154,.28,.112,ash)
+      cap(.814*s,r+.242,6.399,.214,.428,3.389,ash)
+     }else if(i===3){
+      rectBlock(0,r+.169,7.344,1.553,.131,1.662,joint)
+      roundel(0,r+.238,8.151,.617)
+      cap(0,r+.304,8.998,1.685,.338,.136)
+     }else if(i===5){
+      glazed(0,r+.16,6.593,.822,2.754,4,1,2)
+      sill(0,r+.121,6.584,.88)
+     }
+     if(i===2)cap(-s*.823,r+.274,5.371,.189,.279,4.354,ash)
+     for(const [y,h,d,c] of [[5.294,.151,.397,shade],[6.13,.079,.409,joint],
+          [6.209,.106,.542,ash],[6.319,.156,.737,creamEdge],[9.688,.137,.47,joint],
+          [9.825,.378,.694,ash],[10.2,.134,.881,creamEdge]])
+      line(0,r+.109,y,1.829,h,d,c)
     })
    }
    rectBlock(3.57*s,front+.112,0,.931,2.087,5.309,umber)
@@ -2363,35 +2988,65 @@ function jiangwanMonuments(){
    rectBlock(6.643*s,21.421,0,2.59,4.181,5.879)
    cap(6.643*s,21.421,5.867,2.841,4.442,.184)
    archWindow(6.632*s,23.572,1.134,.993,3.597,1,true)
-   cap(2.433*s,21.519,12.095,.473,.687,4.534)
    rectBlock(4.775*s,21.465,10.263,.794,.734,6.54,ash)
   }
   const fy=16.627
-  cap(0,24.38,13.823,3.026,.782,.443,ash)
-  cap(0,24.38,14.249,3.138,.854,.174)
-  cap(0,24.38,14.42,3.105,.893,.121,lead)
   for(let j=0;j<9;j++){
    const u=(j+.5)*r/9,w=2*Math.sqrt(r*r-u*u)
-   B(0,cz+u,5.335,w,r/9,4.736,faceStone,tile)
-   cap(0,cz+u,10.033,w+.322,r/9,.354)
-   B(0,cz+u,10.387,w+.063,r/9,.158,lead,felt)
+   B(0,cz+u,5.335,w-.206,r/9,4.736,faceStone,tile)
+   cap(0,cz+u,10.033,w+.165,r/9,.354)
+   B(0,cz+u,10.387,w+.044,r/9,.158,lead,felt)
   }
-  glazed(0,21.177,10.553,8.126,6.073,3,6,3)
+  // One continuous cap above the stepped drum. The visible lip and
+  // the outer fronts of the stone courses meet at the same radius.
+  {
+   const pt=(x,z)=>{const [u,v]=dot(x,z);return [u,Y+10.556,v]}
+   const edge=a=>pt(7.43*sin(a*R),cz+7.43*cos(a*R))
+   const pts=[pt(-5.47,20.39),pt(5.47,20.39)]
+   for(let j=5;j>=-5;j--)pts.push(edge(14.1*j))
+   face(pts,[0,1,0],0x6b7272,felt)
+  }
+  // Open gallery. Each pier straddles a joint in the curved coping.
+  const a=16.2,w=2*7.051*Math.tan(a*.5*R)
+  for(let i=-5;i<=5;i++)if(i)turn(0,cz,-a*i,()=>{
+   rectBlock(0,7.051,10.486,.556,.721,3.371,ash)
+   cap(0,7.051,10.465,.655,.814,.186)
+   cap(0,7.051,13.632,.641,.797,.176)
+  })
+  for(let i=-5;i<5;i++)turn(0,cz,-a*(i+.5),()=>{
+   cap(0,6.985,10.523,w+.154,.908,.107,ash)
+   if(i===-1||i===0)return
+   cap(0,7.006,13.779,w+.057,.875,.465,ash)
+   cap(0,7.05,14.241,w+.134,.951,.166)
+   cap(0,7.05,14.408,w+.144,1.002,.077,lead)
+  })
+  glazed(0,21.177,10.553,8.126,6.073,4,6,3,col(3))
   rectBlock(0,20.466,10.37,9.329,1.307,6.261,ash)
-  fanlight(0,21.214,fy,4.481,0x6094ae,3,10)
-  moulding(0,21.312,fy,4.485,.457,.695,creamEdge,10)
-  moulding(0,21.583,fy,2.185,.473,.753,ash,6)
-  // Smaller arched bay rises from the curve of the portico.
-  glazed(0,24.437,10.537,3.335,3.489,3,3,3,0x6a6664)
-  fanlight(0,24.321,14.023,1.504,0xbdbda8,2,8)
-  moulding(0,24.384,14.023,1.542,.336,.516,ash,8)
-  moulding(0,24.519,14.023,1.921,.098,.307,joint,10)
-  roundel(0,24.567,14.008,.262)
-  for(let s of pair)cap(1.718*s,24.38,10.547,.383,.514,3.497,ash)
-  for(let j=0;j<16;j++){
-   const a=j*PI/16,b=(j+1)*PI/16
-   for(let r of [3.217,3.961])overheadBar(cos(a)*r,21.564,fy+r*sin(a),cos(b)*r,21.564,fy+r*sin(b),.073,metal)
-   overheadBar(cos(a)*2.691,21.537,fy+2.691*sin(a),cos(a)*4.418,21.537,fy+4.418*sin(a),.056,metal)
+  // Shallow reflected light high up, brighter clerestory over the door.
+  for(let i=0;i<15;i++){
+   const w=8.962*sqrt(1-((i+.436)/15)**2)
+   B(0,21.304,fy+i*4.481/15,w,.16,4.481/15,0x719cb7,76,.173)
+  }
+  teachingArch(21.388,fy,4.394,.474,.751,21)
+  // The December east-gate photograph shows a smaller arch and a
+  // central medallion, with the openings to either side left clear.
+  teachingArch(24.898,13.942,1.648,.305,.687,11)
+  for(let s of pair)cap(s*1.783,24.879,13.591,.287,.687,.368,ash)
+  cap(0,24.773,10.551,.091,.085,5.079,metal)
+  for(let y of [11.184,13.935])cap(0,24.784,y,3.429,.094,.09,metal)
+  for(let i=-3;i<=3;i++){
+   const w=.801*sqrt(1-(i/3.52)**2)
+   cap(0,24.86,13.541+.114*(i+3),w+.152,.151,.116,0x63543d)
+   cap(0,24.962,13.541+.114*(i+3),w,.112,.116,0xb9a17b)
+  }
+  cap(0,25.029,13.756,.208,.051,.369,0x9c825d)
+  for(let j=0;j<=12;j++){
+   const a=j*PI/12
+   overheadBar(cos(a)*.083,21.452,fy+.083*sin(a),cos(a)*4.415,21.452,fy+4.415*sin(a),.061,metal)
+   if(j===12)break
+   const b=a+PI/12
+   for(let q of [2.625,3.627])
+    overheadBar(cos(a)*q,21.463,fy+q*sin(a),cos(b)*q,21.463,fy+q*sin(b),.052,metal)
   }
   turn(0,front,0,()=>{
    B(0,-2.641,0,6.759,7.39,1.628,ash,tile,-1.218)
@@ -3065,28 +3720,119 @@ function jiangwanMonuments(){
   for(let j=0;j<3;j++)B(47.015+j*1.909,0,5.207,.312,4.626,.174,0xfbe9c8,4)
   B(50.177,0,1.636,1.61,4.941,.017,0xae4738)
  }
- function zhihuaEntry(){
-  openDoor(0,.763,1.742,5.159,3.136,2.29)
-  flight(5.325,.832,2.181,10,.354,.1686,.056)
+ function lectureTerrace(){
+  const L=17.793,D=13.163,Z=D/2
+  cover(0,0,L,D)
+  rectBlock(0,0,0,L+.15,D+.15,1.46,umber)
+  cap(0,0,.03,L+.26,D+.26,.25,toe)
+  cap(0,0,1.34,L+.3,D+.3,.15,rose)
+  rectBlock(0,0,8.635,L,D,2.774)
+  B(0,0,11.403,L,D,.109,0x4a4c56,felt)
+  // The openings of the upper screen align with the west window rhythm.
+  rectBlock(0,Z-.367,11.404,L,.737,.941)
+  repeat(5,L,(x,p,i)=>{
+   for(const s of pair){
+    rectBlock(x+s*(p+1.887)/4,Z-.367,12.33,(p-1.887)/2,.734,2.451)
+    cap(x+s*.974,Z-.298,12.288,.129,1.023,2.497,0xc3a889)
+   }
+   cap(x,Z-.477,12.203,2.164,1.057,.115,ash)
+   if(i===2){
+    cap(x,Z+.224,12.036,2.077,.442,.165,joint)
+    cap(x,Z+.192,15.051,2.056,.367,.151,joint)
+   }
+  })
+  rectBlock(0,Z-.366,14.743,L,.735,.792)
+  for(const [y,d,h,c] of [[15.355,1.027,.223,ash],[15.579,.759,.347,faceStone],[15.926,.927,.101,creamEdge]])
+   cap(0,Z-.347,y,L,d,h,c)
+  // Narrow covered passage next to the adjacent open courtyard.
+  const east=-Z+1.335
+  for(const v of [-Z+.175,east])rectBlock(0,v,11.494,L,.363,4.344)
+  B(0,-Z+.753,15.584,L,1.523,.147,roofTop,felt)
+  cap(0,east,15.724,L,.441,.194,ash)
+  cap(0,-Z+.174,15.724,L,.45,.179,ash)
   for(const s of pair){
-   rectBlock(3.079*s,.492,1.615,.733,.983,9.371,ash)
-   rectBlock(3.079*s,.517,0,.805,1.051,1.715,umber)
-   rectBlock(3.231*s,.241,11.139,.586,.697,4.466)
+   const x=s>0?7.752:-8.818
+   turn(x,.726,s>0?90:-90,()=>{
+    rectBlock(0,-.26,11.354,11.853,.424,4.596)
+    cap(0,.019,11.496,11.86,.217,.253,shade)
+    for(const j of [-1,0,1]){
+     glazed(3.27*j,.035,12.181,1.887,2.588,j+2,2,2)
+     sill(3.27*j,.046,12.161,1.87)
+    }
+    cap(0,.109,15.479,11.886,.593,.18,ash)
+   })
+  }
+  for(const v of [east+.196,Z-.761])cap(-.525,v,11.508,16.439,.327,.237,0x756e68)
+  cap(-8.369,5.164,11.51,.796,.624,.257,lead)
+  cap(-8.369,5.164,11.763,.719,.535,.049,0xa9ad9b)
+ }
+ function zhihuaEntry(){
+  const H0=1.742,left=1.145,right=2.58,pane=right-left
+  // Keep the original doorway centre, rail and motion envelope.
+  jwPairOfDoors(0,1.04,H0,2*left,2.471)
+  const stair=flight(5.325,.832,2.181,10,.354,.1686,.056)
+  for(let i=0;i<10;i++){
+   const z=stair.foot-.354*(i+.5),y=.056+(i+1)*.1686
+   B(0,z,y,5.324,.353,.009,0xcfbba3,tile,-.771)
+   cap(0,z+.112,y+.008,5.317,.041,.006,0x948373)
+   cap(0,z+.177,y-.129,5.306,.016,.094,0xb39d87)
+  }
+  for(let s of pair){
+   const x=(right+left)*s/2
+   B(x,.817,H0,pane,.092,2.474,0x426679,15,.557)
+   for(let u of [left,right])cap(s*u,.893,H0,.082,.115,3.175,metal)
+   cap(x,.899,H0+.028,pane,.131,.131,0x827866)
+   for(let h of [1.116,1.159])cap(x,.889,H0+h,pane-.051,.018,.021,0xe3d7c4)
+   for(let q of [1.216,1.304,2.443,2.507])cap(s*q,.891,4.197,.026,.075,.593,metal)
+   for(let y of [4.658,4.753])cap(s*1.862,.891,y,1.342,.076,.029,metal)
+   rectBlock(3.079*s,.492,1.615,.788,1.217,9.371,ash)
+   rectBlock(3.079*s,.517,0,.834,1.261,1.715,umber)
+   rectBlock(3.231*s,.241,11.139,.586,.859,4.687)
    cap(3.079*s,.683,1.714,.86,1.035,.131,joint)
+   rectBlock(2.177*s,.713,5.519,.45,.908,.658,ash)
+   cap(2.37*s,1.207,5.531,.112,.114,.626)
+   cap(2.182*s,1.164,6.097,.462,.029,.032,0xa98c71)
+   cap(2.637*s,.793,H0,.146,.745,3.191,0xd1b691)
+   cap(2.633*s,.602,5.43,.211,.933,5.027,0xdac3a4)
+   cap(2.783*s,1.108,H0,.094,.061,8.757,creamEdge)
+   cap(2.839*s,1.092,H0,.033,.062,8.753,joint)
+   for(let i=0;i<10;i++)cap(3.078*s,1.104,2.373+.834*i,.763,.036,.022,0xb59c82)
+   // Stone cheek returns, short landing kerbs and two inset ceiling lights.
+   cap(2.781*s,2.253,H0+.08,.216,1.726,.112,0xb69d80)
+   cap(1.754*s,1.282,4.768,.178,.16,.036,0xffe6b5)
+   B(1.754*s,1.285,4.755,.118,.117,.019,0xffedbb,4,.566)
   }
-  glazed(0,.214,5.373,5.145,4.472,3,4,3)
-  moulding(0,.821,6.21,1.973,.354,.846,creamEdge,7)
-  moulding(0,.795,6.21,2.327,.123,.726,joint,7)
-  rectBlock(0,.915,4.867,5.769,1.178,.705,ash)
-  cap(0,1.099,4.823,5.905,1.319,.152,shade)
-  cap(0,1.433,5.05,3.599,.806,1.189,creamEdge)
-  lettering(0,1.88,5.823,'智华楼',2.659,.788,0x624027,false,false,true)
-  lettering(0,1.88,5.315,'ZHIHUA BUILDING',2.814,.203,0x624027)
+  B(0,.817,4.169,5.157,.087,.709,0x527687,15,.678)
+  for(let y of [4.152,4.776])cap(0,.909,y,5.184,.151,.113,metal)
+  cap(0,.939,4.198,.072,.113,.626,metal)
+  cap(0,1.102,H0,5.173,.251,.029,0xa29586)
+  cap(0,1.249,H0+.029,2.661,.047,.017,0x706457)
+  glazed(0,.194,5.373,5.145,4.472,3,2,4)
+  teachingArch(.713,6.152,1.953,.446,.909,15)
+  // The stone transom runs into both side pilasters. The inscription
+  // stands proud by just one course, with a joint below the English line.
+  rectBlock(0,.893,4.876,5.769,1.224,.673,ash)
+  cap(0,.994,4.797,5.906,1.077,.086,0xbd9f7e)
+  cap(0,1.326,4.897,2.828,.639,.926,creamEdge)
+  cap(0,1.534,5.784,2.942,.281,.091,ash)
+  for(let s of pair){
+   cap(s*1.443,1.442,4.873,.061,.316,.924,joint)
+   cap(s*2.101,1.507,4.889,.026,.032,.635,0xb3987f)
+  }
+  lettering(0,1.681,5.48,'智华楼',2.146,.626,0x4a3228,false,false,true)
+  lettering(0,1.681,5.057,'ZHIHUA BUILDING',2.222,.169,0x493424)
   for(let j=-1;j<=1;j++){
-   glazed(j*1.908,.271,12.139,1.276,2.727,j+2,2,2)
-   sill(j*1.908,.266,12.139,1.276)
+   const x=j*1.908
+   glazed(x,.271,12.139,1.276,2.727,j+2,2,2)
+   for(let s of pair)cap(x+s*.721,.383,12.05,.158,.477,2.976,ash)
+   cap(x,.522,14.853,1.433,.245,.166,shade)
+   cap(x,.593,15.026,1.603,.167,.098,creamEdge)
+   sill(x,.266,12.139,1.276)
   }
-  for(const y of [10.623,10.842,11.016,15.724,15.949])line(0,.363,y,6.957,.187,1.189,y<10.75?joint:creamEdge)
+  cap(0,.656,9.842,5.397,.79,.585,0xe0c6a5)
+  for(const [y,h,d,c] of [[10.402,.161,1.619,joint],[10.563,.338,1.54,ash],
+    [10.901,.188,1.74,creamEdge],[11.089,.221,1.198,joint],[11.317,.146,1.459,ash],
+    [15.724,.178,1.163,joint],[15.905,.211,1.391,creamEdge]])line(0,.338,y,6.969,h,d,c)
  }
  function zhihuaHall(){
   // The classroom block faces the old canteen. A short return passage

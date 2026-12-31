@@ -32,6 +32,10 @@ function buildJiangwan(){
  current.roads=roads;current.spots=spots;current.by=by;current.hot=hot
  jwPhase('kerbs',jwKerbs)
  jwPhase('relief',finishRelief)
+ // Fit every base to the built verge. The lamp and its pool of light
+ // use one shared position even on the steeper planted banks.
+ for(const [x,z,a] of current.roadLanterns||[])jwSplitLantern(x,z,a,jwGroundHeight(x,z),6.12)
+ current.roadLanterns=null
  jwPhase('letters',jwBakeLetters)
  jwPhase('cast',cast)
  jwStats.glyphs=glyphTable.size;jwStats.blocks=boxes.length/11;jwStats.trees=treeCount
