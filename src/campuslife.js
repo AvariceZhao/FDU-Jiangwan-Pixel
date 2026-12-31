@@ -1514,8 +1514,8 @@ function jwCampusLife(site){
  // ARCHIVE-VERIFIED SCULPTURES (28-folder archive + video sheets)
  // ============================================================
 
- // Rings face the walkable side. Keep each cradle on the actual handrail,
- // including the swept ribs and the oval panel on the two girder bridges.
+ // The ring faces the river on each masonry span. The two girder
+ // bridges retain their walkway-side bracket on the swept and oval panels.
  function lifeRing(z,y){
   const radius=.294,reach=.379,paint=0xee5634,line=0xc79558
   const arc=(a,r,u)=>[r*cos(a),z+u,y+r*sin(a)]
@@ -1537,7 +1537,8 @@ function jwCampusLife(site){
   at(bx,bz,-ba*rad,()=>{
    for(const side of duo){
     const u=oval?side*(.905+(w*.5-1.112)/8):0
-    at(u,side*rail,side>0?PI:0,()=>{
+    const waterSide=!oval&&!silver
+    at(u,side*rail,(side>0)!==waterSide?PI:0,()=>{
      for(const s of duo){
       const x=s*.122,tip=y+.199
       B(x,.012,top-.002,.044,edge*2+.038,.028,0x9b9a87,6)
@@ -1669,7 +1670,6 @@ function jwCampusLife(site){
    B(x+s*.19,z,gy+.42,.05,.15,.15,0x4e5551,6)
   }
  }
- roadHydrant(759.9,851.0)  // Gym north-east roadside
  roadHydrant(759.7,706.2)  // South Canteen roadside
  roadHydrant(875.3113,379.1657)  // North Dining roadside
  roadHydrant(652.0,686.5)  // Gate 5 interior roadside
@@ -2482,7 +2482,7 @@ function jwCampusLife(site){
   B(x,z,gy+.27,.18,.18,.14,chalk,6)
   B(x,z,gy+.41,.13,.13,.22,0xe8a825,6)
  }
- for(const [cx,cz] of [[866.5,693.5],[1234.55,468.04],[708.5,846.5],[1017.6,515.8]])safetyCone(cx,cz)
+ for(const [cx,cz] of [[866.5,693.5],[1234.55,468.04],[1017.6,515.8]])safetyCone(cx,cz)
 
  // ============================================================
  // WAVE 7: OFFICIAL GUIDE & PHOTO-AUDITED DETAILS (5fdf94a1)
@@ -2764,17 +2764,182 @@ function jwCampusLife(site){
   },gy)
  })
 
- // 2. Gymnasium lawn corner red dual-port fire-water coupler (消防水泵接合器)
- at(757.5,889.0,18*rad,()=>{
-  const gy=max(0,jwGroundHeight(757.5,889.0))
-  B(0,0,gy,.88,.62,.10,0xbcbab2,12)
-  B(0,0,gy+.10,.62,.28,.56,0xbe2922,6)
-  for(const s of duo){
-   B(s*.18,.14,gy+.38,.18,.14,.18,0xcf322a,6)
-   B(s*.18,.22,gy+.40,.13,.04,.13,0xd8b44c,6)
+ // 2. Gym service court. The green ramp runs into the return between
+ // the court and the lower lobby. Its edges follow the surveyed grade.
+ at(715.015,897.617,1.524*rad,()=>{
+  at(-8.64,-50.68,0,()=>{
+   const grade=t=>.058-.154*t
+   const vertex=(x,t)=>[...dot(x,t),grade(t),x,t]
+   // Cut the paint into the concrete, sharing vertices at every V.
+   // The two colours occupy disjoint faces even at grazing angles.
+   const green=0x419e8d,paint=0xede9dc
+   for(const s of duo){
+    const edge=s*1.565
+    // Share the centimetre-grid upper edge with the asphalt pavement.
+    let previous=[[705.03,847.19,.058,0,0],
+     [s<0?703.47:706.59,s<0?847.23:847.15,.058,edge,0]]
+    function course(mid,side,color){
+     const end=[vertex(0,mid),vertex(edge,side)]
+     site.quad(previous[0],previous[1],end[1],end[0],color,91,1,false)
+     previous=end
+    }
+    for(let i=0;i<18;i++){
+     const t=.173+.725*i
+     course(t+.658,t,green)
+     course(t+.789,t+.131,paint)
+    }
+    course(14.404,14.404,green)
+    const x=1.66*s
+    B(x,7.251,-2.308,.24,14.502,2.702,0xbeb5a4,12)
+    B(x,7.225,.388,.264,14.45,.053,0x827e76,6)
+    for(let i=0;i<12;i++){
+     B(x,(i+.5)*1.2,.44,.277,1.193,.055,0xdad5cc,12)
+     if(i%2===0)B(x,i*1.2+.091,.49,.045,.047,.299,metal,6)
+    }
+    B(x,14.312,.49,.045,.047,.299,metal,6)
+    B(x,7.2,.775,.052,14.331,.049,0xbdc3c1,6)
+    // Include the full rail span in the walk index, not just its posts.
+    const [u,v]=dot(x,7.25)
+    ;(current.walkExtras??=[]).push({x:u,z:v,w:.12,d:7.25,c:aa,s:bb,base:-2.31,top:.823,n:part,kind:6})
+    overheadBar(s*1.533,.043,.097,s*1.533,14.29,grade(14.29)+.046,.083,0x65676a)
+   }
+
+   // Small asphalt apron and the single yellow clear box by the track.
+   // The pedestrian crossing stays flat at the lip of the ramp.
+   at(.366,-3.011,0,()=>{
+    for(const s of duo){
+     B(s*1.368,0,.058,.082,2.815,.006,0xf5c04c,6)
+     B(0,s*1.368,.058,2.654,.082,.006,0xf5c04c,6)
+     B(0,0,.058,3.755,.081,.006,0xf5c04c,6,0,s*PI/4)
+    }
+   })
+   B(.142,-.714,.054,3.074,.278,.029,0x333741,6)
+   for(let i=-7;i<=7;i++){
+    const x=.142+i*.201,color=i%2?0xeabc4c:0x272a30
+    B(x,-.714,.08,.198,.22,.032,color,6)
+    B(x,-.714,.111,.194,.141,.019,color,6)
+   }
+   at(1.108,.885,0,()=>{
+    const y=grade(.885)
+    B(0,0,y-.092,.423,.927,.182,0x8c8e89,12)
+    B(0,0,y+.088,.438,.951,.036,0xe2ddce,6)
+    B(0,0,y+.122,.295,.283,.082,0x554f42,6)
+    B(0,0,y+.203,.235,.224,.874,0xe89525,6)
+    B(0,0,y+1.077,.272,.246,.043,0xffb236,6)
+    B(0,-.116,y+.765,.183,.015,.24,0x3e4241,6)
+    B(0,-.13,y+.9,.107,.014,.052,0xb3d2c1,6)
+    B(0,-.137,y+.795,.088,.026,.017,0x92968b,6)
+   })
+
+   // Flush shutter under a deep lintel. The solid end continues beneath
+   // the lowest tread so it also stops a walker approaching from below.
+   B(0,14.395,-2.316,3.254,.251,3.161,0x30333f,6)
+   B(0,14.224,-2.227,3.047,.101,2.467,0x222734,6)
+   for(let j=0;j<19;j++)B(0,14.172,-2.142+.125*j,2.784,.042,.109,
+    j%3===0?0x343e4b:0x313943,6)
+   for(const s of duo){
+    B(s*1.467,14.099,-2.18,.133,.304,2.82,0x565962,6)
+    B(s*1.455,13.941,-1.828,.103,.021,.481,0xddab46,6)
+    B(s*1.455,13.939,-1.661,.106,.031,.101,0x423e3e,6)
+   }
+   B(0,14.152,.097,3.255,.538,.726,0x313547,6)
+   B(0,14.132,.816,3.448,.62,.052,0x8e8f90,6)
+   B(0,13.873,.175,3.104,.053,.569,0x323956,6)
+   // A low grated channel across the door sill.
+   const tilt=atan2(-.154,1)
+   B(0,13.75,grade(13.75)-.034,.182,2.924,.041,0x24262e,overheadSteel,tilt,-PI/2)
+   for(let i=-13;i<=13;i++)B(i*.107,13.75,grade(13.75)+.005,.181,.046,.013,0x6d7070,overheadSteel,tilt,-PI/2)
+   B(-1.228,13.842,.266,.39,.023,.393,0x284e81,6)
+   B(-1.141,13.825,.323,.047,.012,.274,chalk,6)
+   B(-1.223,13.825,.552,.164,.012,.045,chalk,6)
+   B(-1.223,13.825,.435,.164,.012,.045,chalk,6)
+   B(-1.306,13.825,.46,.046,.012,.114,chalk,6)
+   for(const s of duo)overheadBar(.916,13.824,.326,.916+s*.213,13.824,.527,.052,chalk)
+   B(.916,13.825,.332,.058,.022,.291,chalk,6)
+  })
+
+  // A line of separate pale flags crosses the grass to the side doors.
+  // Each flag rests at both ends on the measured crown of the lawn.
+  function flag(x,z,w,d,i){
+   const color=[0xbebcb3,0xcac8c1,0xbdbcb8,0xcac6bd][i%4]
+   // Register only the top for walkers and to keep grass blades in
+   // the gaps. The side faces descend a little below the turf.
+   const corner=(u,v)=>{
+    const [a,b]=dot(x+u*w/2,z+v*d/2)
+    return [a,b,site.level(a,b)+.03]
+   }
+   const top=[corner(-1,-1),corner(1,-1),corner(1,1),corner(-1,1)]
+   site.quad(...top,color,91,1)
+   for(let k=0;k<4;k++){
+    const a=top[k],b=top[(k+1)%4]
+    site.quad(a,b,[b[0],b[1],b[2]-.081],[a[0],a[1],a[2]-.081],0x8f8d81,91,1,false)
+   }
   }
-  B(0,0,gy+.66,.68,.32,.07,0x99201a,6)
+  for(let i=0;i<78;i++){
+   // Roll the last stones inward to clear the mature tree at the bend.
+   const x=6.36+i*.478,t=clamp((x-35.122)/3.915,0,1)
+   flag(x,-46.801+.592*t*t*(3-2*t),.334,.876,i)
+  }
+  for(let i=0;i<2;i++)flag(32.165,-46.142+i*.337,.959,.244,i)
+
+  // Low capped service well immediately beside the connecting walk.
+  at(1.692,-44.709,0,()=>{
+   B(0,0,-.07,2.667,2.684,.209,0x4a403b,12)
+   B(0,0,.136,2.375,2.322,.025,0x272b30,6)
+   for(const s of duo){
+    B(s*1.168,0,.109,.198,2.584,.655,0x836353,12)
+    B(s*1.168,0,.758,.253,2.628,.068,0x625048,6)
+    B(0,s*1.196,.109,2.17,.191,.655,0x836353,12)
+    B(0,s*1.196,.758,2.102,.236,.068,0x625048,6)
+   }
+   for(let i=0;i<6;i++){
+    const x=.894-i*.274,y=.65-i*.089
+    B(x,-.634,.149,.276,.853,y-.149,0x525359,12)
+    B(x,-.634,y-.026,.272,.863,.036,0x77777b,6)
+   }
+   B(0,.424,.159,2.096,1.196,.067,0x393b3d,6)
+   for(let i=-6;i<=6;i++)B(i*.149,.432,.218,.059,1.204,.021,0x5a5b5a,6)
+   for(const s of duo)B(s*1.048,-.09,.229,.043,1.948,.58,0x6d6966,6)
+   for(let i=0;i<=2;i++){
+    const x=.897-i*.684
+    B(x,-.218,.625-i*.223,.031,.031,.442,0x8e989e,6)
+   }
+   overheadBar(.932,-.218,1.081,-.511,-.218,.605,.037,0x9aa5aa)
+  })
+
+  // Five red Siamese couplers stand on one pad at the edge of the
+  // eastern road, with an access lid on the same narrow verge.
+  at(46.596,-48.497,0,()=>{
+   B(0,0,-.057,.956,2.87,.112,0x8b8682,12)
+   B(0,0,.053,.976,2.889,.027,0xd1ccc3,6)
+   for(let i=-2;i<=2;i++){
+    const z=i*.573
+    B(-.206,z,.078,.446,.529,.015,0x9b9c94,6)
+    B(-.206,z,.092,.412,.498,.009,0xb4b5ab,6)
+    at(.179,z,0,()=>{
+     B(0,0,.077,.271,.251,.042,0x632e26,6)
+     B(0,0,.118,.203,.183,.048,0xb13327,6)
+     B(0,0,.156,.146,.146,.412,0xb42f23,6)
+     B(0,0,.418,.174,.174,.048,0x8d271c,6)
+     B(0,0,.528,.398,.146,.13,0xbc382a,6)
+     B(0,0,.617,.15,.132,.092,0xa62721,6)
+     B(0,0,.707,.072,.066,.029,0x6e281f,6)
+     for(const s of duo){
+      B(s*.188,0,.509,.054,.183,.174,0x84281f,6)
+      B(s*.221,0,.528,.037,.142,.135,0xc33325,6)
+      B(s*.242,0,.568,.018,.073,.064,0x8e2821,6)
+     }
+    })
+   }
+   B(0,-3.618,-.058,.828,1.018,.143,0xb4b2a8,12)
+   B(0,-3.618,.083,.758,.941,.019,0x635f5e,6)
+   for(const s of duo){
+    B(0,-3.618+s*.231,.099,.728,.442,.022,0xa19f96,6)
+    B(.214*s,-3.618+s*.182,.12,.105,.03,.009,0x535455,6)
+   }
+  })
  })
+ roadHydrant(...jwWorld(715.015,897.617,-1.524,-5.15,-49.27))
 
  // 3. Stacked circular traffic signs on green grass verge at 经三路 / Law Bldg corner
  at(871.2,677.5,-18*rad,()=>{

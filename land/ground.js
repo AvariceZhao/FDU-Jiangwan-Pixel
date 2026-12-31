@@ -69,7 +69,16 @@ function jwPier(x,z,pad=0){
 function jwBridge(x,z,pad=0){
  return jwMainLanding(x,z)||jwDeck(x,z,pad)>=0||jwPier(x,z,pad)!==null||jwSunLevel(x,z,pad)!==null||jwLeeLevel(x,z,pad)!==null
 }
+// The pool service entrance goes below datum. Its plan is also the hole
+// in the land mesh and the boundary for the walkable descending slab.
+const jwPoolDrive=[715.015,897.617,-1.524]
+const jwPoolMouth=[[-10.3,-50.68],[-6.98,-50.68],[-6.98,-36.15],[-10.3,-36.15]]
+ .map(([u,v])=>jwWorld(...jwPoolDrive,u,v))
 function jwGroundHeight(x,z){
+ if(x>703&&x<708&&z>847&&z<862){
+  const [u,v]=jwLocal(x,z,...jwPoolDrive)
+  if(u>=-10.3&&u<=-6.98&&v>=-50.68&&v<=-36.15)return .058-.154*(min(v,-36.4)+50.68)
+ }
  if(jwMainLanding(x,z))return .078
  const lee=jwLeeLevel(x,z);if(lee!==null)return lee
  if(x>941&&x<1032&&z>553&&z<683&&current.jwLeeLayers){
@@ -241,7 +250,7 @@ function jwPlazaPaving(basin,outer){
 function jwLandform(){
  const circle=r=>Array.from({length:144},(_,i)=>[918+r*cos(i*PI/72),642+r*sin(i*PI/72)])
  const basin=circle(8.696),outer=circle(jwPlazaOuter)
- const rings=[...current.jwBanks,outer]
+ const rings=[...current.jwBanks,outer,jwPoolMouth]
  const {p,i,uv,n,c,code}=facets
  const rim=jwArea(jwRim)>0?jwRim:[...jwRim].reverse()
  const start=i.length,base=p.length/3
@@ -874,72 +883,99 @@ function jwBridgeSurface(j,w,d,stone,white){
 function jwMasonrySpan(j,w,d){
  const t=(w-4.427)/36,open=9.623*t,side=8.19*t,pillar=1.361*t
  const p=(open+pillar)*.5,l=p+side+pillar,shift=j===1?-.042:0
- const cap=0xdbcab7,stone=0xb7a58c
- B(0,0,-.572,w-.13,d-.38,.589,0x78695a)
- for(let [x,width] of [[0,open],[p+(side+pillar)*.5,side],[-p-(side+pillar)*.5,side]]){
-  const n=15,step=width/n
+ // The bridge surface owns the whole traffic deck. The masonry below it
+ // stops at its underside, leaving a continuous soffit over each opening.
+ const cap=0xdbcab7,ashlar=0xb7a58c
+ B(0,0,-.283,w-.13,d-.38,.306,0x665749)
+ for(const [centre,width] of [[0,open],[p+(side+pillar)*.5,side],[-p-(side+pillar)*.5,side]]){
+  // Chords of a shallow segmental arch. Each stone spans the full deck
+  // from one reveal to the other and shares a tangent with its soffit.
+  const n=17,step=width/n,drop=.321*width
   for(let i=0;i<n;i++){
-   const q=(i+.5)/n-.5,y=-.773-.504*width*q*q,u=x+shift+width*q
-   B(u,0,y,step+.012,d-.41,-.541-y,0x926955)
-   for(let s of [-1,1]){
-    B(u,s*(d/2-.147),y-.091,step+.004,.44,.124,cap,6)
-    B(u,s*(d/2-.147),y+.051,step+.003,.34,.071,stone)
-   }
+   const q=(i+.5)/n-.5,x=centre+shift+width*q,k=-.642*q
+   const y=-.419-drop*(q*q+.25/(n*n)),h=i===8?.163:.146
+   B(x,0,y+.013,step+.003,d-.072,-.281-y,0x92745b,fired)
+   B(x,0,y-h*.5,step*hypot(1,k)+.016,d+(i===8?.132:i%2?.087:.089),h,
+     i%2?0xd6c3a9:cap,overheadSteel,atan2(k,1))
   }
  }
- for(let s of [-1,1]){
+ for(const s of [-1,1]){
   const v=s*(d/2-.138)
-  B(0,v,-.465,w,.31,.503,stone)
-  B(0,v,-.563,w,.422,.112,cap,6)
-  B(0,v,-.636,w,.283,.073,0x574d44)
-  B(0,v,-.126,w,.499,.066,0xe0d3c0,6)
-  B(0,v,-.033,w,.441,.137,cap,6)
+  B(0,v,-.247,w,.31,.354,ashlar)
+  B(0,v,-.302,w,.422,.066,cap,6)
+  B(0,v,-.334,w,.282,.041,0x574d44)
+  B(0,v,-.078,w,.481,.058,0xe0d3c0,6)
+  B(0,v,.084,w,.442,.115,cap,6)
   const end=shift+s*(l+pillar*.5-.028),remaining=w/2-abs(end)
-  if(remaining>0)B(end+s*remaining/2,0,-1.39,remaining,d-.52,1.27,0x5a5248)
-  for(let off of [p,l]){
+  if(remaining>0)B(end+s*remaining/2,0,-1.39,remaining,d-.163,1.27,0x8f725c,fired)
+  for(const off of [p,l]){
    const x=shift+s*off
    B(x,0,-1.49,pillar,d-.247,1.36,0x6f6258)
-   for(let side of [-1,1]){
-    let z=(d/2-.113)*side
-    B(x,z,-1.482,pillar-.034,.416,1.028,stone)
-    for(let k=0;k<3;k++)B(x,z+.179*side,-.878-.284*k,pillar-.06,.111,.263,k%2===0?0xc7b8a5:cap)
-    B(x,z+side*.244,-1.422,pillar*.389,.084,.839,cap)
-    B(x,z+side*.298,-1.303,.072,.042,.551,0x917c65)
-    B(x,z+side*.298,-.911,.337,.048,.067,0x917c65)
-    B(x,z,-.568,pillar+.186,.557,.151,cap)
+   for(const side of [-1,1]){
+    const z=(d/2-.113)*side
+    B(x,z,-1.482,pillar-.016,.416,1.277,ashlar)
+    for(let k=0;k<4;k++)B(x,z+.183*side,-.495-.246*k,pillar-.034,.111,.236,k%2?0xc7b8a5:cap)
+    // Framed pier panel and the small carved drop below the projecting cap.
+    B(x,z+side*.244,-1.182,pillar*.623,.096,.684,cap)
+    B(x,z+side*.262,-1.137,pillar*.517,.084,.598,0xbfae97)
+    B(x,z+side*.318,-.715,.178,.126,.386,ashlar)
+    B(x,z+side*.374,-.664,.106,.084,.292,cap)
+    B(x,z+side*.409,-.635,.094,.071,.094,0xe7d7bb,overheadSteel,PI/4)
+    B(x,z,-1.389,pillar+.114,.682,.131,ashlar)
+    B(x,z,-1.258,pillar+.079,.637,.068,cap)
+    B(x,z,-.378,pillar+.109,.716,.109,cap)
+    B(x,z,-.273,pillar+.183,.776,.127,ashlar)
+    B(x,z,-.147,pillar+.241,.829,.081,cap)
    }
   }
-  jwStoneRail(w,(d/2-.267)*s,j===5?12:16)
+  jwStoneRail(w,(d/2-.267)*s,p,l,shift)
  }
 }
-function jwStoneRail(w,z,count){
- const h=.284,l=w/2-1.892,bay=l*2/count
+function jwStoneRail(w,z,innerPier,outerPier,shift){
+ const h=.284,l=w/2-1.892,xs=[-l]
+ // The lamp bases sit on the main piers. Keep the centre post at x=0
+ // for the two clips, even where the arch centreline is offset 42 mm.
+ for(const s of [-1,1]){
+  const a=s*innerPier+shift,b=s*outerPier+shift
+  const anchors=[a*.5,a,(a*2+b)/3,(a+b*2)/3,b]
+  if(s<0)xs.push(...anchors.reverse())
+  else xs.push(0,...anchors)
+ }
+ xs.push(l)
+ const count=xs.length-1,mid=count/2
+ const section=i=>abs(i-mid)===2?.537:abs(i-mid)===5?.427:.339
  const face=0xb7a58f,body=0xd0c1aa,cap=0xe1d4be,iron=0x434346
  for(let [y,b,d,c] of [[.057,.15,.386,face],[.143,.045,.354,body],[.854,.046,.233,face],[.904,.073,.281,body],[.958,.047,.292,face],[1.015,.074,.351,cap]])B(0,z,h+y-b/2,l*2+.356,d,b,c,6)
  for(let i=0;i<=count;i++){
-  const x=i*bay-l,wide=i>0&&i<count&&i%4===0,width=wide?.433:.339
+  const x=xs[i],wide=abs(i-mid)===2,width=section(i)
   B(x,z,h,width,.36,.994,face)
-  B(x,z,h+.168,width-.073,.382,.688,body,6)
+  B(x,z,h+.163,width-.057,.385,.724,cap,6)
+  if(wide)for(const s of [-1,1])B(x+s*.116,z,h+.208,.187,.402,.628,0xc2b098,6)
+  else B(x,z,h+.208,width-.136,.402,.628,0xc2b098,6)
   B(x,z,h+.935,width+.033,.409,.12,body,6)
   B(x,z,h+1.05,width+.046,.425,.05,cap,6)
   // Only the broad intermediate tablets carry lamps.
   if(wide){
-   B(x,z,h+1.095,.258,.258,.066,iron,6)
+   B(x,z,h+.029,width+.093,.449,.113,cap,6)
+   B(x,z,h+1.095,.258,.232,.066,iron,6)
    B(x,z,h+1.151,.124,.124,.521,iron,6)
    for(let r of [1.217,1.52,1.69])B(x,z,h+r,.162,.159,.049,iron,6)
-   B(x,z,h+1.72,.22,.22,.312,0xffefbe,4)
-   B(x,z,h+1.77,.316,.316,.213,0xffefbe,4)
+   B(x,z,h+1.703,.145,.146,.342,0xffefbe,4)
+   B(x,z,h+1.742,.239,.237,.264,0xffefbe,4)
+   for(const a of [0,H])B(x,z,h+1.766,.316,.167,.216,0xffefbe,4,0,a)
    const [u,v]=dot(x,z)
    lamps.push([u,h+1.874,v,3.85])
   }
   if(i===count)continue
-  const posts=round((bay-.38)/.27)
+  const start=x+width*.5,run=xs[i+1]-section(i+1)*.5-start
+  const posts=round(run/.274)
   for(let k=0;k<posts;k++){
-   const u=x+.206+(k+.5)*(bay-.412)/posts,c=k%3===1?face:body
-   B(u,z,h+.161,.215,.228,.097,body)
-   B(u,z,h+.244,.11,.118,.549,c)
-   B(u,z,h+.335,.188,.198,.146,c)
-   B(u,z,h+.736,.206,.222,.091,body)
+   const u=start+(k+.5)*run/posts,c=k%3===1?face:body
+   B(u,z,h+.16,.199,.204,.108,body)
+   B(u,z,h+.241,.101,.111,.55,c)
+   B(u,z,h+.319,.154,.159,.168,c)
+   B(u,z,h+.331,.143,.192,.143,c,overheadSteel,PI/4)
+   B(u,z,h+.728,.186,.199,.112,body)
   }
  }
  // Scroll ends and the short rising handrails beside the main abutments.

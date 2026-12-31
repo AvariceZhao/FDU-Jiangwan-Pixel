@@ -50,6 +50,54 @@ function jwMainSquare(){
   })
   cover(u,v,w,d)
  }
+ // At the water end of each arc the lantern steps back from a deep
+ // stone frieze. Only the outside face has the inset rectangular window.
+ function endPavilion(s){
+  const w=3.177,d=3.259
+  at(s*25.499,22.157,s*H,()=>{
+   B(0,-.083,.012,w,d-.166,4.426,shell,stone)
+   B(0,d*.5-.084,2.773,w,.168,1.635,shell,stone)
+   for(const k of duo)B(1.143*k,d*.5-.083,.681,.891,.166,2.093,shell,stone)
+   for(const [y,e,h,c] of [[.054,.116,.565,base],[.62,.178,.079,mortar],[3.544,.123,.16,mortar],
+      [3.721,.156,.377,faceStone],[4.097,.19,.074,border],[4.328,.137,.14,faceStone]])
+    B(0,0,y,w+e,d+e,h,c,stone)
+   const z=d*.5
+   B(0,z-.128,.711,1.417,.076,2.097,0x334752,pane,.481)
+   B(0,z-.06,.734,.058,.065,2.04,iron)
+   B(0,z-.058,2.219,1.398,.064,.071,iron)
+   B(0,z-.017,.687,1.576,.305,.115,faceStone)
+   B(0,z+.018,2.777,1.559,.143,.094,border)
+   for(const k of duo){
+    B(k*.679,z-.055,.746,.064,.078,2.049,iron)
+    B(k*.747,z+.018,.791,.104,.1,2.157,faceStone,stone)
+   }
+   B(0,z+.024,2.875,1.613,.105,.088,faceStone)
+   // A recessed three-slot panel is repeated on all four elevations.
+   B(0,0,4.436,w-.318,d-.318,.998,0x957a5f,stone)
+   for(let j=0;j<4;j++)at(0,0,j*H,()=>{
+    const out=(j%2?w:d)*.5,u=(j%2?d:w)*.5
+    for(const k of duo){
+     B(k*(u-.198),out-.049,4.453,.417,.273,.937,faceStone,stone)
+     B(k*(u-.199),out-.006,4.437,.468,.264,.071,border)
+     B(k*.287,out-.104,4.455,.337,.175,.913,shell,stone)
+     B(k*(u*.5+.156),out-.101,4.458,u-1.036,.165,.924,shell,stone)
+    }
+    B(0,out-.106,4.504,2*u-.789,.116,.047,mortar)
+    B(0,out-.098,5.279,2*u-.814,.129,.043,mortar)
+    if(!j||j===(s>0?1:3))return
+    for(const k of duo)B(k*(u-.171),out,.705,.203,.133,2.833,faceStone,stone)
+    B(0,out+.024,1.946,.609,.08,.637,mortar)
+    B(0,out+.056,1.976,.551,.099,.566,shell)
+    B(0,out+.103,2.074,.377,.089,.371,faceStone,overheadSteel,PI/4)
+    B(0,out+.154,2.099,.308,.073,.318,border)
+   })
+   for(const [y,e,h,c] of [[5.364,.213,.071,border],[5.432,.028,.108,faceStone],
+      [5.533,-.185,.105,shell],[5.621,-.426,.083,faceStone],[5.702,-.655,.087,shell],
+      [5.785,-.878,.089,shell],[5.868,-1.111,.097,shell],[5.96,-1.272,.117,cap]])
+    B(0,0,y,w+e,d+e,h,c,stone)
+  })
+  cover(s*25.499,22.157,d,w)
+ }
  function arcade(w,d,width,height=4.291,grill=false){
   const start=1.902,rise=.929,gap=(width-w)*.5
   for(let k of duo){
@@ -61,11 +109,17 @@ function jwMainSquare(){
    B(k*(w*.5+.07),0,.68,.113,d+.127,start-.71,border)
    cover(u,0,gap,d)
   }
-  at(0,0,0,()=>vault(w,rise,d,shell,stone,7),start)
+  at(0,0,0,()=>vault(w+.062,rise+.031,d-.012,shell,stone,7),start)
   B(0,0,start+rise,width+.016,d,height-start-rise,shell,stone)
+  // Each voussoir spans the full reveal. The radial blocks replace two
+  // independent stepped trims, keeping the soffit continuous in side views.
+  for(let i=0;i<13;i++){
+   const a=(i+.5)*PI/13,rx=w*.5+.038,ry=rise+.038
+   const u=rx*sin(a),v=ry*cos(a),h=i===6?.207:.162
+   B(rx*cos(a),0,start+ry*sin(a)-h*.5,hypot(u,v)*.242+.041,d+(i===6?.184:i%2?.136:.149),h,
+     i%2?0xe6cfac:border,overheadSteel,atan2(-v,u))
+  }
   for(let k of duo)at(0,d*k*.5,0,()=>{
-   at(0,0,0,()=>archTrim(w+.018,rise,.122,.127,border,stone,9),start)
-   B(0,0,start+rise-.052,.191,.196,.235,border)
    B(0,0,3.085,w*.946,.052,.202,faceStone)
    B(0,0,3.13,w*.843,.087,.127,shell)
    for(let y of [3.385,3.617,3.981])B(0,0,y,width+.061,.173,.082,border)
@@ -137,13 +191,26 @@ function jwMainSquare(){
    B(0,1.235,2.937,1.901,.165,.134,faceStone)
    B(0,1.257,3.062,1.986,.184,.054,border)
   })
-  pier(s*25.499,22.157,3.259,3.177,5.832)
+  endPavilion(s)
   // Each bay has an arch on each face and a continuous roof. The space
   // between the two arches is open along the curve as well as radial.
   for(let i=0;i<6;i++){
    const a=(i+.5)*PI/12
    for(let [r,w] of [[10.322,1.808],[13.136,1.988]]){
-    at(...curve(s,r*cos(PI/24),a),-s*a,()=>arcade(w,.434,r*sin(PI/24)*2+.064))
+    at(...curve(s,r*cos(PI/24),a),-s*a,()=>{
+     arcade(w,.434,r*sin(PI/24)*2+.064)
+     if(r<12)return
+     // The short recessed tablets and round bosses face the lake.
+     for(let k=-1;k<=1;k++){
+      B(1.111*k,-.231,3.726,.949,.088,.215,mortar)
+      B(1.111*k,-.259,3.766,.837,.085,.138,shell)
+     }
+     for(const k of duo){
+      B(k*1.402,-.238,3.017,.388,.147,.074,border)
+      B(k*1.402,-.252,3.084,.231,.127,.217,faceStone,overheadSteel,PI/4)
+      B(k*1.402,-.272,3.091,.214,.13,.203,border)
+     }
+    })
    }
    at(...curve(s,11.723,a),-s*a,()=>{
     B(0,0,3.124,3.521,2.89,1.13,shell,stone)
@@ -157,13 +224,17 @@ function jwMainSquare(){
    const a=(i+.5)*PI/36
    at(...curve(s,11.724,a),-s*a,()=>{
     // Shelf, upper cornice and retaining wall.
-    for(let [off,y,d,h,col] of [[-.621,-2.442,4.198,2.413,base],[-.636,-.039,4.204,.104,faceStone],[0,4.215,3.54,.098,mortar],[0,4.31,3.612,.104,border],[0,4.398,3.277,.094,cap],[1.649,4.427,.206,.183,shell],[-1.649,4.427,.206,.183,shell]]){
+    for(let [off,y,d,h,col] of [[-.621,-2.442,4.198,2.413,base],[-.637,-.544,4.222,.133,mortar],[-.669,-.421,4.241,.406,faceStone],[-.689,-.034,4.271,.098,border],[0,4.215,3.54,.098,mortar],[0,4.31,3.612,.104,border],[0,4.398,3.277,.094,cap],[1.649,4.427,.206,.183,shell],[-1.649,4.427,.206,.183,shell]]){
      B(0,off,y,(11.724-off+d*.5)*.08734+.019,d,h,col,6)
     }
     const w=1.259
     for(let y of [.161,.274,.872,.993])B(0,-2.629,y,w+.04,.057,.04,iron)
-    for(let j=-2;j<=2;j++)B(j*w/5,-2.629,.142,.038,.043,.854,iron)
-    if(i%3===1)for(let k of duo)overheadBar(-.239,-2.619,.559+k*.237,.239,-2.619,.559-k*.237,.052,iron)
+    for(let j=-2;j<=2;j++)if(j||i%3!==1)B(j*w/5,-2.629,.142,.038,.043,.854,iron)
+    if(i%3===1)for(const k of duo){
+     B(0,-2.628,.544+k*.251,.514,.06,.034,iron)
+     overheadBar(-.239,-2.619,.559+k*.237,.239,-2.619,.559-k*.237,.043,iron)
+    }
+    if(i===17)B(s*.629,-2.629,.08,.109,.103,1.05,iron)
     if(i%3===0)B(-s*.629,-2.629,.08,.109,.103,1.05,iron)
    })
   }

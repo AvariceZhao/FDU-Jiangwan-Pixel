@@ -1291,14 +1291,14 @@ function jiangwanFaculties(){
     for(let s of pair)B(2.312*s,v-.1575,0,.214,.315,y+.111,0xa99b8c,6)
    }
    for(const s of pair)overheadBar(s*2.312,3.647,1.422,s*2.312,6.468,.271,.207,0xd7c8b7)
-   // Two low stainless rails return beside the upper landing on the lawn side.
+   // Leave the back of each return open where the ramps meet this landing.
    for(const s of pair){
     const steel=0xc8c4b7
     for(const y of [.541,.832]){
-     B(3.438*s,3.531,landing+y,1.769,.039,.043,steel,6)
-     B(4.306*s,2.122,landing+y,.039,2.848,.043,steel,6)
+     B(3.506*s,3.531,landing+y,1.943,.039,.043,steel,6)
+     B(4.457*s,2.792,landing+y,.039,1.512,.043,steel,6)
     }
-    for(const [x,z] of [[4.306,2.074],[4.306,3.531],[2.558,3.531]])
+    for(const [x,z] of [[4.457,2.057],[4.457,3.531],[2.558,3.531]])
      B(x*s,z,landing-.013,.038,.038,.883,steel,6)
    }
    // Deep stone jambs around the upstairs gallery. A few projecting
@@ -1367,19 +1367,8 @@ function jiangwanFaculties(){
    plaqueLine(4.865,'SHANGHAI CENTER FOR')
    plaqueLine(4.356,'MATHEMATICAL SCIENCES')
    for(const s of pair){
-    // Capped stone planters, with a narrow strip of visible soil.
-    B(8.569*s,3.827,.049,5.225,3.296,.423,0x926f56,12)
-    B(8.569*s,3.827,.472,5.326,3.388,.095,0xb49a80,6)
-    B(8.569*s,3.827,.567,5.076,3.109,.055,0x68503a,6)
-    for(const j of pair){
-     B(8.569*s,3.827+j*1.599,.57,5.287,.139,.079,0xd4bf9e,6)
-     B(8.569*s+j*2.569,3.827,.57,.144,3.038,.079,0xd4bf9e,6)
-    }
-    for(let j=0;j<4;j++)for(let i=0;i<7;i++){
-     const x=s*(6.426+.721*i),v=2.693+.757*j,k=noise(i,j,s*7)
-     B(x,v,.593,.735,.771,.41+k*.153,tint(0x537737,.846+.267*k),2)
-     B(x+sin(72*k)*.081,v+.004,.951,.642,.706,.134+k*.161,tint(0x719348,.851+.186*k),2)
-    }
+    // Keep the two planting reservations. Their chamfers and coping
+    // share exact mitres with the inclined access walks in jwMathCourt.
     cover(s*8.569,3.827,5.309,3.396,0,.583)
    }
    // Pair of small bins to the right of the flight.
@@ -5451,19 +5440,19 @@ function jiangwanFaculties(){
     B(u,-.138,base,g+.013,.327,h-base-.502,stone,12)
     if(!entry){
      const trackSide=pool&&i===0
-     const westDoor=trackSide&&(j===3||j===13)
-     if(!westDoor)B(u,-.066,0,g+.024,.643,.874,0x755549,12)
-     else{
-      // The pool has a pair of double doors facing the track. A low stone
-      // sill projects into the walk between the wheel stops and the facade.
-      for(let s of pair)B(u+s*(g*.25+.52),-.066,0,g*.5-1.027,.643,.874,0x755549,12)
-      B(u,.158,.013,2.483,1.471,.121,0x9b948a,12)
+     const courtService=!pool&&i===2
+     const doorBay=trackSide&&(j===3||j===13)||courtService&&(j===3||j===12)
+     if(!doorBay||courtService)B(u,-.066,0,g+.024,.643,.874,0x755549,12)
+     if(doorBay){
+      // The pool and the north service walk each have two doorways.
+      if(!courtService)for(let s of pair)B(u+s*(g*.25+.52),-.066,0,g*.5-1.027,.643,.874,0x755549,12)
+      B(u,courtService?.602:.158,.013,2.483,courtService?.583:1.471,.121,0x9b948a,12)
       B(u,.386,.133,2.431,.758,.069,0xdad1c0,12)
       B(u,.762,.174,2.437,.037,.029,0x857e77)
      }
      if(j&&j!==n-1){
-      if(trackSide){
-       const vent=j===2||j===6||j===12
+      if(trackSide||doorBay||courtService&&j===1){
+       const vent=trackSide?j===2||j===6||j===12:j===1
        const ww=g*.63
        // Dark reveals, transoms and short louvres below the pool windows.
        function bay(y,h,k){
@@ -5483,20 +5472,32 @@ function jiangwanFaculties(){
         }
         B(u,.164,y-.041,ww+.18,.293,.068,bone,6)
        }
-       if(westDoor){
-        B(u,.086,.189,ww+.179,.166,2.838,0x333338)
-        for(let s of pair){
-         const x=u+s*ww*.245
-         B(x,.17,.281,ww*.446,.09,2.177,0x396179,15,noise(j,s))
-         B(x,.221,.297,ww*.482,.062,.116,steel)
-         B(x,.235,1.102,ww*.464,.057,.081,0x83989d)
-         B(x,.214,1.964,ww*.467,.071,.063,0x2f393d)
-         B(x,.148,2.563,ww*.457,.107,.373,sky,15,.263)
-         B(u+s*.103,.305,.838,.039,.057,.689,0xc5c3b7,6)
-         for(let t of pair)B(u+s*.103,.269,1.172+t*.299,.039,.11,.045,steel,6)
-        }
-        B(u,.214,.194,.058,.13,2.822,0x32363d)
-        B(u,.211,2.462,ww+.095,.152,.087,iron)
+       if(doorBay){
+        // Stand the two service frames proud of the stone plinth.
+        at(0,courtService?.262:0,0,()=>{
+         B(u,.086,.189,ww+.179,.166,2.838,0x333338)
+         if(courtService)B(u,-.128,.844,ww+.153,.274,2.168,0x474442,6)
+         for(let s of pair){
+          const x=u+s*ww*.245
+          B(x,.17,.281,ww*.446,.09,2.177,0x396179,15,courtService?.263:noise(j,s))
+          B(x,.221,.297,ww*.482,.062,.116,steel)
+          B(x,.235,1.102,ww*.464,.057,.081,0x83989d)
+          B(x,.214,1.964,ww*.467,.071,.063,0x2f393d)
+          B(x,.148,2.563,ww*.457,.107,.373,sky,15,.263)
+          B(u+s*.103,.305,.838,.039,.057,.689,0xc5c3b7,6)
+          for(let t of pair)B(u+s*.103,.269,1.172+t*.299,.039,.11,.045,steel,6)
+         }
+         B(u,.214,.194,.058,.13,2.822,0x32363d)
+         B(u,.211,2.462,ww+.095,.152,.087,iron)
+         if(courtService){
+          B(u,.286,2.514,ww+.207,.974,.072,0x343e46,6)
+          B(u,.764,2.558,ww+.225,.067,.061,0x556069,6)
+          for(const sign of pair){
+           B(u+sign*.757,.369,2.423,.041,.639,.089,0x536067,6)
+           B(u+sign*.48,.282,1.155,.929,.021,.094,0x2e4a79,6)
+          }
+         }
+        })
        }else bay(.914,2.313,1)
        B(u,.073,3.172,ww+.116,.182,.843,0x494c4e,6)
        B(u,.181,3.212,ww+.106,.048,.038,steel)
@@ -5812,6 +5813,15 @@ function jiangwanFaculties(){
     line(2,w-.91,(u,g)=>{
      const clear=g*.707
      B(u,.227,.868,clear+.164,.152,6.981,0x30383e,6)
+     if(a===180&&u<0){
+      // The ramp sits directly under the tall screened service opening.
+      B(u,.291,.921,clear,.109,6.847,0x20242b,6)
+      for(let i=0;i<38;i++)B(u,.371,.956+.179*i,clear-.058,.108,.099,i%2?0x34353a:0x39383a,6)
+      B(u,.397,.917,.061,.098,6.85,0x272932,6)
+      B(u,.319,.819,clear+.328,.338,.113,0x9c958c,6)
+      B(u,.274,8.852,g*.774,.311,1.526,iron,18)
+      return
+     }
      B(u,.293,.924,clear,.112,6.847,0x426477,3,noise(u,a))
      for(const t of pair)B(u+t*clear/6,.349,.922,.092,.089,6.877,0x24313e,6)
      for(const h of [2.455,5.296,6.62])

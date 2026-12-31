@@ -2967,9 +2967,172 @@ function jwAnimalNorthTrees(site){
  seed=prior
 }
 
+// The access walks turn behind two raised, chamfered hedges (11-01).
+// Local x runs outwards on either side, v runs from the door toward the drive.
+function jwMathGarden(site){
+ const {pt,group}=jwPavedYard(site,1065.251,577.712,7.679)
+ const {cos,sin,hypot,ceil,min,max}=Math
+ const sides=[-1,1],steel=0xc7c6bb
+ function side(s,a,b,c,d,tone,v=2){
+  if(s>0)site.quad(d,c,b,a,tone,91,v,false)
+  else site.quad(a,b,c,d,tone,91,v,false)
+ }
+ function ramp(s){
+  const z=v=>-13.818-v,deck=(x,v,h,u,w)=>pt(s*x,z(v),h,u,w)
+  const toe=s>0?6.863:8.117
+  // The steeper crossfall at the kerb is retained up to the first rail.
+  const path=[[toe,6.115],[10.32,6.115],[11.93,4.505],[11.93,3.51],[9.94,1.52],[4.48,1.52]]
+  const tangent=[],length=[0]
+  // At each 45-degree turn the inside rail shortens by tan(pi/8)
+  // times the half-width. Use that distance for a gentler inside grade.
+  const turn=.6*(Math.SQRT2-1)
+  for(let j=1;j<path.length;j++){
+   const u=path[j][0]-path[j-1][0],v=path[j][1]-path[j-1][1],d=hypot(u,v)
+   tangent.push([v/d,-u/d])
+   length.push(length[j-1]+d-(j>1?turn:0)-(j<path.length-1?turn:0))
+  }
+  const run=length[path.length-1]
+  const rows=path.map(([x,v],i)=>{
+   const [a,b]=tangent[max(0,i-1)],[c,d]=tangent[min(tangent.length-1,i)]
+   const k=1/(1+a*c+b*d),dx=(a+c)*k,dv=(b+d)*k
+   const h=.053+1.134*length[i]/run
+   return (r,e=0)=>[x+r*dx,v+r*dv,h+e,length[i],r+.58]
+  })
+  const map=p=>deck(...p)
+  const band=(a,b,c,d,t,v,solid=true)=>site.quad(map(a),map(b),map(c),map(d),t,91,v,solid)
+  const foot=(x,v)=>[x,v,site.level(...deck(x,v,0))+.0018,-.478,6.695-v]
+  const a=foot(toe-.478,6.715),b=foot(toe-.478,5.515)
+  band(a,b,rows[0](.6),rows[0](-.6),0xafa798,0)
+  for(const d of sides){
+   const p=d>0?b:a,q=rows[0](d*.6)
+   const foot=t=>[t[0],t[1],-.01]
+   side(-s*d,map(foot(p)),map(foot(q)),map(q),map(p),0x85685a)
+  }
+  for(let j=1;j<rows.length;j++){
+   const p=rows[j-1],q=rows[j]
+   band(p(-.6),p(.6),q(.6),q(-.6),0xb7ab9c,0)
+   for(const sign of sides){
+    const outside=sign*.6,inside=sign*.508
+    const P=p(outside),Q=q(outside)
+    const face=(a,h)=>[a[0],a[1],h,a[3],h]
+    const wall=(a,b,c,d,color)=>side(-s*sign,map(a),map(b),map(c),map(d),color)
+    wall(face(P,-.012),face(Q,-.012),face(Q,Q[2]+.042),face(P,P[2]+.042),0x836858)
+    band(p(outside,.042),q(outside,.042),q(inside,.042),p(inside,.042),0xc8bca7,2)
+    wall(p(inside,.042),q(inside,.042),q(inside),p(inside),0x947665)
+    if(j===1)wall(p(inside),p(outside),p(outside,.042),p(inside,.042),0x906d5c)
+   }
+  }
+  function rail(sign){
+   // The handrail and the edge of the walk share the same pitch and mitres.
+   // The bottom of the double rail curls back clear of the door and bins.
+   const line=rows.map(row=>row(.542*sign))
+   const tube=(a,b,d)=>overheadBar(a[0]*s,z(a[1]),a[2],b[0]*s,z(b[1]),b[2],d,steel,jwTube)
+   const up=(p,h)=>[p[0],p[1],p[2]+h]
+   for(let j=1;j<line.length;j++){
+    const p=line[j-1],q=line[j],n=ceil(hypot(q[0]-p[0],q[1]-p[1])/1.71)
+    for(const h of [.563,.853])tube(up(p,h),up(q,h),.042)
+    for(let i=j===1?0:1;i<=n;i++){
+     const a=p.map((v,k)=>v+(q[k]-v)*i/n)
+     tube(up(a,.023),up(a,.866),.035)
+    }
+    // Inclined bars are omitted from the box collision stream.
+    const [x0,z0]=map(p),[x1,z1]=map(q),l=hypot(x1-x0,z1-z0)
+    ;(current.walkExtras??=[]).push({x:(x0+x1)/2,z:(z0+z1)/2,w:l/2,d:.022,
+     c:(x1-x0)/l,s:(z0-z1)/l,base:p[2],top:q[2]+.861,n:0,kind:6})
+   }
+   const p=line[0]
+   let a=up(p,.853)
+   for(let i=1;i<=5;i++){
+    const f=Math.PI*i/5,b=[p[0]-.145*sin(f),p[1],p[2]+.708+.145*cos(f)]
+    tube(a,b,.041);a=b
+   }
+  }
+  for(const sign of sides)rail(sign)
+
+  // A clipped yellow-green border follows the level changes at the foot of
+  // each ramp. It peels away at the mitre, stopping before the side walk.
+  const rim=x=>s>0?7.019+.057*max(0,x-7.3):7.056+.0066*x
+  const start=toe+.053,span=11.568-start,n=ceil(span/.461),w=span/n
+  const end=(p,h)=>[p[0],p[1],h,p[3],h]
+  let prev
+  for(let i=0;i<=n;i++){
+   const x=start+i*w,v=rim(x),lo=6.74-max(0,x-10.568)*.944
+   const row=[deck(x,lo,.086),deck(x,(lo+v)/2,.131+.016*cos(x*4.5)),deck(x,v,.119)]
+   if(i){
+    for(let j=0;j<2;j++)site.quad(prev[j],row[j],row[j+1],prev[j+1],j?0x739743:0x769647,91,6)
+    for(const j of [0,2])side(s*(j-1),end(prev[j],-.006),end(row[j],-.006),row[j],prev[j],0x766444,5)
+    const u=x-w*.5,b=rim(u)-.139,k=.5+.5*cos(i*7.722+s)
+    B(u*s,z(b),.105,w+.021,.249,.137+.065*k,tint(0x748f3b,.833+.218*k),2)
+    B(u*s,z(b+.013),.208+.06*k,w*.877,.209,.096+.032*k,tint(0x97ac47,.879+.155*k),2)
+   }
+   if(i===0||i===n)for(let j=0;j<2;j++)side(i?-s:s,end(row[j],-.006),end(row[j+1],-.006),row[j+1],row[j],0x766444,5)
+   prev=row
+  }
+
+  // The raised bed follows the inside edge of the four turns. It narrows
+  // under the bevels so the glass doors and both rails stay unobstructed.
+  const bed=[[5.891,5.475],...rows.slice(1,5).map(row=>row(.64).slice(0,2)),[5.891,2.16]]
+  const core=deck(8.347,3.842,1.162)
+  let m=0
+  for(let j=0;j<bed.length;j++){
+   const [x,v]=bed[j],[u,w]=bed[(j+1)%bed.length],n=m+hypot(u-x,w-v)
+   const p=(t,h)=>deck(x,v,h,t,h),q=(t,h)=>deck(u,w,h,t,h)
+   side(s,p(m,-.012),q(n,-.012),q(n,1.103),p(m,1.103),0x825f4e)
+   side(s,p(m,1.103),q(n,1.103),q(n,1.16),p(m,1.16),0xb99d7e)
+   site.tri(p(m,1.16),q(n,1.16),core,0x654830,91,5)
+   m=n
+  }
+  for(let j=0;j<5;j++){
+   const v=2.535+j*.633,l=5.982,r=min(11.207,v+7.083,15.098-v)
+   const n=ceil((r-l)/.787),w=(r-l)/n
+   for(let i=0;i<n;i++){
+    const x=l+w*(i+.5),f=.5+.5*sin(x*32.614+j*2.313+s*3.6)
+    const h=.317+.112*f+.03*min(j,4-j)
+    B(s*x,z(v),1.134,w+.013,.663,h,tint(0x385934,.932+.24*f),2)
+    B(s*(x+.063*cos(f*38)),z(v-.028),1.097+h,w*.935,.582,.085+.058*f,tint(0x54783c,.885+.263*f),2)
+   }
+  }
+ }
+ // The four condenser plinths, the two low vents and the east steps interrupt
+ // the low border. Keep a full clear strip along the existing kerb.
+ function verge(s){
+  const a=44.831*jwDegree,c=cos(a),d=sin(a)
+  const pos=(u,v)=>[s*(14.96+(29.031-u)*c-(12.842+v)*d),-(29.031-u)*d-(12.842+v)*c]
+  const point=(u,v,h)=>pt(...pos(u,v),h,u,v)
+  const start=s>0?3.038:.127,end=s>0?16.31:15.881
+  let prev
+  for(let i=0;i<=26;i++){
+   const t=i/26,u=start+t*(end-start),f=(i===0||i===26)?0:1
+   const h=.08+.012*sin(u*1.667),w=1.187-.0059*u-.17*(1-f)
+   const low=point(u,.012,-.014),lip=point(u,w,.121+.015*f)
+   const row=[low,point(u,.247,.047),point(u,.611,h),point(u,.913,.117),lip,point(u,w,-.008)]
+   if(prev)for(let j=0;j<5;j++){
+    const soil=j<2
+    if(j===4)side(s,prev[j],row[j],row[j+1],prev[j+1],0x7f795e,5)
+    else site.quad(prev[j],row[j],row[j+1],prev[j+1],soil?0x6b6a44:0x81ab4c,91,6)
+   }
+   if(!f)for(let j=2;j<6;j++)site.tri(low,row[j-1],row[j],0x725d44,91,5,false)
+   prev=row
+  }
+  const runs=s>0?[[4.234,5.788],[6.975,9.373],[10.362,11.54],[12.564,14.097]]:[[.443,15.634]]
+  for(const [l,r] of runs){
+   const n=ceil((r-l)/.653),w=(r-l)/n
+   for(let j=0;j<n;j++){
+    const u=l+(j+.5)*w,f=.5+.5*cos(u*7.33+s),v=.658+.061*sin(u*6.43)
+    B(...pos(u,v),.056,w+.022,.447+.065*f,.242+.069*f,tint(0x52783a,.79+.257*f),2,0,s*a)
+    B(...pos(u+.058*cos(u),v+.043),.242+.068*f,.677*w,.342,.135+.049*f,tint(0x84a842,.85+.239*f),2,0,s*a)
+   }
+  }
+ }
+ group(()=>{
+  for(const s of sides){ramp(s);verge(s)}
+ })
+}
+
 // Carriageway and the fan below the SCMS flight share the very same
 // perimeter, including the short straight segment near the west turn.
 function jwMathCourt(site){
+ jwMathGarden(site)
  const {edge}=jwPavedYard(site,1065.251,577.712,7.679)
  const west=[[-12.455,7.205,0],[-11.662,7.124,.73],[-9.125,6.317,.83],[-8.427,6.261,.68]]
  const east=[[8.429,6.148,.87],[8.502,6.535,.65],[8.534,7.026,0]]
