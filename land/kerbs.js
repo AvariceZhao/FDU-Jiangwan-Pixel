@@ -22,12 +22,27 @@ const jwParkingPockets=[
 // numbers run along the road, so stone joints turn through the bend together.
 // The road flows directly to the south stairs of the maths centre.
 // Stop the verge at both garden returns, retaining a dropped end stone.
+// Street station and matching court point / mitre in the local SCMS frame.
+// The two drop kerbs use different widths. Project both onto the same seam.
+const jwMathJoins=[
+ [67.692834,-12.4549221,7.205525,.3736384,-.9654998],
+ [90.228391,8.5335965,7.0217671,.8318863,-1.4215881]
+]
 function jwMathLip(row){
  for(const p of row){
   const d=Math.max(67.68-p.m,p.m-90.24,0)
   if(d>2.78)continue
   p.limit=Math.min(p.limit,.184+Math.max(0,d-.51)*.86)
   p.h=Math.min(p.h,d*1.08)
+  // Carry the grass to the back edge of the stone. At the mitre
+  // the hidden shoulder terminates at the same point on both strips.
+  p.limit=Math.max(.285,p.limit)
+  p.turf=true
+  for(const [m,,,u,v] of jwMathJoins)if(Math.abs(m-p.m)<.001){
+   const a=7.679*Math.PI/180
+   p.rx=u*Math.cos(a)-v*Math.sin(a)
+   p.rz=v*Math.cos(a)+u*Math.sin(a)
+  }
   p.bend=true
  }
 }
@@ -423,8 +438,8 @@ function jwKerbs(){
     const y0=jwChannelLift(k.h,s)
     f.p.push(k.x+k.rx*span,k.h*t+y0,k.z+k.rz*span)
     f.n.push(m0,m1,m2)
-    if(canal&&rim){
-     // A colour lookup beyond this verge falls in water at the bend.
+    if((canal||p.turf||q.turf)&&rim){
+     // The ground map contains water or road beyond some short verges.
      f.c.push(.52,.69,.34,91)
      f.code.push(0,6)
      f.uv.push(k.x+k.rx*span,k.z+k.rz*span)

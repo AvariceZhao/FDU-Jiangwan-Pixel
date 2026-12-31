@@ -25,7 +25,7 @@ function jwPavedYard(site,x,z,a){
  }
  // A granite edging, with a real riser, chamfer, top and a short return.
  // Cross-sections use a shared mitre, cut down over the length of a ramp.
- function edge(ps,side=1,loop=false,bank=.76,rim=null){
+ function edge(ps,side=1,loop=false,bank=.76,rim=null,join=null){
   const n=ps.length
   function normal(i){
    if(!loop)i=max(0,min(n-2,i))
@@ -40,17 +40,25 @@ function jwPavedYard(site,x,z,a){
    if(i)m+=hypot(u-ps[i-1][0],v-ps[i-1][1])
    const row=[[0,-.009],[0,.012+.139*t],[.018,.014+.154*t],[.166,.014+.154*t],[.166,.011+.112*t]]
    if(bank)row.push([bank,-.017])
-   const verts=row.map(([d,y],j)=>j===5?pt(u+dx*d,v+dz*d,y):pt(u+dx*d,v+dz*d,y,m/1.016,d))
+   const atJoin=join&&t===0
+   if(atJoin)row.splice(1,5,[0,.003],[.016,.003],[.18,.003],[.18,.003],[.285,0])
+   const nx=atJoin?join[3]:dx,nz=atJoin?join[4]:dz
+   const verts=row.map(([d,y],j)=>j===5?pt(u+nx*d,v+nz*d,y):pt(u+nx*d,v+nz*d,y,m/1.016,d))
    if(rim&&i<n)rim.push(verts[4].slice(0,3))
    if(prev)for(let j=0;j<row.length-1;j++){
     let a=prev[j],b=prev[j+1],c=verts[j+1],d=verts[j]
     if(j===4){
      a=a.slice(0,3);d=d.slice(0,3)
      site.quad(a,b,c,d,0x8aba59,91,6)
+    }else if(join&&j===3&&(atJoin||ps[i-1][2]===0)){
+     // At the road the riser tapers to a single point.
+     const tri=atJoin?[a,b,d]:[a,c,d]
+     if(side<0)tri.reverse()
+     site.tri(...tri,palette[j],89,j+1,false)
     }else if(side>0)site.quad(a,b,c,d,palette[j],89,j+1)
     else site.quad(d,c,b,a,palette[j],89,j+1)
    }
-   if(!loop&&(i===0||i===n-1)){
+   if(!loop&&!atJoin&&(i===0||i===n-1)){
     const raw=[...verts.slice(0,4),pt(u+dx*.166,v+dz*.166,-.009,m/1.016,.166)]
     // Fan from the front foot on both ends, including a lowered arris.
     if((i===0)===(side===1))raw.splice(1,4,...raw.slice(1).reverse())
@@ -3162,27 +3170,133 @@ function jwMathGarden(site){
 // perimeter, including the short straight segment near the west turn.
 function jwMathCourt(site){
  jwMathGarden(site)
- const {edge}=jwPavedYard(site,1065.251,577.712,7.679)
- const west=[[-12.455,7.205,0],[-11.662,7.124,.73],[-9.125,6.317,.83],[-8.427,6.261,.68]]
- const east=[[8.429,6.148,.87],[8.502,6.535,.65],[8.534,7.026,0]]
+ const {edge,pave}=jwPavedYard(site,1065.251,577.712,7.679)
+ const corner=i=>[...jwMathJoins[i].slice(1,3),0]
+ const west=[corner(0),[-11.662,7.124,.73],[-9.125,6.317,.83],[-8.427,6.261,.68]]
+ const east=[[8.429,6.148,.87],[8.502,6.535,.65],corner(1)]
  const bank=[[5.63638,8.20846],[1.85844,9.52509],[-.61469,10.19153],
   [-3.06633,10.64318],[-5.3869,10.79462],[-6.1893,10.68082],[-8.28918,9.92463],[-10.35598,8.74018]]
  at(1065.251,577.712,-7.679*jwDegree,()=>{
   const fan=[...west,[-8.39,6.751],[8.399,6.751],...east,...bank]
   site.fill(fan.map(([x,z])=>dot(x,z)),.003,0x8a8b8a,91,1)
-  edge(west,-1,false,.611)
-  edge(east,-1,false,.621)
+  edge(west,-1,false,.611,null,jwMathJoins[0])
+  edge(east,-1,false,.353,null,jwMathJoins[1])
+  // The linework under the two sloping shoulders runs into the east bed.
+  // Close the small triangular hollow up to the hedge, below both lips.
+  pave([[8.613,6.194,-.004],[8.701,6.675,.001],[8.921,6.582,.008],
+   [9.392,6.333,.002],[9.262,5.986,-.004],[8.91,6.214,.036]],0x8aba59,6)
   const saved=seed
   seed=578419
   for(const [x,z,h] of [[-11.062,5.294,4.18],[10.39,3.678,4.697]]){
    at(x,z,0,()=>tree(0,0,h,.194,{planted:true,crown:.876}),site.level(...dot(x,z)))
   }
-  for(const [x,z,col] of [[-11.874,5.723,0x507642],[-10.674,5.742,0x396044],[-9.765,5.463,0x446f3c],
-   [9.352,5.116,0x426a34],[10.496,4.765,0x43643a],[11.53,4.07,0x3e633c]]){
-   at(x,z,0,()=>bush(0,0,1.014,col),site.level(...dot(x,z))-.042)
-  }
   seed=saved
+  jwMathPorchGarden(site)
  })
+}
+
+// Lake-facing entrance. The beds are different widths. Low clipped
+// hedges turn with the kerbs, below the taller planting beside the stairs.
+function jwMathPorchGarden(site){
+ const {cos,sin,hypot,atan2,ceil,PI}=Math
+ const ground=(x,z)=>site.level(...dot(x,z))
+ function border(path,c,h,d){
+  for(let i=1;i<path.length;i++){
+   const [x,z]=path[i-1],[u,v]=path[i],L=hypot(u-x,v-z),n=ceil(L/.427),yaw=atan2(z-v,u-x)
+   for(let j=0;j<n;j++){
+    const t=(j+.5)/n,a=x+t*(u-x),b=z+t*(v-z),y=ground(a,b)
+    const p=1.206*a+2.415*b,k=.5+.5*sin(6.71*p),height=h*(.817+.308*k)
+    B(a,b,y-.064,L/n+.018,d,height,tint(c,.794+.161*k),2,0,yaw)
+    B(a+.049*cos(p),b+.036*sin(p),y+height-.087,(.771+.194*k)*L/n,.865*d,.41*h,tint(c,.951+.183*k),2,0,yaw+.152*sin(p*6.3))
+    if(k>.461)B(a+.101*cos(yaw),b-.101*sin(yaw),y+height-.051,.13,.173,.382*h,tint(c,1.211),2,0,yaw-.124)
+   }
+  }
+ }
+ border([[-8.59,5.831],[-9.132,5.907],[-11.732,6.727],[-12.547,6.764],[-13.129,6.171],[-14.93,4.442]],0x72933d,.228,.241)
+ border([[8.714,5.971],[9.537,6.057],[10.672,5.526],[15.648,2.842],[17.102,1.947]],0x86a239,.232,.247)
+ for(const s of [-1,1]){
+  border([[s*8.738,.781],[s*11.432,.806],[s*12.33,.868],[s*15.238,.873],[s*21.158,-5.006]],0x719142,.345,.391)
+ }
+ // A small collar and three inward-leaning stakes on each existing tree.
+ for(const [x,z,h,r] of [[-11.062,5.294,1.184,.139],[10.39,3.678,1.278,.156]]){
+  const y=ground(x,z)
+  for(let j=0;j<3;j++){
+   const a=j*2*PI/3+.277,u=cos(a),v=sin(a),i=x+.546*u,k=z+.546*v
+   overheadBar(i,k,ground(i,k)-.027,x+r*u,z+r*v,y+h+.051,.046,0x826042)
+  }
+  B(x,z,y+h-.044,2*r,2*r,.081,0x503d2c,6)
+ }
+ // A shallow turf shoulder under each group of shrubs stops short of
+ // the tree roots, inspection covers and paving. The outside ring sinks
+ // just below the existing grass so there is no floating cut edge.
+ function shoulder(x,z,w,d,rise){
+  const pt=(i,r,h)=>{
+   const a=i*PI/6,f=r*(.936+.097*sin((i%12)*2.61+x))
+   const [u,v]=dot(x+w*f*cos(a),z+d*f*sin(a))
+   return [u,v,h]
+  }
+  const heart=pt(0,0,rise)
+  for(let k=0;k<12;k++){
+   const p=pt(k,.576,rise*.868),q=pt(k+1,.576,rise*.868)
+   site.quad(pt(k,1,-.022),pt(k+1,1,-.022),q,p,0x719644,91,6,false)
+   site.tri(p,q,heart,0x608041,91,6,false)
+  }
+ }
+ shoulder(-11.96,3.297,1.112,1.817,.134)
+ shoulder(-9.584,3.164,.951,2.119,.113)
+ shoulder(9.513,2.187,.908,1.119,.137)
+ shoulder(11.308,2.617,.836,1.427,.106)
+ function shrub(x,z,r,h,c){
+  const y=ground(x,z),a=x*.586+z*1.537
+  at(x,z,a,()=>{
+   B(0,0,0,.081,.074,.38*h,0x5c4431,6)
+   B(0,0,.123*h,r*1.467,r*1.496,.683*h,tint(c,.881),2)
+   for(let k=0;k<6;k++){
+    const a=k*PI/3,t=.5+.5*sin(x*5.47+k*2.141),d=r*(.621+.054*t)
+    B(d*cos(a),d*sin(a),h*(.199+.072*t),.649*r,.913*r,h*(.418+.14*t),tint(c,.83+.242*t),2,0,-a)
+   }
+   for(let k=0;k<3;k++){
+    const a=k*2*PI/3+x*.641,d=.339*r,f=.5+.5*sin(a*.736+x*7)
+    B(d*cos(a),d*sin(a),h*.615,.811*r,.927*r,h*(.182+.14*f),tint(c,.983+.162*f),2,0,-a)
+   }
+   B(.113*r,.06*r,.697*h,.773*r,.758*r,.244*h,tint(c,1.131),2,0,.173+x*.127)
+   soft(0,0,1.861*r,1.723*r,0,.473)
+  },y)
+ }
+ for(const q of [
+  [-11.647,5.703,.537,.924,0x426339],[-12.34,4.717,.39,.644,0x3d653c],[-12.91,4.139,.375,.632,0x3c5e35],
+  [-12.262,3.638,.531,.929,0x5b7f3c],[-11.537,2.59,.551,.895,0x568540],[-9.383,3.805,.592,.831,0x446a31],[-10.537,5.604,.349,.476,0x4d7039],[-9.418,5.279,.408,.664,0x536f36],
+  [8.949,5.455,.337,.503,0x7a443a],[9.744,5.022,.568,.981,0x618633],[10.704,4.456,.396,.665,0x668832],
+  [11.314,3.426,.497,.841,0x526e35],[11.668,2.564,.396,.724,0x5a8139],[10.985,2.327,.428,.792,0x426537],[9.416,1.786,.388,.749,0x577739],[9.281,2.548,.403,.688,0x53733b]
+ ])shrub(...q)
+ // A narrow, multi-stemmed shrub rises behind the burgundy mound.
+ const y=ground(9.081,4.648)
+ for(const s of [-1,1]){
+  overheadBar(9.081,4.648,y,9.081+s*.146,4.604,y+1.736,.053,0x765035)
+  B(9.081+s*.121,4.61,y+1.136,.405,.546,.773,s<0?0x537637:0x759347,2,0,s*.244)
+ }
+ B(9.103,4.594,y+1.743,.535,.521,.473,0x789942,2,0,.294)
+ for(let i=0;i<6;i++){
+  const a=i*2.513,u=9.081+.253*cos(a),v=4.619+.231*sin(a),k=.754+.201*i
+  overheadBar(9.081,4.648,y+k-.247,u,v,y+k+.078,.028,0x735136)
+  B(u,v,y+k,.351,.284,.326,tint(0x789a49,.783+.071*i),2,0,a)
+ }
+ // The iron covers in the grass have a pale concrete surround.
+ for(const [x,z,r] of [[-12.543,5.626,.225],[-10.038,5.652,.168],[12.406,2.923,.206],[12.991,2.858,.24],[11.162,4.855,.193],[17.735,-.517,.221]]){
+  const h=ground(x,z)+.038
+  const point=(i,d,y)=>[...dot(x+d*cos(i*PI/6),z+d*sin(i*PI/6)),y]
+  for(let i=0;i<12;i++){
+   const p=point(i,r,h),q=point(i+1,r,h),u=point(i,r*.801,h+.005),v=point(i+1,r*.801,h+.005)
+   site.quad(p,q,point(i+1,r,-.012),point(i,r,-.012),0x928676,91,2,false)
+   site.quad(p,u,v,q,0xc8beac,91,2,false)
+   site.tri(u,v,[...dot(x,z),h+.005],0x575955,91,2,false)
+  }
+  for(const d of [-.442,.442])B(x+r*d,z,h+.005,.061,.022,.009,0x343732,6)
+ }
+ const lid=ground(-12.326,6.225)
+ B(-12.326,6.225,lid-.024,.564,.459,.067,0x978e7b,6)
+ B(-12.326,6.225,lid+.043,.521,.418,.011,0xc0baa8,6)
+ for(const d of [-.159,.159])B(-12.326+d,6.225,lid+.054,.078,.023,.006,0x6c6156,6)
 }
 
 // The three outdoor lightwells have unequal clear widths. The east one
