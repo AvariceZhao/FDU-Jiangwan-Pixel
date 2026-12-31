@@ -58,11 +58,18 @@ function jwGroundFlora(site){
   const soil=tint(rnd()<.37?0x886445:0x78573c,.91+.16*rnd())
   const rise=(.055+s*.159)*(.87+.36*rnd())
   const peak=[x,z,y+rise],ring=[]
+  // A diagonal of a cut corner can pass between the coarse compass
+  // probes above. Fit each tip separately against the real paving.
+  function toe(u,v,d,margin){
+   while(d>.39*s&&finish(x+u*d,z+v*d,margin)<0)d*=.839
+   return d
+  }
   // A worn patch on the near side and an uneven, lower tail on the other.
   // Bury the edge by a few millimetres rather than adding a vertical skirt.
   for(let i=0;i<n;i++){
    const t=a+(i+.31*(rnd()-.5))*TAU/n,d=r*(.786+.147*rnd()+.065*cos(t-a))
-   const u=x+cos(t)*d,v=z+sin(t)*d
+   const reach=toe(cos(t),sin(t),d,.061)
+   const u=x+cos(t)*reach,v=z+sin(t)*reach
    ring.push([u,v,site.level(u,v)-.007])
   }
   for(let i=0;i<n;i++)site.tri(peak,ring[i],ring[(i+1)%n],tint(soil,.93+.131*rnd()),88,0,false)
@@ -71,7 +78,8 @@ function jwGroundFlora(site){
   const roots=h>7.5?3:2
   for(let i=0;i<roots;i++){
    const t=a+i*TAU/roots+.67*(rnd()-.5),dx=cos(t),dz=sin(t)
-   const d=r*(.64+.214*rnd()),g=min(.162,s*(.19+.09*rnd()))
+   const reach=r*(.64+.214*rnd()),g=min(.162,s*(.19+.09*rnd()))
+   const d=toe(dx,dz,reach,g*.919)
    const u=x+d*dx,v=z+d*dz
    const start=y+rise+s*(.23+.18*rnd()),end=site.level(u,v)+g*.057
    const length=d-.301*s,dy=end-start
@@ -99,6 +107,7 @@ function jwGroundFlora(site){
   }
  }
  if(flat)return
+ for(const tree of current.groveTrees||[])jwRootFlare(site,reserved,tree)
  // Include the raised planting collars as masks even though only trees
  // rooted in unbuilt ground receive the general soil and buttress pass.
  for(const t of current.groveTrees||[])if(!t[9]&&abs(t[8])<.4){
@@ -106,6 +115,55 @@ function jwGroundFlora(site){
   index([t[0],t[1],r],r+.3,r+.3)
  }
  current.meadow=jwMeadow(site.level,reserved,finish)
+}
+
+// Fit a collar to the actual turf under unframed trees. The old level
+// roots sank into raised lawns and extended through the nearest cut stone.
+function jwRootFlare(site,reserved,tree){
+ const [x,z,,h,,s,bark,,base,town,wall,roots]=tree
+ if(town||roots||wall||tree.soil||h<4||s<.167||Math.abs(base)>.038||!onCampus(x,z))return
+ const {sin,cos,min,max,hypot,atan2,abs,imul,round}=Math
+ const turf=site.cover(x,z)
+ if(turf<0||!turf&&!jwGrass(x,z)||reserved(x,z,s*.59))return
+ let state=imul(round(x*109),0x9e3779b1)^imul(round(z*117),0x85ebca6b)
+ const rnd=()=>((state=imul(state,1664525)+1013904223>>>0)/4294967296)
+ const floor=site.level(x,z),a=TAU*rnd(),N=8+(rnd()*4|0),lip=[]
+ const wide=min(.91,.135+s*(.96+.354*rnd()))
+ const top=floor+.026+s*(.077+.092*rnd())
+ const shade=tint(rnd()<.23?0x966339:0x775539,.812+.323*rnd())
+ for(let i=0;i<N;i++){
+  const t=a+TAU*(i+.37*(rnd()-.5))/N,u=cos(t),v=sin(t)
+  let reach=wide*(.847+.243*rnd()+.087*cos(2*t-a))
+  // Leave a small margin to the face of the kerb. On a graded patch
+  // ignore the older flat survey, which can still contain the former road.
+  while(reach>.32*s){
+   const m=x+(reach+.093)*u,n=z+(reach+.093)*v
+   if(site.cover(m,n)===turf&&(turf||jwGrass(m,n))&&site.cover(x+reach*u,z+reach*v,.058)===turf&&
+      site.cover(x+reach*.74*u,z+reach*.74*v)===turf&&abs(site.level(m,n)-floor)<.138)break
+   reach*=.819
+  }
+  const m=x+reach*u,n=z+reach*v
+  lip.push([m,n,site.level(m,n)-.008])
+ }
+ const near=tree[11]=[],peak=[x,z,top]
+ for(let i=0;i<N;i++)site.tri(peak,lip[i],lip[(i+1)%N],tint(shade,.917+.163*rnd()),88,0,false)
+ function limb(p,q,w,color){
+  const dx=q[0]-p[0],dz=q[1]-p[1],dy=q[2]-p[2]
+  near.push((p[0]+q[0])*.5,(p[1]+q[1])*.5,(p[2]+q[2])*.5,
+   hypot(dx,dz,dy)+w*.21,w,w,color,overheadSteel,atan2(dy,hypot(dx,dz)),atan2(-dz,dx),0)
+ }
+ const n=h>9.1?4:3
+ for(let i=0;i<n;i++){
+  const [m,k,end]=lip[round((i+.147*rnd())*N/n)%N]
+  const d=hypot(m-x,k-z),u=(m-x)/d,v=(k-z)/d
+  if(d<s*.763)continue
+  const w=min(.147,s*(.19+.087*rnd())),reach=d*(.829+.132*rnd())
+  const heel=reach*.73+s*.067,rise=top+s*(.28+.49*rnd())
+  const bend=(rnd()-.5)*.71*w,shade=tint(bark,.752+.206*rnd())
+  const joint=[x+u*heel+v*bend,z+v*heel-u*bend,end+.31*(top-end)+.257*w]
+  limb([x+u*s*.364,z+v*s*.364,rise],joint,w,shade)
+  limb(joint,[x+u*reach,z+v*reach,end+.135*w],w*.727,tint(shade,.91))
+ }
 }
 
 // One small patch mesh, with a bounded ring of cache cells around the eye.

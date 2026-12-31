@@ -923,6 +923,7 @@ function jwRingVerge(site){
 // wall remains behind these faces at the deck and bridge cutouts.
 function jwShoreGrades(site){
  const {min,max,hypot,abs,sin}=Math
+ const mathBank=[]
  for(let j=0;j<2;j++){
   const loop=current.jwBanks[j],depth=j?jwLotusY:jwLakeY
   // The two sports bridges share a narrow canal. Sample its short
@@ -1074,6 +1075,7 @@ function jwShoreGrades(site){
     // a jetty return. Their feet lie on the same two triangles as the bank.
     const [x,z]=a[2],phase=sin(x*.52-z*.613)+.74*sin(z*.318+x*.241)
     if(brook(x,z)&&prev.soft&&cur.soft)jwBrookRushes(site,a,b)
+    if(!j&&x>1037&&x<1104&&z>584&&z<611&&prev.soft&&cur.soft)mathBank.push([a,b])
     // Low growth stays in pockets along the quieter reaches. Keep the
     // gate crossings, ramp ends and trampled bank open to the water.
     if(arm(x,z)&&x+.5*z<972&&z>726&&z<894&&prev.soft&&cur.soft)jwWestBrush(site,a,b)
@@ -1103,7 +1105,98 @@ function jwShoreGrades(site){
    prev=cur
   }
  }
+ jwMathBank(site,mathBank)
 }
+
+// At the Shanghai Center for Mathematical Sciences the low stone
+// bollards follow the grass brow. Both footings and reed clumps sit
+// on the actual bank triangles, outside the strip used for walking.
+function jwMathBank(site,rows){
+ if(!rows.length)return
+ const {sin,cos,min,max,atan2}=Math
+ function point(a,b,k,t,f){
+  const m=min(t,f)
+  return [0,1,2].map(i=>a[k][i]*(1-max(t,f))+a[k+1][i]*(f-m)+b[k+1][i]*m+b[k][i]*(t-m))
+ }
+ const start=rows[0][0][2][3],length=rows[rows.length-1][1][2][3]-start
+ const spans=Math.round(length/2.94),iron=0x343c38
+ let n=0,prev
+ for(let i=0;i<=spans;i++){
+  const station=start+length*(i/spans)
+  while(n+1<rows.length&&rows[n][1][2][3]<station)n++
+  const [a,b]=rows[n],t=(station-a[2][3])/(b[2][3]-a[2][3])
+  const [x,z,y]=point(a,b,2,t,.263),yaw=atan2(a[2][1]-b[2][1],b[2][0]-a[2][0])
+  at(x,z,yaw,()=>{
+   B(0,0,-.213,.291,.291,.327,0x9b876c,6)
+   B(0,0,.112,.246,.246,.776,i%3===1?0xbca383:0xb59b7e,6)
+   B(0,0,.882,.253,.253,.026,0x897961,6)
+   B(0,0,.907,.279,.279,.067,0xd1bc98,6)
+   B(0,0,.973,.228,.228,.018,0xdccaa9,6)
+   if(i)B(-.137,0,.701,.063,.076,.081,iron,6)
+   if(i<spans)B(.137,0,.701,.063,.076,.081,iron,6)
+  },y)
+  if(prev){
+   const [u,v,h]=prev,angle=atan2(v-z,x-u)
+   const cable=f=>[u+(x-u)*f,v+(z-v)*f,h+(y-h)*f+.752-.739*f*(1-f)]
+   let p=cable(.044)
+   for(let k=1;k<=6;k++){
+    const q=cable(.044+.152*k)
+    overheadBar(...p,...q,.029,iron)
+    p=q
+   }
+   // Pale plaques hang from a few bays, as in the lake-facing view.
+   if(i%4===1){
+    const [cx,cz,cy]=cable(.5)
+    at(cx,cz,angle,()=>{
+     B(0,0,-.229,.31,.033,.196,0x817e68,6)
+     B(0,0,-.219,.29,.042,.176,0xe1dec7,6)
+     for(const d of [-.106,.106])B(d,0,-.047,.014,.026,.067,iron,6)
+    },cy)
+   }
+  }
+  prev=[x,z,y]
+ }
+ // Wide fans below the willows give way to taller, seed-bearing rushes
+ // at the bends. Keep openings facing the entrance and the open lake.
+ for(const [a,b] of rows){
+  const d=b[2][3]-a[2][3],count=Math.ceil(d/.594)
+  for(let i=0;i<count;i++){
+   const p=a[2][3]+d*(i+.5)/count
+   const t=(i+.5+.234*sin(p*5.743))/count,f=.447+.326*sin(p*4.617)
+   const [x,z,top]=point(a,b,3,t,f),y=top-.052
+   const clump=max(0,.78*sin(.514*p)+.336*sin(.838*p)+.194*sin(1.532*p))
+   if(clump<.09&&sin(3.413*p)<-.39)continue
+   const h=.591+.861*clump+.135*sin(8.181*p)
+   const c=sin(p*.567)>.26?0x637d36:sin(p*.319)>.09?0x517841:0x467047
+   // Low mats of leaves break up the dark, wet edge beneath the reeds.
+   if(sin(2.961*p)+.741*cos(.482*p)>-.514){
+    const yaw=atan2(a[2][1]-b[2][1],b[2][0]-a[2][0])
+    const [u,v,g]=point(a,b,3,t,.709+.23*sin(4.493*p)),r=.412+.17*sin(5.718*p)
+    const lean=sin(p*4.894)
+    B(u,v,g-.113,(1.452+.391*lean)*r,r*.869,.613*r,tint(c,.963),2,0,yaw+lean*.323)
+    if(lean<.416)B(u+.136*lean,v,g+.007,1.178*r,.764*r,(.63-.221*lean)*r,tint(c,1.162),2,0,yaw-.402*lean)
+   }
+   for(let k=0;k<4;k++){
+    const dir=3.764*p+2.413*k,r=.5+.5*sin(dir*1.819)
+    jwReedBlade(x,z,y,h*(.727+.294*r),.044+.031*r,.105+.125*k,dir,tint(c,.895+.388*r))
+   }
+   for(let k=0;k<7;k++){
+    const dir=p*3.836+k*2.514,u=cos(dir),v=sin(dir),spread=.31+.16*sin(3.16*p+1.732*k)
+    const tip=[x+u*spread,z+v*spread,y+h*(.581+.212*sin(4.31*p+k))]
+    const left=[x-.093*v,z+.093*u,y],right=[x+.093*v,z-.093*u,y]
+    const c1=[x+u*spread*.423,z+v*spread*.423,y+.403*h]
+    site.tri(left,right,c1,tint(c,1.038+.139*sin(dir)),91,6,false)
+    site.tri(left,c1,tip,tint(c,1.137+.191*sin(dir)),91,6,false)
+    site.tri(right,c1,tip,tint(c,.892+.131*sin(dir)),91,6,false)
+   }
+   if(clump>.54&&sin(5.158*p)>.048){
+    B(x,z,y,.024,.027,h*1.076,0x979356,77,.88)
+    B(x,z,y+h*1.068,.051,.052,h*.136,0x947046,77,.58)
+   }
+  }
+ }
+}
+
 // The quay has a sloping lawn behind its short stone wall. The six bays
 // share the same stairs, kerbs and surface height as the walking sampler.
 function jwQuayLawns(site){

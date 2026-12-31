@@ -106,7 +106,7 @@ function jwGarden(){
  cache(923.5,797.5,3.2,3.2,1,0,true)
  cache(1003.8,631.5,5.5,9.5,cos(18*rad),sin(18*rad))
  cache(990.5,386.5,2.6,2.6,1,0,true)
- // Reserve Wave 4 landmarks: Wu Zhengyi statue, Motto boulder, Track dugouts/scoreboard/fitness
+ // Reserve Wave 4 landmarks: Wu Zhengkai memorial, Motto boulder, Track dugouts/scoreboard/fitness
  cache(926.5,763.5,3.2,3.2,1,0,true)
  cache(878.5,760.5,3.2,2.2,1,0,true)
  cache(672.6,818.0,2.8,2.8,1,0,true)

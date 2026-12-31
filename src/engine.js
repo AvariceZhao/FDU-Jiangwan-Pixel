@@ -8,7 +8,7 @@ function canvas(w,h=w){let c=document.createElement('canvas');c.width=w;c.height
 const rgb=c=>[(c>>16)/255,(c>>8&255)/255,(c&255)/255],color=c=>V(...rgb(c)),hx=c=>'#'+c.toString(16).padStart(6,'0')
 function tint(c,b){return (min(255,(c>>16)*b)<<16)+(min(255,((c>>8)&255)*b)<<8)+floor(min(255,(c&255)*b))}
 const stage=$('gl'),sky=$('sky'),world=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,1,4600),tiny=()=>innerWidth<705, mobile=matchMedia('(pointer:coarse)').matches,less=matchMedia('(prefers-reduced-motion)').matches
-let renderer,shadow,sm,rt,post,quadCam,mainMat,depthMat,terrainMat,lightCam
+let renderer,shadow,sm,rt,post,quadCam,mainMat,depthMat,leafDepthMat,terrainMat,lightCam
 let W=innerWidth,D=innerHeight,ratio,now=0,stepTime=0,dirty=true,frames=0,site=0,tod=0,season=2,rain=false,reduce=less,flat=false,current,spots,by,visible=true
 const moods=[
  {name:'晨光',time:'08:30',sun:[-520,700,435],ambient:[.745,.784,.843],direct:[.355,.319,.262],sky:['#99d4df','#d9efdd','#fff1cc'],cloud:'#fffdf2',sky2:'#f9edcf'},
@@ -78,6 +78,9 @@ function initGPU(){
  lightCam=new T.OrthographicCamera(-800,800,800,-800,5,3500)
  depthMat=new T.ShaderMaterial({colorWrite:false,side:T.DoubleSide,vertexShader:jwSunVS,fragmentShader:'void main(){gl_FragColor=vec4(0.);}'})
  depthMat.defaultAttributeValues.pairedFace=[0]
+ leafDepthMat=new T.ShaderMaterial({colorWrite:false,side:T.DoubleSide,defines:{JW_LEAF_CAST:1},
+  uniforms:{quarter:uni.quarter},vertexShader:jwSunVS,fragmentShader:jwLeafShadowFS})
+ Object.assign(leafDepthMat.defaultAttributeValues,{pairedFace:[0],tone:[0,0,0,0],code:[0,0,0]})
  let mat=d=>new T.ShaderMaterial({defines:d,uniforms:uni,vertexShader:vs,fragmentShader:fs})
  mainMat=mat({JW_FACE_PAIRS:1});terrainMat=mat({LANDING:1})
  mainMat.defaultAttributeValues.pairedFace=[0]
@@ -180,7 +183,7 @@ function jwWalkLight(cam){
   const prev=renderer.getRenderTarget()
   renderer.setRenderTarget(walkShadow)
   lodView(walkSun,'near');trimWorld(walkSun)
-  world.overrideMaterial=depthMat
+  world.overrideMaterial=leafDepthMat
   renderer.render(world,walkSun)
   world.overrideMaterial=null
   renderer.setRenderTarget(prev)
@@ -218,11 +221,45 @@ const jwPairGL=`
     }
   }
 `
+const jwHashGL=`float hash(vec2 p){
+ vec3 p3=fract(vec3(p.xyx)*.1031);
+ p3+=dot(p3,p3.yzx+33.33);
+ return fract((p3.x+p3.y)*p3.z);
+}`
+// Only use alpha rejection for the small cached shadow near a pedestrian.
+// The whole-campus map keeps its inexpensive opaque caster pass.
+const jwLeafShadowFS=`
+varying vec2 st;
+flat in vec2 panelSize;
+flat in vec2 patchLeaf;
+uniform float quarter;
+${jwHashGL}
+${jwLeafMaskGL()}
+void main(){
+ if(patchLeaf.x==1.||patchLeaf.x==2.)leafMask(patchLeaf.x,patchLeaf.y);
+ gl_FragColor=vec4(0.);
+}`
 const jwSunVS=`
 attribute float pairedFace;
+#ifdef JW_LEAF_CAST
+attribute vec4 tone;
+attribute vec3 code;
+varying vec2 st;
+flat out vec2 panelSize;
+flat out vec2 patchLeaf;
+#endif
 void main(){
   vec4 p=vec4(position,1.);
+  #ifdef JW_LEAF_CAST
+  patchLeaf=vec2(0.);st=uv;panelSize=vec2(1.);
+  #endif
   #ifdef USE_INSTANCING
+  #ifdef JW_LEAF_CAST
+  if(tone.w==1.||tone.w==2.){
+   patchLeaf=vec2(tone.w,code.y);
+   panelSize=vec2(length(abs(normal.x)>.5?instanceMatrix[2].xyz:instanceMatrix[0].xyz),length(abs(normal.y)>.5?instanceMatrix[2].xyz:instanceMatrix[1].xyz));
+  }
+  #endif
   vec3 n=normal;
 ${jwPairGL}
   p=instanceMatrix*p;
@@ -306,11 +343,7 @@ uniform mat4 depthMatrix;
 uniform vec3 hazeCol;
 uniform float texel,night,wet,ice,haze,time,quarter,activeID,pickID,preview,roaming;
 uniform vec3 ambient,sunColor,sunDir;
-float hash(vec2 p){
- vec3 p3=fract(vec3(p.xyx)*.1031);
- p3+=dot(p3,p3.yzx+33.33);
- return fract((p3.x+p3.y)*p3.z);
-}
+${jwHashGL}
 float shade(vec3 p){
  // Compare each filter tap against its own point on the receiver. Using
  // the central depth for all nine taps drew diagonal bands on broad roofs.
@@ -838,6 +871,16 @@ void main(){
         if(line>.248&&line<.317)c=vec3(.461,.503,.548);
        }
      }
+   }else if(v==-135.){
+     // Fine dressed granite without the deep seams of facade panels.
+     vec2 p=abs(n.y)>.7?wp.xz:vec2(dot(vec2(n.z,-n.x),wp.xz),wp.y);
+     float footprint=max(fwidth(p.x),fwidth(p.y));
+     float coarse=hash(floor(p*19.))-.5;
+     float grit=hash(floor(p*92.))-.5;
+     c*=1.+.078*coarse*(1.-smoothstep(.019,.061,footprint))
+          +.223*grit*(1.-smoothstep(.005,.019,footprint));
+     c*=1.-.153*wet;
+     sn=.82*top*ice;
    }else if(v==-132.){
      vec2 p=vec2(wp.x+.653*wp.z,wp.y-.42*wp.z);
      float broad=hash(floor(p*9.));

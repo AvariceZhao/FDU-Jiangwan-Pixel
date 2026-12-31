@@ -113,26 +113,41 @@ function makeFloorField(){
   }
  }
 }
+// Keep the notches and gaps in a leaf cluster in the same place for the
+// main view and its projected shadow. No world-space noise or time offset.
+function jwLeafMaskGL(){return `
+vec3 leafMask(float k,float v){
+ vec2 p=st*max(vec2(2.),floor(panelSize*(k==1.?6.26:4.3)+.5));
+ vec2 coarse=st*max(vec2(1.),floor(panelSize*2.03+.45));
+#ifdef JW_LEAF_CAST
+ const float fade=1.;
+#else
+ vec2 dx=fwidth(p);
+ float fade=1.-smoothstep(.21,1.85,max(dx.x,dx.y));
+#endif
+ float leaf=hash(floor(p)+floor(v*81.));
+ float chunk=hash(floor(coarse)+floor(v*17.)+.1);
+ vec2 side=abs(st-.5)*2.;
+ float rim=.835*max(side.x,side.y)+.389*min(side.x,side.y);
+ float flush=k==1.&&v>=.24?(quarter<.5?1.:quarter>1.5?.79:0.):0.;
+ float cut=k==1.?.972-.053*flush:1.091;
+ if(k==1.&&fade>.17&&chunk+leaf*.67<(.045+.268*smoothstep(.24,1.,rim)+.118*flush)*fade)discard;
+ if(fade>.09&&rim>cut+(leaf-.46)*.219+(chunk-.5)*.232+.177*(1.-fade))discard;
+ return vec3(leaf,chunk,fade);
+}`}
+
 function jwMaterialGL(){return `
 uniform sampler2D tLampField;
 uniform sampler2D tFloor;
 uniform vec3 floorXY[${jwFloorSlices.length}];
 #ifndef LANDING
+${jwLeafMaskGL()}
 // Hard little clusters of 10-25 cm pixels break up the outline of a crown.
 // Indexing by the face makes the pattern stay put when the viewer moves.
 vec3 canopyInk(vec3 c,vec3 n,float k,float v,float top){
- vec2 p=st*max(vec2(2.),floor(panelSize*mix(4.3,7.8,step(k,1.1)*.56)+.5));
+ vec3 mask=leafMask(k,v);
+ float leaf=mask.x,chunk=mask.y,fade=mask.z;
  vec2 coarse=st*max(vec2(1.),floor(panelSize*2.03+.45));
- vec2 dx=fwidth(p);
- float fade=1.-smoothstep(.21,1.85,max(dx.x,dx.y));
- float leaf=hash(floor(p)+floor(v*81.));
- float chunk=hash(floor(coarse)+floor(v*17.)+.1);
- vec2 side=abs(st-.5)*2.;
- float rim=.78*max(side.x,side.y)+.385*min(side.x,side.y);
- float flush=k<1.5&&v>=.24?(quarter<.5?1.:quarter>1.5?.79:0.):0.;
- float cut=step(1.5,k)<.5?.995-.057*flush:1.043;
- if(flush*fade>.11&&rim>.52&&chunk+leaf*.67<flush*.219)discard;
- if(fade>.09&&rim>cut+(leaf-.46)*.18+(chunk-.5)*.183+.155*(1.-fade))discard;
  float chips=step(.61,leaf)*.075-step(.763,chunk)*.107;
  float contour=1.-smoothstep(.086,.82,length(fwidth(coarse)));
  float level=.872+.21*top+.117*floor(st.y*4.001)*.25-.055*step(.19,-n.y);

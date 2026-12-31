@@ -1675,33 +1675,114 @@ function jwCampusLife(site){
  roadHydrant(652.0,686.5)  // Gate 5 interior roadside
  roadHydrant(844.9,575.2)  // Law Bldg rear corner
 
- // D. Lotus Pond East · Academician Wu Zhengyi Seated Bronze Statue (吴征镒院士铜像)
- // Verified directly in archive 27_荷花池与大草坪/增补_东侧大师林吴征镒院士铜像
- ;(function wuZhengyiStatue(){
-  const wx=926.5,wz=763.5
-  at(wx,wz,atan2(-1,.08),()=>{
-   const gy=max(0,jwGroundHeight(wx,wz))
-   soft(0,0,3.2,3.4,0,.95)
-   // Curved lush evergreen backdrop shrubs
-   for(let i=-2;i<=2;i++){
-    const a=i*.42
-    B(-sin(a)*1.35-.65,cos(a)*1.35,gy,.78,.72,.68+.14*abs(i),i%2?0x3a6432:0x4b7837,2)
+ // D. 荷花池东侧大师林，吴征铠院士铜像。复旦大学 2026-04-27 揭幕报道。
+ // The bronze and its two gilt lines face the adjacent paved walk.
+ ;(function wuZhengkaiMemorial(){
+  const x=926.5,z=763.5
+  at(x,z,atan2(1,.171),()=>{
+   const grade=(u,v)=>site.level(...dot(u,v))
+   const y=max(...duo.flatMap(s=>duo.map(t=>grade(s*.557,t*.501))))+1.014
+   soft(0,0,2.717,2.369,0,.973)
+   // Single dressed block set into the sloping turf, with a narrow bevel.
+   B(0,0,y-1.402,1.131,1.017,1.394,0xa7998e,6,-135)
+   B(0,0,y-.009,1.115,1.001,.009,0xc7baaf,6,-135)
+   lettering(.004,.493,y-.357,'吴征铠',.415,.145,0x68401c,false,false,true)
+   lettering(0,.496,y-.352,'吴征铠',.415,.145,0xffdc71,false,false,true)
+   lettering(0,.496,y-.488,'(1913–2007)',.467,.074,0xffdc71)
+
+   at(0,0,0,()=>{
+    const umber=0x714a36,deep=0x442e28,base=0x91614a,lit=0xab7957,edge=0xc39770
+    function cast(u,v,h,w,d,t,c){B(u,v,h,w,d,t,c,6)}
+    // The seat returns up the back and the arms as one rough bronze casting.
+    cast(0,-.012,0,.758,.853,.052,deep)
+    cast(0,-.017,.044,.749,.839,.097,umber)
+    cast(0,-.258,.126,.733,.347,.443,base)
+    cast(0,-.272,.539,.681,.266,.111,umber)
+    cast(0,-.351,.393,.609,.123,.292,base)
+    cast(.021,-.38,.517,.496,.077,.186,lit)
+    for(const s of duo){
+     for(let j=0;j<4;j++){
+      const u=s*(.308+.012*cos(j*2)),h=.532-.105*j+(.041*s)
+      cast(u,-.324+.196*j,.106,.151,.208,h,tint(base,.871+.099*sin(j*1.79+s)))
+      cast(u,-.329+.196*j,.103+h,.121,.169,.023,tint(lit,.863+.039*j))
+     }
+     cast(s*.137,.193,.119,.251,.418,.111,umber)
+     cast(s*.138,.285,.202,.224,.188,.061,base)
+    }
+    // Jacket, folded lapels, cuffs and hands resting together.
+    cast(0,-.003,.158,.467,.403,.562,umber)
+    cast(0,-.014,.424,.512,.404,.398,base)
+    cast(0,-.053,.719,.557,.33,.178,base)
+    cast(0,-.052,.876,.398,.306,.058,lit)
+    for(const s of duo){
+     cast(.264*s,.003,.686,.111,.273,.175,base)
+     cast(.233*s,.011,.854,.102,.227,.042,lit)
+     cast(.312*s,.007,.653,.044,.217,.154,tint(base,.937))
+     cast(.252*s,.064,.496,.153,.284,.213,umber)
+     cast(.231*s,.141,.428,.15,.189,.126,base)
+     overheadBar(.236*s,.166,.507,.127*s,.281,.379,.124,s<0?base:lit)
+     overheadBar(.132*s,.28,.379,.091*s,.329,.353,.106,umber)
+     cast(s*.047,.372,.269+.007*s,.113,.121,.093,lit)
+     cast(s*.028,.41,.346+.006*s,.055,.065,.026,edge)
+     for(let k=0;k<3;k++)cast(.047*s,.431,.275+.024*k+.009*s,.093,.026,.021,k===1?base:lit)
+     overheadBar(.109*s,.19,.796,.009,.21,s<0?.522:.579,.034,lit)
+     overheadBar(.118*s,.167,.908,.077*s,.183,.802,.053,edge)
+     overheadBar(.126*s,.185,.822,.081*s,.186,.749,.051,lit)
+     if(s>0)cast(.175,.191,.683,.101,.022,.018,lit)
+    }
+    cast(0,.197,.653,.045,.03,.196,deep)
+    cast(0,.197,.845,.069,.028,.054,umber)
+    for(const h of [.457,.563])cast(.036,.219,h,.019,.016,.018,edge)
+
+    cast(.002,-.041,.871,.174,.207,.125,umber)
+    cast(0,.018,.935,.15,.216,.117,lit)
+    cast(0,-.007,.992,.208,.232,.201,lit)
+    cast(0,-.03,1.029,.226,.211,.15,base)
+    cast(0,.105,.981,.143,.041,.064,base)
+    cast(0,.117,1.037,.173,.024,.057,lit)
+    cast(0,.126,1.041,.039,.042,.08,edge)
+    cast(0,.136,1.044,.05,.036,.022,lit)
+    cast(0,.117,1.031,.052,.022,.014,umber)
+    cast(0,.131,1.017,.079,.007,.008,umber)
+    cast(0,.115,1.013,.058,.034,.007,lit)
+    cast(0,.126,.975,.088,.015,.028,lit)
+    // Thin cast spectacle rims and the raised parting along the crown.
+    for(const s of duo){
+     cast(s*.118,.001,1.041,.027,.052,.067,lit)
+     cast(s*.059,.115,1.093,.07,.023,.037,lit)
+     cast(s*.052,.129,1.1,.031,.008,.009,deep)
+     cast(s*.079,.021,.958,.025,.127,.047,base)
+     for(const t of duo){
+      cast(s*.059,.144,1.107+t*.026,.091,.012,.009,deep)
+      cast(s*.059+t*.042,.144,1.084,.008,.012,.051,deep)
+     }
+     cast(.114*s,.076,1.118,.009,.143,.011,deep)
+     cast(.059*s,.119,1.149,.085,.018,.016,edge)
+     cast(s*.102,-.021,1.113,.024,.149,.071,umber)
+    }
+    cast(0,.148,1.114,.031,.015,.009,deep)
+    cast(0,-.024,1.173,.233,.263,.048,umber)
+    cast(0,-.138,1.112,.197,.029,.079,umber)
+    cast(0,-.026,1.172,.224,.275,.009,lit)
+    cast(0,-.022,1.214,.206,.219,.027,base)
+    cast(-.014,-.031,1.239,.164,.153,.017,lit)
+    for(let j=-3;j<=3;j++)cast(j*.029,.088-.003*j*j,1.203,.014,.044,.016,lit)
+   },y)
+   // Shrubs belong on the grove side, clear of both inscription and path.
+   for(let j=-3;j<=3;j++){
+    const u=j*.722+.083*sin(j*4.493),v=-2.331+.052*j*j-.118*cos(4.193*j)
+    const h=1.213+.252*cos(1.541*j)+.178*sin(j)+.133*sin(j*.731),a=grade(u,v),leaf=j%2?0x49743b:0x385c38
+    soft(u,v,1.344,1.432,0,.79)
+    B(u,v,a-.142,.942,.921,h+.132,tint(leaf,.761),2)
+    B(u+.044,v-.079,a+.384,.913,.918,h-.188,leaf,2)
+    B(u-.094,v-.092,a+h+.163,.749,.772,.196,tint(leaf,1.129),2)
+    B(u-.183,v+.232,a+.063,.756,.694,h*.593,tint(leaf,.913),2)
+    if(j%2===0)B(u+.311,v+.327,a+h*.278,.527,.484,h*.722,tint(leaf,1.146),2)
+    if(j===-1||j===2){
+     B(u+.127,v-.522,a+.271,1.041,.831,1.637,tint(leaf,.825),2)
+     B(u+.198,v-.466,a+1.764,.734,.716,.397,leaf,2)
+    }
    }
-   // Pale-grey carved granite pedestal
-   B(0,0,gy,1.56,1.56,.14,0xbfbcb2,12)
-   B(0,0,gy+.14,1.16,1.12,.92,0xcac7bd,12)
-   B(0,0,gy+1.06,1.24,1.18,.08,0xd8d5cb,6)
-   lettering(0,.575,gy+.62,'吴征镒',.64,.20,0x403b35,false,false)
-   // Seated bronze figure on scholar rock plinth
-   const bz=0x7c5032,bzDk=0x5c3a24
-   B(-.06,-.12,gy+1.14,.74,.68,.46,bzDk,6) // seat block
-   B(0,.02,gy+1.52,.62,.42,.56,bz,6)      // torso
-   for(const s of duo){
-    B(s*.18,.34,gy+1.18,.18,.28,.38,bzDk,6) // legs & feet
-    B(s*.36,.06,gy+1.66,.16,.24,.34,bz,6)   // arms
-   }
-   B(0,.06,gy+2.08,.28,.30,.32,0x8b5d3c,6) // head
-   B(0,.04,gy+2.34,.29,.30,.08,bzDk,6)     // hair
   })
  })()
 

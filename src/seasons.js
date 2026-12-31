@@ -50,7 +50,7 @@ function jwResizeCrowns(){
    const j=i*16,fan=fans&&fans[i*3+2]
    const scale=season===0?jwSpringScale(flush[i]):jwAutumnScale(flush[i])
    // Paired fans overlap as they fold in. Preserve the original spread.
-   const q=fan?lerp(scale,1,.1):scale
+   const q=fan&&tone.array[i*4+3]!==1?lerp(scale,1,.1):scale
    const h=summer[j+5],kind=tone.array[i*4+3],v=code.array[i*3+1]
    // The stem, tip and fringe retract towards the same point at the same
    // rate. Thinning the whole strip independently would leave floating tips.
@@ -116,7 +116,7 @@ function jwGroveMeshes(put){
  for(const trees of tiles.values()){
   const bins=Array.from({length:11},()=>[]),extra=[[],[],[]]
   const town=!!trees[0][9],id=town?-1:0
-  const ground=[]
+  const ground=[],fringes=[[],[]],anchors=[]
   let groundCount=0
   for(const [x,z,y,h,r,s,bark,v,groundY,level,wall,roots] of trees){
    if(roots){ground.push(roots);groundCount+=roots.length/11}
@@ -152,6 +152,10 @@ function jwGroveMeshes(put){
    const buds=deciduous&&level!==2?[]:null
    let keepFork=h>9.75
    function tuft(p,w,depth,height,col,angle,l,support=l){
+    if(!town&&support===1&&l===0){
+     const q=jwGrovePhase(p[1],p[2],p[0])
+     w*=.87+.128*q;depth*=1.008-.146*q;height*=.721+.24*q
+    }
     let stage=l
     if(buds){
      const [x,z,y]=p
@@ -171,6 +175,31 @@ function jwGroveMeshes(put){
     const bucket=deciduous?5+2*l+(stage>l?1:0):l
     bins[bucket].push(...p,r*w,r*depth,h*height,col,1,v,angle,id)
     stats.crowns++
+    // Break up the large, flat undersides at eye level. Add stepped side
+    // shoots just to the lowest tier on each load-bearing branch. The
+    // parent's phase and point of attachment carry through the whole spray.
+    if(!town&&support===1&&l===0){
+     const a=cos(angle),b=sin(angle),dx=p[0]-x,dz=p[1]-z
+     const W=r*w,D=r*depth,H=h*height
+     const q=jwGrovePhase(p[0],p[1],p[2]),t=jwGrovePhase(p[2],p[0],p[1])
+     const sign=q<.5?1:-1,sideways=abs(dx*a-dz*b)<abs(dx*b+dz*a)
+     const face=(sideways?dx*b+dz*a:dx*a-dz*b)<0?-1:1
+     function spray(u,vv,y,w,d,g,shade,tilt){
+      const U=W*face*(sideways?vv:u),V=D*face*(sideways?u:vv)
+      const px=p[0]+U*a+V*b,pz=p[1]+V*a-U*b,py=p[2]+H*y
+      const sw=W*(sideways?d:w),sd=D*(sideways?w:d),sh=H*g
+      if(py-sh*.5<groundY+2.19)return
+      if(wall&&(px-x)*wall[0]+(pz-z)*wall[1]+wall[2]<hypot(sw,sd)*.5+.09)return
+      fringes[+deciduous].push(px,pz,py,sw,sd,sh,tint(col,shade),1,v,angle+tilt,id)
+      if(deciduous)anchors.push(...p)
+      stats.crowns++
+     }
+     spray(.511+.058*t,.188*sign,-.186-q*.177,.38,.57,.461,1.089,.223)
+     spray(.293,-sign*(.3+.113*t),-.441,.475,.367+q*.159,.286+t*.234,.928,-.216)
+     spray(.072+.18*t,sign*.413,-.509+.149*q,.326,.421,.294+t*.167,.956,.36)
+     if(t<.78)spray(.49,-sign*.376,.122,.382,.467,.584,1.106,-.297)
+     if(q>.2)spray(-.18,sign*.16,-.48-.024*q,.392,.324,.338,1.064,.42)
+    }
     return stage
    }
    const point=(a,d,t)=>{
@@ -198,10 +227,6 @@ function jwGroveMeshes(put){
    const fork=point(phi,0,.396),knee=point(phi,.104,.656),top=point(phi+.736,.13,.91)
    branch(fork,knee,s*.666,-2,dark)
    branch(knee,top,s*.32,deciduous?-2:0,bark,deciduous)
-   if(!town&&!roots&&h>7.5)for(let i=0;i<3;i++){
-    const a=phi+i*2.0944
-    branch([x,z,groundY+.72*s],[x+s*cos(a)*1.08,z+s*sin(a)*1.08,groundY+.025*s],s*.33,1,dark)
-   }
    tuft(knee,1.37,1.27,.401,0xd6d9ce,phi,0)
    tuft(top,.91,.94,.202,0xfcfff6,phi+.337,0)
    for(let i=0;i<n;i++){
@@ -252,16 +277,24 @@ function jwGroveMeshes(put){
     count.push(length/11)
     // Draw roots and seasonal grass only in the closest range, before
     // the fine twigs hidden by the summer crown. Reuse this tile's buffer.
-    if(i===3&&groundCount){parts.push(...ground);length+=groundCount*11}
+    if(i===3){
+     parts.push(...ground,fringes[0]);length+=groundCount*11+fringes[0].length
+    }
+    if(i===10){parts.push(fringes[1]);length+=fringes[1].length}
    }
    if(length){
     const arr=[].concat(...parts)
     const mesh=put(base?4:0,arr,30)
-    mesh.userData.grove=base?[count[0],count[2],count[4],count[5],count[5]]:count
-    if(!base){bounds=mesh.boundingBox;mesh.userData.groveCoarse=coarse;mesh.userData.groveGround=groundCount}
+    mesh.userData.grove=base?[count[0],count[2],count[4],count[5],length/11]:count
+    if(!base){bounds=mesh.boundingBox;mesh.userData.groveCoarse=coarse;mesh.userData.groveGround=groundCount+fringes[0].length/11}
     else {
      mesh.userData.groveSummer=[count[1],count[3],count[5]]
      mesh.userData.groveBounds=bounds
+     if(anchors.length){
+      const first=count[5],tips=mesh.userData.fans=new Float32Array(mesh.count*3)
+      tips.set(anchors,first*3)
+      for(let i=first;i<mesh.count;i++)mesh.userData.flush[i]=jwGrovePhase(tips[3*i],tips[3*i+1],tips[3*i+2])
+     }
     }
     if(town)mesh.name=base?'校外季节树冠':'校外树木'
    }
@@ -290,7 +323,7 @@ function jwGroveDetail(mesh,cam,shadowPass){
  // tree visible on the winter map, even at the full campus extent.
  if(season===3)detail=max(detail,2)
  if(season===1&&detail===4&&!deciduous)mesh.count=grove[3]+mesh.userData.groveGround
- else if(deciduous&&season===1)mesh.count=mesh.userData.groveSummer[min(detail,2)]
+ else if(deciduous&&season===1&&detail<4)mesh.count=mesh.userData.groveSummer[min(detail,2)]
  else if(!deciduous&&detail<3&&(season===1||season===3))mesh.count=mesh.userData.groveCoarse[detail]
  else mesh.count=grove[detail]
  mesh.visible=mesh.count>0

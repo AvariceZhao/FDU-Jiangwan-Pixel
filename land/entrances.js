@@ -115,6 +115,35 @@ function jwYardPalm(x,z,h,r,twist){
 }
 
 function jwMaterialCourt(site){
+ // On the materials building axis the parallel granite nosings bow away
+ // from the doors. Use the same arc for walking and for every exposed edge.
+ const bow=jwPavedYard(site,1290,432,13).pt
+ const point=(x,v,y)=>bow(x,v,y,x,v)
+ const riser=p=>[p[0],p[1],p[2],p[3],p[2]]
+ const radius=6.481,half=3.772,run=.367,rise=.141,segments=16
+ for(let j=0;j<4;j++){
+  const front=15.636-j*run,h=.063+(j+1)*rise
+  let prev
+  for(let i=0;i<=segments;i++){
+   const x=half*(2*i/segments-1)
+   const v=front-radius+Math.sqrt(radius*radius-x*x),start=j===3?11.92:v-run
+   const row=[point(x,start,h),point(x,v-.057,h),point(x,v,h),point(x,v,h-.041),point(x,v,h-rise)]
+   if(prev){
+    const tread=i%3===0?0xbeb8ac:0xbab5a9
+    site.quad(prev[1],row[1],row[0],prev[0],tread,91,0)
+    site.quad(prev[2],row[2],row[1],prev[1],0xd2c9b8,91,2)
+    for(let k=2;k<4;k++)
+     site.quad(riser(prev[k+1]),riser(row[k+1]),riser(row[k]),riser(prev[k]),k===2?0xb9b6ae:0x847f78,91,2,false)
+   }
+   if(i===0||i===segments){
+    const side=p=>[p[0],p[1],p[2],p[4],p[2]]
+    const [a,b,c,d]=[point(x,start,.054),point(x,v,.054),row[2],row[0]].map(side)
+    if(i===0)site.quad(a,b,c,d,0xa09788,91,2,false)
+    else site.quad(d,c,b,a,0xa09788,91,2,false)
+   }
+   prev=row
+  }
+ }
  const {pave,edge,pt,panel,mouth,group}=jwPavedYard(site,1287.71,441.99,13)
  // Four unequally spaced planting beds in front of the materials building.
  // The gate road cuts diagonally across the granite grid.
