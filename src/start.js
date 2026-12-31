@@ -125,7 +125,8 @@ function suspendGPU(e){
  // Three attaches dispose listeners to render targets, including cached
  // ones. Detach them while their context is lost, before a later resize
  // tries to delete the old buffers in the restored context.
- for(const target of new Set([...framebuffers.values(),rt,shadow,jwMirror?.panel]))target?.dispose()
+ for(const target of new Set([...framebuffers.values(),rt,shadow,walkShadow,jwMirror?.panel]))target?.dispose()
+ walkShadow=null;uni.tWalkShadow.value=jwShadowPlaceholder();walkShadowDirty=true
  if(trailMesh){
   trailMesh.geometry.dispose();trailMesh.material.dispose();trailMesh.dispose()
  }

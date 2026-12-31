@@ -93,51 +93,118 @@ function jwEntrances(){
   if(sub)lettering(x+w*.252,z+.365,.49,'江湾校区',w*.291,w*.069,0xffda87,false,true,true)
   cover(x,z,w,.859)
  }
- function doorWing(s){
-  // The shallow arch over the pedestrian lane has two stone borders.
-  at(s*7.389,0,H,()=>{
-   B(0,0,4.951,6.63,3.36,1.57,creamStone,stone)
-   at(0,0,0,()=>vault(6.61,1.69,3.361,creamStone,stone,9),3.31)
-   for(let j of duo)at(0,j*1.7,0,()=>{
-    at(0,0,0,()=>archTrim(6.62,1.69,.179,.186,highlight,0,11),3.31)
-    for(let y of [5.45,6.26,6.54])B(0,0,y,6.42,.191,.121,highlight)
-    lineOf(13,6.32,x=>B(x,0,5.72,.14,.086,.344,sill))
-   })
-   B(0,0,6.57,6.631,3.54,.176,highlight)
-  })
-  for(let v of duo)at(s*7.389,v*4.917,0,()=>{
-   const w=3.487
-   B(0,0,.02,w,w,7.44,creamStone,stone)
-   B(0,0,0,w+.1,w+.1,1.01,brown,stone)
-   B(0,0,7.37,3.144,3.144,1.94,creamStone,stone)
-   for(let [y,size,h,c] of [[.21,3.738,.18,brown],[.97,3.64,.128,sill],[3.149,3.708,.22,sill],[3.395,3.94,.128,highlight],[7.14,3.65,.226,sill],[7.44,3.858,.189,highlight],[7.77,3.489,.105,highlight],[9.286,3.54,.171,sill],[9.46,3.696,.105,highlight],[9.56,3.182,.159,0x866756]])B(0,0,y,size,size,h,c)
-   for(let j=0;j<4;j++)at(0,0,j*H,()=>{
-    B(0,1.755,1.051,1.44,.088,1.06,0x32506a,pane,.92)
-    for(let i=0;i<7;i++)B(0,1.754,2.1+i*.099,1.434*sqrt(1-((i+.42)/7)**2),.088,.1,0x32506a,pane,.92)
-    at(0,1.8,0,()=>archTrim(1.45,.701,.119,.129,sill,0,7),2.12)
-    B(0,1.792,.96,1.74,.219,.105,highlight)
-    for(let k of duo){
-     B(.78*k,1.8,1.06,.12,.186,1.087,sill)
-     B(1.596*k,1.736,1.129,.18,.17,5.936,highlight)
-     B(1.118*k,1.628,7.939,.453,.202,1.276,sill,stone)
-     B(1.118*k,1.628,9.052,.57,.29,.127,highlight)
+ // The four tower heads have octagonal setbacks and circular steel windows.
+ // All depths here are measured out from a tower axis, including the reveals.
+ function gateTower(s,v){
+  const ash=0xd9bf9b,cap=0xead6b5,dress=0xc1a787,rib=0xb4997c,
+        reveal=0x8e7862,dark=0x394044,glass=0x476477
+  B(0,0,.021,3.153,3.153,7.55,ash,stone)
+  for(const [y,d,h,c] of [[.052,3.663,.779,0x57453a],[.831,3.693,.065,0x98816a],
+    [2.883,3.594,.133,dress],[3.016,3.658,.097,cap],[3.113,3.539,.33,ash],
+    [3.443,3.718,.095,dress],[7.277,3.638,.163,dress],[7.44,3.771,.169,rib],
+    [7.609,3.694,.096,cap],[7.705,3.539,.17,reveal]])B(0,0,y,d,d,h,c,h>.2?stone:cornice)
+  // Four crossed strips fill an octagon. The ledges follow the clipped corners.
+  for(const [y,d,h,c] of [[7.844,3.567,.241,dress],[8.085,3.412,.704,ash],
+    [8.789,3.453,.084,dress],[8.873,3.296,.527,ash],[9.4,3.182,.103,cap],
+    [9.503,2.979,.119,dress],[9.622,2.772,.112,ash],[9.734,2.564,.104,ash],
+    [9.838,2.449,.044,reveal],[9.882,2.304,.117,dress],[9.999,2.107,.066,0x706556]]){
+   for(let j=0;j<4;j++)B(0,0,y,d,d*.4142,h+.002*j,c,cornice,0,j*PI/4)
+  }
+  for(let j=0;j<8;j++)at(0,0,j*PI/4,()=>{
+   B(0,1.004,10.051,.889,.135,.104,dress)
+   if(j%2){
+    B(0,1.681,8.013,1.061,.238,.421,ash,stone)
+    B(0,1.73,8.434,1.139,.244,.069,dress)
+    B(0,1.629,8.503,.841,.19,.597,dress,stone)
+    B(0,1.671,9.1,.91,.141,.072,cap)
+    return
+   }
+   const underSpan=v===1?j===4:j===0
+   // Arched lower sash recessed behind the granite jambs.
+   B(0,1.59,.935,1.46,.068,1.781,glass,pane,.827)
+   for(const k of duo){
+    B(k*1.22,1.641,.896,1.05,.209,1.816,ash,stone)
+    B(k*.677,1.652,1.008,.057,.172,.974,dark)
+    B(k*.231,1.65,1.019,.037,.055,.929,dark)
+    B(k*1.655,1.694,.897,.157,.149,1.975,dress,stone)
+   }
+   at(0,1.676,0,()=>vault(1.386,.712,.136,ash,stone,7),1.98)
+   B(0,1.659,2.692,3.488,.17,.192,ash,stone)
+   for(let i=0;i<8;i++){
+    const a=PI*i/8,b=PI*(i+1)/8
+    overheadBar(.674*cos(a),1.693,1.983+.68*sin(a),.674*cos(b),1.693,1.983+.68*sin(b),.088,dark)
+   }
+   B(0,1.655,1.935,1.347,.092,.063,dark)
+   B(0,1.659,1.994,.055,.077,.66,dark)
+   B(0,1.699,.899,1.488,.154,.085,0x514a41)
+   B(0,1.732,.984,1.587,.26,.072,dress)
+   // Three deep vertical slots, with independent muntins inside each slot.
+   if(!underSpan){
+    for(const k of duo){
+     B(k*1.228,1.63,3.537,1.046,.253,3.74,ash,stone)
+     B(k*1.692,1.677,3.542,.124,.229,3.731,dress,stone)
+     B(k*1.228,1.769,3.466,.968,.196,.099,cap)
+     B(k*.279,1.629,3.539,.239,.295,3.385,ash,stone)
     }
+    // The two mullions actually project past the transoms, hiding their centres.
+    for(let h=1;h<6;h++)B(0,1.614,3.554+.556*h,1.432,.065,.032,dark)
     for(let i=-1;i<=1;i++){
-     B(i*.472,1.75,3.807,.272,.063,3.045,0x345366,pane,.421)
-     B(i*.472+.18,1.769,3.784,.072,.109,3.179,sill)
-     B(i*.472,1.807,1.094,.042,.055,i===0?1.646:1.19,blueSteel)
+     const x=i*.556
+     B(x,1.578,3.575,.32,.055,3.334,0x50687a,pane,.32)
+     for(const k of duo)B(x+.148*k,1.648,3.55,.033,.161,3.371,reveal)
+     B(x,1.662,6.903,.391,.276,.086,cap)
     }
-    for(let y of [2.047,4.278,5.338,6.399])B(0,1.806,y,1.42,.048,.047,blueSteel)
-    for(let i=-3;i<=3;i++){
-     let width=sqrt(12.74-i*i)
-     B(0,1.619,8.22+(i+3)*.112,width*.24,.117,.115,bronze)
-     B(0,1.69,8.28+(i+3)*.094,width*.19,.073,.097,0x234354,pane,.084)
+   }else B(0,1.636,3.537,3.479,.203,3.74,dress,stone)
+   B(0,1.664,6.988,1.673,.168,.283,dress)
+   for(let i=-2;i<=2;i++)B(i*.307,1.76,7.074,.119,.07,.204,rib)
+   B(0,1.774,6.982,1.743,.117,.061,cap)
+   for(const k of duo){
+    B(k*.957,1.546,7.919,.614,.439,1.152,ash,stone)
+    B(k*.946,1.643,9.071,.631,.367,.082,dress)
+    B(k*1.033,1.631,7.975,.717,.388,.269,dress)
+    B(k*1.034,1.703,8.244,.778,.323,.055,cap)
+   }
+   B(0,1.727,7.883,1.39,.185,1.507,ash,stone)
+   for(const y of [7.962,9.288])B(0,1.805,y,1.424,.105,.068,dress)
+   // The joints of the octagonal recess sit underneath the outer stone ring.
+   for(let i=0;i<4;i++)B(0,1.818,8.629-.224,1.037,.076,.448,0x796451,overheadSteel,i*PI/4)
+   B(0,1.854,8.425,.738,.036,.408,glass,pane,.61)
+   B(0,1.859,8.26,.408,.036,.738,glass,pane,.61)
+   B(0,1.864,8.328,.602,.036,.602,glass,pane,.61)
+   for(const [r,z,g,c,n] of [[.461,1.89,.098,cap,12],[.218,1.899,.035,dark,8]]){
+    for(let i=0;i<n;i++){
+     const a=TAU*i/n,b=TAU*(i+1)/n
+     overheadBar(r*sin(a),z,8.629+r*cos(a),r*sin(b),z,8.629+r*cos(b),g,c)
     }
-    for(let k of duo)B(0,1.748,8.602-(k>0?.323:.022),k<0?.667:.043,.06,k<0?.051:.672,blueSteel)
-   })
-   for(let j=0;j<4;j++)B(0,0,9.678+j*.119,2.911-j*.58,2.911-j*.58,.124,j===0?brown:0x6d6255,roof)
-   cover(0,0,3.65,3.65)
+   }
+   B(0,1.904,8.601,.751,.05,.056,dark)
+   B(0,1.902,8.259,.056,.038,.741,dark)
+   if(j===0&&s===-1&&v===1){
+    B(1.204,1.784,2.313,.524,.062,.305,0x856844)
+    B(1.204,1.825,2.332,.487,.035,.269,0x493e30)
+    for(const k of duo)B(1.204+.207*k,1.847,2.452,.028,.017,.029,0xc2a66d)
+   }
   })
+  cover(0,0,3.65,3.65)
+ }
+ function doorWing(s){
+  at(s*7.389,0,H,()=>{
+   B(0,0,4.951,6.504,3.36,1.57,0xd9bf9b,stone)
+   at(0,0,0,()=>vault(6.47,1.669,3.361,0xd9bf9b,stone,15),3.31)
+   for(let j of duo)at(0,1.697*j,j===1?0:PI,()=>{
+    for(let i=0;i<16;i++){
+     const a=PI*i/16,b=PI*(i+1)/16
+     overheadBar(3.197*cos(a),.008,3.31+1.67*sin(a),3.197*cos(b),.008,3.31+1.67*sin(b),.148,0xb69a7b)
+    }
+    for(const y of [5.192,5.689,6.264,6.528])B(0,0,y,6.394,.153,.104,0xead6b5)
+    for(let i=-3;i<=3;i++){
+     B(i*.85,.021,5.343,.785,.077,.29,0xcbaf8d,stone)
+    }
+    for(let i=-6;i<=6;i++)B(i*.459,0,5.834,.129,.078,.329,0x907965)
+   })
+   B(0,0,6.613,6.548,3.486,.104,0xaa9880,roofFelt)
+  })
+  for(let v of duo)at(s*7.389,v*4.917,0,()=>gateTower(s,v))
   // Side wicket, ironwork and paired hinges.
   for(let n=0;n<=10;n++)B(s*(3.34+n*.221),5.934,.156,.052,.101,3.06,blueSteel)
   for(let y of [.29,1.07,2.77,3.12])B(4.472*s,5.934,y,2.317,.106,.093,blueSteel)

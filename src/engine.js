@@ -18,6 +18,7 @@ const moods=[
 ]
 const SS=['春','夏','秋','冬'],DATES=['04.05','07.15','11.12','01.12'],weather=()=>wNames[skyType]
 let uni={
+ tWalkShadow:{value:null},shadowPatch:{value:new T.Vector4()},
  shadowSlope:{value:0},tLampField:{value:null},tFloor:{value:null},
  floorXY:{value:jwFloorSlices.map(({x,z,span:s,u,v,n})=>V(x-s*(.5+u/n),z-s*(.5+v/n),n/(12*s)))},tLeafFall:{value:null},
  tTown:{value:null},tTownRange:{value:null},townFrame:{value:new T.Vector3()},
@@ -73,8 +74,10 @@ function initGPU(){
  // one byte per texel and keeps the full-resolution depth map intact.
  shadow=new T.WebGLRenderTarget(N,N,{format:T.RedFormat,depthTexture:new T.DepthTexture(N,N,T.UnsignedIntType),minFilter:T.NearestFilter,magFilter:T.NearestFilter})
  uni.texel.value=1/N
+ uni.tWalkShadow.value=jwShadowPlaceholder()
  lightCam=new T.OrthographicCamera(-800,800,800,-800,5,3500)
- depthMat=new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide})
+ depthMat=new T.ShaderMaterial({colorWrite:false,side:T.DoubleSide,vertexShader:jwSunVS,fragmentShader:'void main(){gl_FragColor=vec4(0.);}'})
+ depthMat.defaultAttributeValues.pairedFace=[0]
  let mat=d=>new T.ShaderMaterial({defines:d,uniforms:uni,vertexShader:vs,fragmentShader:fs})
  mainMat=mat({JW_FACE_PAIRS:1});terrainMat=mat({LANDING:1})
  mainMat.defaultAttributeValues.pairedFace=[0]
@@ -121,6 +124,7 @@ function relight(update=true){
  uni.skyDir.value.copy(m.disk);uni.sunDir.value.copy(s);uni.ambient.value.copy(m.av);uni.sunColor.value.copy(m.dv)
  post.material.uniforms.bloom.value=night
  if(!update&&uni.tShadow.value)return
+ walkShadowDirty=true
  let {cx,cz,radius}=current,cam=lightCam
  // Orthographic light. Convert an offset of one shadow texel on a plane
  // into normalized depth, using the projection's XY scale (1/radius).
@@ -138,9 +142,57 @@ function relight(update=true){
  post.material.uniforms.bloom.value=night
  dirty=true
 }
+// The campus shadow is over 45 cm per texel, too coarse for branches,
+// fence pickets or the curve under a portico. Keep its sun and z range,
+// magnifying just the part near a walker. No new draws while turning.
+function jwShadowPlaceholder(){
+ const depth=new T.DepthTexture(1,1,T.UnsignedIntType)
+ depth.compareFunction=T.LessEqualCompare;depth.needsUpdate=true
+ return depth
+}
+let walkShadow=null,walkShadowDirty=true
+const walkSun=new T.OrthographicCamera(),sunPoint=V(),patchCenter=new T.Vector2()
+function jwWalkLight(cam){
+ const patch=uni.shadowPatch.value
+ patch.z=0
+ if(!walkState||cam.far>800||uni.night.value>=.99)return
+ const {x,y,z}=cam.position
+ if(jwInterior(x,z,y))return
+ const r=38.4,N=min(mobile?1024:1536,renderer.capabilities.maxTextureSize),step=2*r/N
+ if(!walkShadow){
+  const depth=new T.DepthTexture(N,N,T.UnsignedIntType)
+  depth.compareFunction=T.LessEqualCompare
+  depth.magFilter=depth.minFilter=T.LinearFilter
+  walkShadow=new T.WebGLRenderTarget(N,N,{format:T.RedFormat,depthTexture:depth,minFilter:T.NearestFilter,magFilter:T.NearestFilter})
+  uni.tWalkShadow.value.dispose()
+  uni.tWalkShadow.value=depth
+  walkShadowDirty=true
+ }
+ // Snap in the light's plane. The 26 m outer blend + 11 m dead zone
+ // fit entirely within the crop, including the PCF taps on its edge.
+ const q=sunPoint.copy(cam.position).applyMatrix4(lightCam.matrixWorldInverse)
+ if(walkShadowDirty||max(abs(q.x-patchCenter.x),abs(q.y-patchCenter.y))>11){
+  const u=round(q.x/step)*step,v=round(q.y/step)*step
+  walkSun.copy(lightCam)
+  walkSun.left=u-r;walkSun.right=u+r;walkSun.top=v+r;walkSun.bottom=v-r
+  walkSun.layers.enable(2)
+  walkSun.updateProjectionMatrix();walkSun.updateMatrixWorld()
+  const prev=renderer.getRenderTarget()
+  renderer.setRenderTarget(walkShadow)
+  lodView(walkSun,'near');trimWorld(walkSun)
+  world.overrideMaterial=depthMat
+  renderer.render(world,walkSun)
+  world.overrideMaterial=null
+  renderer.setRenderTarget(prev)
+  patchCenter.set(u,v);walkShadowDirty=false
+ }
+ const R=lightCam.right
+ patch.set(.5+patchCenter.x/(2*R),.5+patchCenter.y/(2*R),R/r,1/N)
+}
 function paint(){
  if(flat){flatPaint();return}
  uni.time.value=stepTime;let cam=walkState?walkCam:camera
+ jwWalkLight(cam)
  uni.roaming.value=walkState?(cam.far>2000?3:cam.far>800?2:1):0;lodView(cam);jwOpenGates();jwMoveEntries();if(typeof jwMoveEntrance==='function')jwMoveEntrance();if(typeof jwShopDoors==='function')jwShopDoors();lightUpdate(cam)
  if(typeof jwReflect==='function')jwReflect(cam)
  trimWorld(cam)
@@ -151,6 +203,32 @@ function paint(){
  renderer.setRenderTarget(null);renderer.render(post,quadCam)
  frames++
 }
+const jwPairGL=`
+  // A rigid box can show at most one face on each axis. Mirroring two
+  // coordinates maps the positive face to BoxGeometry's opposite face,
+  // retaining its winding, vertex order and original UVs. When the eye
+  // lies inside a pair of planes, the selected face is back-face culled.
+  if(pairedFace>.5){
+    vec3 axis=mat3(instanceMatrix)*n;
+    vec3 toEye=isOrthographic?vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z):cameraPosition-instanceMatrix[3].xyz;
+    if(dot(axis,toEye)<0.){
+      if(n.y>.5)p.yz=-p.yz;
+      else p.xz=-p.xz;
+      n=-n;
+    }
+  }
+`
+const jwSunVS=`
+attribute float pairedFace;
+void main(){
+  vec4 p=vec4(position,1.);
+  #ifdef USE_INSTANCING
+  vec3 n=normal;
+${jwPairGL}
+  p=instanceMatrix*p;
+  #endif
+  gl_Position=projectionMatrix*(modelViewMatrix*p);
+}`
 const vs=`
 #ifdef JW_FACE_PAIRS
 attribute float pairedFace;
@@ -172,19 +250,7 @@ void main(){
   panelSize=vec2(1.);hall=fract(code.z);
   #ifdef USE_INSTANCING
   #ifdef JW_FACE_PAIRS
-  // A rigid box can show at most one face on each axis. Mirroring two
-  // coordinates maps the positive face to BoxGeometry's opposite face,
-  // retaining its winding, vertex order and original UVs. When the eye
-  // lies inside a pair of planes, the selected face is back-face culled.
-  if(pairedFace>.5){
-    vec3 axis=mat3(instanceMatrix)*n;
-    vec3 toEye=isOrthographic?vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z):cameraPosition-instanceMatrix[3].xyz;
-    if(dot(axis,toEye)<0.){
-      if(n.y>.5)p.yz=-p.yz;
-      else p.xz=-p.xz;
-      n=-n;
-    }
-  }
+${jwPairGL}
   #endif
   if(tone.w==0.||tone.w==31.||tone.w==45.||tone.w==49.){
    panelSize=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[2].xyz));
@@ -226,6 +292,8 @@ flat in vec2 id;
 varying vec2 st;
 flat in vec2 panelSize;
 uniform sampler2D tShadow;
+uniform highp sampler2DShadow tWalkShadow;
+uniform vec4 shadowPatch;
 uniform float shadowSlope;
 uniform sampler2D tLand;
 uniform sampler2D tLetters;
@@ -251,6 +319,26 @@ float shade(vec3 p){
  if(t.x<.001||t.y<.001||t.x>.999||t.y>.999)return 1.;
  float z=t.z-.000045;
  vec2 dz=(mat3(depthMatrix)*normal).xy*shadowSlope/max(.105,dot(sunDir,normal));
+  // The near patch uses hardware linear depth comparison. Tilt its four
+ // taps with the same plane as the coarse map, accounting for the zoom.
+ float nearLight=0.,mixFar=1.;
+ if(shadowPatch.z>0.){
+  vec3 delta=cameraPosition-p;
+  mixFar=smoothstep(15.*15.,26.*26.,dot(delta,delta));
+  if(mixFar<1.){
+   float nL=clamp(dot(normal,sunDir),0.,1.);
+   vec3 q=(depthMatrix*vec4(p+normal*(.022+.042*(1.-nL)),1.)).xyz*.5+.5;
+   q.xy=(q.xy-shadowPatch.xy)*shadowPatch.z+.5;
+   q.z-=.000004;
+   vec2 tilt=dz*(shadowPatch.w/(texel*shadowPatch.z));
+   const vec2 a=vec2(.65,.23),b=vec2(-.23,.65);
+   vec3 dx=vec3(a*shadowPatch.w,dot(a,tilt));
+   vec3 dy=vec3(b*shadowPatch.w,dot(b,tilt));
+   nearLight=.25*(textureLod(tWalkShadow,q+dx,0.)+textureLod(tWalkShadow,q-dx,0.)
+                 +textureLod(tWalkShadow,q+dy,0.)+textureLod(tWalkShadow,q-dy,0.));
+   if(mixFar==0.)return nearLight;
+  }
+ }
  vec2 co=t.xy/texel-.5;
  vec2 f=fract(co);vec2 uv=(floor(co)+.5)*texel;
  vec3 u=vec3(1.-f.x,1.,f.x);vec3 v=vec3(1.-f.y,1.,f.y);
@@ -261,7 +349,7 @@ float shade(vec3 p){
     l+=step(z+dot(dz,d-f),textureLod(tShadow,uv+d*texel,0.).r)*u[i]*v[j];
    }
  }
- return l*.25;
+ return mix(nearLight,l*.25,mixFar);
 }
 vec3 foliage(float t){
  if(quarter<.5) {

@@ -278,7 +278,7 @@ function jwMapGroveDetail(unit){
 function jwGroveDetail(mesh,cam,shadowPass){
  const {grove,deciduous}=mesh.userData
  let detail
- if(shadowPass)detail=season===3?3:2
+ if(shadowPass)detail=shadowPass==='near'?4:season===3?3:2
  else if(walkState){
   const b=mesh.userData.groveBounds||mesh.boundingBox,{x,z}=cam.position
   const dx=max(0,b.min.x-x,x-b.max.x),dz=max(0,b.min.z-z,z-b.max.z)

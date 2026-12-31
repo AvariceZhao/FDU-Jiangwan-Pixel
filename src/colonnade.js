@@ -80,18 +80,63 @@ function jwMainSquare(){
   }
  }
  for(let s of duo){
-  for(let k of duo)at(s*10.448,k*5.743,0,()=>arcade(1.613,.753,2.749,4.26,true))
-  B(s*11.686,0,.012,.303,11.66,3.57,shell,stone)
-  B(s*10.409,0,3.037,2.943,11.141,1.211,shell,stone)
-  B(s*10.467,0,4.226,2.848,11.816,.094,cap)
-  for(let h of [.354,3.022,3.923])B(s*11.823,0,h,.212,12.227,.178,mortar)
-  // Stone cheeks cover the shoreline cut at both sides of the little bridge.
-  B(s*12.084,-.381,-2.71,.853,10.969,2.818,base,stone)
-  B(s*12.244,-.216,.08,.442,9.731,.403,faceStone,stone)
-  B(s*12.244,-.216,.479,.487,9.811,.091,border)
+  // The waterfront view crosses a low bowed apron to the arch between
+  // the towers. Only the street end of this return is roofed and gated.
+  at(s*10.448,5.743,0,()=>arcade(1.613,.753,2.749,4.26,true))
+  B(s*10.378,4.661,3.046,2.906,1.502,1.174,shell,stone)
+  B(s*10.395,4.991,4.219,2.883,2.09,.098,cap)
+  B(s*10.444,4.026,3.12,2.732,.236,.207,faceStone)
+  B(s*10.444,4.06,4.207,2.812,.368,.159,border)
+  for(const k of duo){
+   B(s*10.427,4.964+k*1.016,4.304,2.831,.172,.183,shell)
+   B(s*10.427,4.964+k*1.016,4.486,2.921,.217,.063,border)
+  }
+  B(s*11.655,4.588,.04,.421,1.821,3.976,shell,stone)
+  B(s*11.655,4.066,.096,.499,.886,.592,base,stone)
+  B(s*11.695,4.104,3.494,.61,.972,.196,faceStone)
+  B(s*11.695,4.104,3.69,.683,1.055,.096,border)
+  // Preserve the old ledge below the water. On the curve the projecting
+  // cap, ashlar and diamond-cut bosses step out independently from it.
+  B(s*11.656,-.282,-2.71,1.214,11.638,2.64,0x554c41,stone)
+  B(s*11.935,-.631,-1.481,.821,10.844,1.495,0x625549,stone)
+  B(s*13.002,5.624,-2.4,1.719,2.987,2.48,base,stone)
+  B(s*12.112,-6.123,-2.4,.467,.747,2.475,base,stone)
+  const edgeAt=t=>[s*(12.217+.557*(1-(2*t-1)**2)),t*10.996-6.601]
+  for(let i=0;i<9;i++){
+   const [x,z]=edgeAt(i/9),[u,v]=edgeAt((i+1)/9),w=hypot(u-x,v-z)
+   at((u+x)*.5,(v+z)*.5,atan2(u-x,v-z)+s*H,()=>{
+    for(const [d,y,z,h,c] of [[1.494,-.522,-.623,.595,faceStone],[.883,.066,-.337,.194,0xc9b190],
+          [.862,.26,-.34,.393,0xd5bb99],[.887,.653,-.34,.12,0xc6aa85],[1.004,.773,-.354,.077,border]])
+     B(0,z,y,w+.049,d,h,c,stone)
+    B(0,.117,.277,.387,.061,.351,0xa98e70)
+    B(0,.152,.295,.345,.09,.316,0xb89e7f)
+    B(0,.211,.354,.223,.058,.204,0xe1c6a0,overheadSteel,PI/4)
+    B(0,.242,.401,.108,.052,.109,0xc1a581,overheadSteel,PI/4)
+    if(i%3===1)B(0,-.155,-1.48,.379,.388,.992,base,stone)
+   })
+  }
+  // A square return at the campus end closes the narrow exposed tip.
+  B(s*10.615,-6.327,-.458,3.274,.636,1.223,faceStone,stone)
+  B(s*10.615,-6.586,.076,3.263,.159,.191,0xbca181,stone)
+  B(s*10.624,-6.317,.762,3.329,.704,.087,border)
+  B(s*10.59,-6.317,.298,3.178,.661,.048,0xac9276)
   pier(s*12.651,5.903,2.376,2.628,5.387)
   pier(s*12.756,8.741,2.228,2.979,4.992)
-  pier(s*12.73,-5.986,1.948,2.269,4.917)
+  at(s*12.651,5.903,s*H,()=>{
+   // One pane keeps the fanlight and lower sash in the same lighting state.
+   B(0,1.194,.868,1.346,.062,1.894,0x385263,pane,.491)
+   at(0,1.239,0,()=>vault(1.366,.69,.085,shell,stone,7),2.078)
+   for(let i=0;i<8;i++){
+    const a=PI*i/8,b=PI*(i+1)/8
+    overheadBar(.674*cos(a),1.258,2.074+.683*sin(a),.674*cos(b),1.258,2.074+.683*sin(b),.091,iron)
+   }
+   for(let j=-1;j<=1;j++)B(.324*j,1.236,.859,.043,.074,j?1.209:1.891,iron)
+   for(const k of duo)B(k*.682,1.235,.846,.066,.097,1.258,iron)
+   B(0,1.236,2.043,1.382,.073,.063,iron)
+   B(0,1.232,.78,1.567,.247,.099,faceStone)
+   B(0,1.235,2.937,1.901,.165,.134,faceStone)
+   B(0,1.257,3.062,1.986,.184,.054,border)
+  })
   pier(s*25.499,22.157,3.259,3.177,5.832)
   // Each bay has an arch on each face and a continuous roof. The space
   // between the two arches is open along the curve as well as radial.

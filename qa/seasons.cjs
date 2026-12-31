@@ -6,6 +6,31 @@ run(async p=>{
  const result=await p.evaluate(()=>{
   const j=window.__jw,{batches,treeSeasons}=j.current
   j.freeze()
+  // A turn under the same trees reuses the close shadow. A change of
+  // foliage at the same position has to replace it, even without motion.
+  {
+   const r=j.renderer,{tWalkShadow,shadowPatch}=j.uni
+   const draw=r.render
+   let updates=0
+   r.render=function(...args){
+    if(r.getRenderTarget()?.depthTexture===tWalkShadow.value)updates++
+    return draw.apply(this,args)
+   }
+   try{
+    if(shadowPatch.value.z||tWalkShadow.value.image.width!==1)throw Error('Detail pass ran on the map')
+    j.sky(0,530,0)
+    j.look(982.2,311,986,285,1.61,-.082,57)
+    if(updates!==1||!(shadowPatch.value.z>1))throw Error('No local sun at the avenue')
+    j.walk.yaw+=.5;j.refresh()
+    if(updates!==1)throw Error('Turn re-rendered the shadow tile')
+    j.sky(3,530,0)
+    if(updates!==2)throw Error('Stale leaf shadows')
+    j.sky(3,1210,0)
+    if(shadowPatch.value.z||updates!==2)throw Error('Close sun at night')
+    j.sky(0,530,0)
+    if(updates!==3||r.getContext().getError())throw Error('Sun did not recover')
+   }finally{r.render=draw}
+  }
   j.look(916.69,805.44,859,845,1.69,.027,75)
   const leaves=batches.filter(m=>m.userData.deciduous)
   const stems=batches.filter(m=>m.userData.grove&&!m.userData.deciduous)

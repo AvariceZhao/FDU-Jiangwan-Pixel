@@ -4,7 +4,7 @@ let walkState=null,walkCam=new T.PerspectiveCamera(62,1,.074,720)
 walkCam.layers.enableAll();camera.layers.enableAll()
 const walkKey=(x,z)=>floor(x/10)+floor(z/10)*4096
 // The campus batches use rigid unit cubes with world-space instance
-// matrices. Group positive faces first and keep every face for shadows.
+// matrices. Select the facing side of each pair for the eye and the sun.
 // Moving models and custom geometries retain their original indices.
 const jwPairFlag=new T.Float32BufferAttribute(new Float32Array(24).fill(1),1)
 const jwPairIndex=(()=>{
@@ -87,6 +87,7 @@ function buildWalkWorld(arr){
   m.boundingSphere=m.boundingBox.getBoundingSphere(new T.Sphere())
   m.frustumCulled=true
   if(level>=2)m.layers.set(1)
+  if(level===2)m.layers.enable(2)
   m.userData.level=level;m.userData.deciduous=!!(key&4)
   world.add(m);batches.push(m)
   return m
@@ -137,10 +138,10 @@ function lodView(cam,shadowPass=false){
  }
  for(let mesh of current.batches){
   const l=mesh.userData.level
-  mesh.geometry.drawRange.count=shadowPass?36:18
+  mesh.geometry.drawRange.count=18
   if(season===3&&mesh.userData.deciduous){mesh.visible=false;continue}
   if(mesh.userData.grove){jwGroveDetail(mesh,cam,shadowPass);continue}
-  if(shadowPass){mesh.visible=l<2;continue}
+  if(shadowPass){mesh.visible=l<(shadowPass==='near'?3:2);continue}
   if(walkState&&cam.far>800){mesh.visible=l<2;continue}
   if(walkState){
    let b=mesh.boundingSphere,r=b.radius+[530,260,130,210][l],d=cam.position.distanceToSquared(b.center)
