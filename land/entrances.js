@@ -1041,7 +1041,8 @@ function jwEnvironmentCourt(site){
    B(-.172,0,h+.388,1.598,.305,.686,0x8e2326,6)
    lettering(-.402,.18,.947,'复旦',.928,.469,0xfff9e7)
    lettering(.128,.182,.631,'环境',.921,.444,0xfff9e7)
-   for(let i=-2;i<=2;i++)B(.421,-.005,.763+.07*(2-abs(i)),.112,.345,.214,0xcc1526)
+   B(.421,-.005,.763,.112,.345,.276,0xcc1526)
+   B(.421,-.005,1.039,.035,.345,.078,0xcc1526)
    for(let s of duo)B(.421+s*.133,-.005,1.039,.231,.345,.133,0xc91a2d)
   })
   // Contrasting strips run to the lip of the steps. Four shallow chevrons.

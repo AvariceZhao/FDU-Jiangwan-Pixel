@@ -1075,6 +1075,7 @@ function jwShoreGrades(site){
     // a jetty return. Their feet lie on the same two triangles as the bank.
     const [x,z]=a[2],phase=sin(x*.52-z*.613)+.74*sin(z*.318+x*.241)
     if(brook(x,z)&&prev.soft&&cur.soft)jwBrookRushes(site,a,b)
+    if(!j&&x>1012&&x<1029&&z>551&&z<578&&prev.soft&&cur.soft)jwNorthBridgeReeds(a,b)
     if(!j&&x>1037&&x<1104&&z>584&&z<611&&prev.soft&&cur.soft)mathBank.push([a,b])
     if(!j&&x>653.5&&x<761.5&&z>950&&z<977&&prev.soft&&cur.soft)moonBank.push([a,b])
     // Low growth stays in pockets along the quieter reaches. Keep the
@@ -1108,6 +1109,65 @@ function jwShoreGrades(site){
  }
  jwMathBank(site,mathBank)
  jwMoonRail(site,moonBank)
+}
+
+// East bank of the north bridge on Sun Lake. The high reeds stop at
+// the masonry return below the maths building, before its chain rail.
+function jwNorthBridgeReeds(a,b){
+ const {sin,cos,min,max}=Math
+ const d=b[2][3]-a[2][3],n=Math.ceil(d/.427)
+ const blade=(x,z,y,h,w,pitch,angle,c,k=38)=>{
+  const r=h*sin(pitch),dx=cos(angle)*r,dz=-sin(angle)*r,dy=h*cos(pitch)
+  B(x+.5*dx,z+.5*dz,y+.5*(dy-h),w,w*.382,h,c,k,-pitch,angle)
+  return [x+dx,z+dz,y+dy]
+ }
+ for(let i=0;i<n;i++){
+  const p=a[2][3]+(i+.5)*d/n,t=(i+.5+.203*sin(p*6.39))/n
+  // The same diagonal as the sloping bank. Each clump reaches from
+  // the damp shelf above the coping to the water immediately below.
+  const f=.51+.431*sin(3.317*p),m=min(t,f)
+  const point=(j,k)=>a[j][k]*(1-max(t,f))+b[j][k]*(t-m)+a[j+1][k]*(f-m)+b[j+1][k]*m
+  const x=point(4,0),z=point(4,1),g=point(4,2)-.042
+  const w=.078+.342*f,u=point(6,0)+w*(x-point(2,0)),v=point(6,1)+w*(z-point(2,1)),y=jwLakeY-.057
+  const rim=min(1,(z-552.3)*.241,(578-z)*.194)
+  const mass=max(.21,rim*(.959+.144*sin(.863*p)+.103*sin(2.318*p)))
+  const r=.5+.5*sin(p*6.758),h=(2.023+.383*r)*mass
+  const c=sin(.634*p)>.34?0x78873a:sin(p*1.56)<-.52?0x848d43:0x4b7632
+  const dir=2.498*p,lean=.247+.161*sin(3.481*p)
+  const dx=cos(dir)*lean-.116,dz=sin(dir)*lean+.081
+  const stem=q=>[u+dx*q,v+dz*q,y+h*q]
+  // Stagger the fresh blades, the summer flush and the broken straws
+  // that trap a little snow at the waterline.
+  if(r>.47)B(x,z,g-.124,.28+.183*r,.296,.202+.081*r,0x727843,77,.896,dir)
+  else overheadBar(...stem(.072),u-.265,v+.128,y+.533+.473*r,.047,0x95804f)
+  for(let k=0;k<5;k++){
+   const s=.5+.5*sin(dir*4.629+k*1.87),angle=dir+2.399*k
+   const color=tint(c,.867+.334*s),width=.045+.036*s
+   const bank=k%2>0,H=(bank?max(.29,h+y-g):h)*(.689+.137*s-.053*k)
+   const kind=k===1||k===2&&r>.321?39:38
+   const tip=blade(bank?x:u,bank?z:v,bank?g:y,H,width,.077+.107*k+.063*s,angle,color,kind)
+   if(k===1||k===4)blade(...tip,.309+.214*r,width*.623,.62+.171*k,angle,tint(color,1.148),kind)
+  }
+  const dry=sin(8.24*p)>.024
+  const q=dry?1:.352+.37*r
+  overheadBar(...stem(0),...stem(q),.021+.012*r,0x908044)
+  overheadBar(x,z,g,x+.338*cos(dir),z+.338*sin(dir),g+.406+.499*r,.037,0xb0955b)
+  if(!dry)overheadBar(...stem(.103),u+.385*cos(dir),v+.385*sin(dir),y+.761+.317*r,.033,0xa38048)
+  for(let j=0;j<(dry?3:1);j++){
+   const angle=dir+2.59*j,fr=.284+.191*j
+   blade(...stem(fr),.347+.184*r,.051,.851+.419*sin(p*2.542+j),angle,tint(c,1.073+.117*j))
+  }
+  if(dry){
+   const angle=dir*.789,l=.267+.149*r
+   const top=stem(1),plume=s=>[top[0]+s*(.107*cos(angle)-.115),top[1]+s*(.094*sin(angle)+.047),top[2]+l*s]
+   overheadBar(...top,...plume(.721),.049+.028*r,0xad844d)
+   overheadBar(...plume(.604),...plume(1),.034,0xefd096)
+   for(const sign of [-1,1]){
+    const [tx,tz,ty]=plume(.547+.138*sign)
+    overheadBar(...plume(.126),tx+sign*.084*cos(angle),tz+sign*.084*sin(angle),ty,.036,sign>0?0xe4bd84:0xd1a76b)
+   }
+  }
+ }
 }
 
 // The athletics fields and the gym face a run of low granite posts with

@@ -216,19 +216,21 @@ function jwHoopLamp(t,v,h,ground=.147){
 function jwCatCorner(){
  const foil=0xbfc1b9,nickel=0x929997,steel=0xd4d3cd,base=0x626264
  // The short insulated elbows turn in the fenced recess. Separate horizontal mains run on both adjoining walls.
- function fence(t,v,x,z){
+ // The following run owns the shared stainless upright. Stop the
+ // top highlight at the post, keeping the full supporting tube below.
+ function fence(t,v,x,z,last){
   const len=hypot(x-t,z-v),n=ceil(len/.126)
-  for(let i=0;i<=n;i++){
+  for(let i=0;i<(last?n+1:n);i++){
    let f=i/n,w=(i===n||!i)?.057:.021
-   B(-lerp(t,x,f),lerp(v,z,f),.157,w,w,1.087,i%2?nickel:steel,74)
+   B(-lerp(t,x,f),lerp(v,z,f),.157,w,w,i===n||!i?1.128:1.087,i%2?nickel:steel,74)
   }
   for(let y of [.236,1.212]){
    stroke(-t,v,-x,z,y,.059,.063,nickel,75)
-   stroke(-t,v,-x,z,y+.049,.051,.02,0xe2e4df)
+   stroke(-t,v,-x,z,y+.049,.051,.02,0xe2e4df,0,-.051)
   }
  }
  for(let ps of [[[5.157,11.41],[5.157,10.202],[6.908,10.202],[6.908,11.181]],[[9.041,11.404],[9.041,10.762],[10.323,10.762],[10.323,9.632]],[[1.075,4.108],[2.533,4.108],[2.737,5.547],[2.921,6.967],[1.512,7.166]]]){
-  for(let i=1;i<ps.length;i++)fence(...ps[i-1],...ps[i])
+  for(let i=1;i<ps.length;i++)fence(...ps[i-1],...ps[i],i===ps.length-1)
  }
  function pipe(points,r=.183){
   for(let j=1;j<points.length;j++){

@@ -460,8 +460,8 @@ function jiangwanMonuments(){
     B(u,-50.933,y+1.161,.191,.326,.033,0x63ae8c,4,.552)
     B(u,-51.067,y+.532,.339,.081,.443,0x54879a,15,.319)
    }
-   for(const z of [-50.063,-78.821])B(0,z,y,5.937,.152,.012,bronze)
   }
+  for(const z of [-50.063,-78.821])B(0,z,y,5.937,.152,.012,bronze)
   rectBlock(0,-65.64,4.68,10.816,23.481,.369,0xf5e3c4)
   for(const z of [-49.98,-81.482]){
    B(0,z,3.338,6.331,8.129,.133,0xd7be97)
@@ -1463,7 +1463,6 @@ function jiangwanMonuments(){
     // A lead gutter and white fascia let the roof bed directly into the cornice.
     cap(0,6.426,17.191,13.209,.594,.089,0x7b8788)
     cap(0,6.596,17.265,13.351,.222,.089,0xd2d3c8)
-    for(let s of pair)cap(6.485*s,0,17.198,.179,12.912,.113,0xaab4b1)
    }else{
     // Tuck the end flashing behind each barrel's first outer rib.
     const east=a===270,r=east?4.457:4.217,z=east?-.05:.14,h=east?16.89:16.5
@@ -1482,6 +1481,7 @@ function jiangwanMonuments(){
     }
    }
   })
+  for(const s of pair)cap(6.485*s,0,17.198,.179,12.912,.113,0xaab4b1)
   B(0,0,ridge-.053,5.972,5.973,.119,0x9ca8a9,49)
   for(let a of [0,90])turn(0,0,a,()=>{
    for(let s of pair)cap(s*2.803,0,ridge+.053,.068,5.659,.051,0x718286)

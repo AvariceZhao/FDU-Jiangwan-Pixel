@@ -1513,17 +1513,27 @@ function jwLeeGarden(){
   lamps.push([x,3.312,z,5.112])
  }
 }
-function jwWaterRail(x,z,u,v,n,h,lit,openEnd=false,links=false){
+function jwWaterRail(x,z,u,v,n,h,lit,openEnd=false,links=false,joint=null){
  const t=atan2(z-v,u-x),span=hypot(u-x,v-z)/n,dark=0x293836
  at(x,z,t,()=>{
-  B(n*span/2,0,h-.687,n*span,.347,.691,0xa19081)
-  B(n*span/2,0,h-.015,n*span,.397,.133,0xc7b9a1,6)
-  B(n*span/2,0,h+.113,n*span,.407,.033,0xe2d4b9,6)
+  // The short end of the pier carries both corner posts. Fit the
+  // two returns against its courses, including the wider coping.
+  const head=joint==='head',leg=joint==='leg'
+  function baseCourse(y,d,r,c,k){
+   const inset=leg?d*.5:0
+   B((n*span+inset)*.5,0,y,n*span+(head?d:0)-inset,d,r,c,k)
+  }
+  baseCourse(h-.687,.347,.691,0xa19081,0)
+  baseCourse(h-.015,.397,.133,0xc7b9a1,6)
+  baseCourse(h+.113,.407,.033,0xe2d4b9,6)
   for(let i=0;i<=(openEnd?n-1:n);i++){
    const a=i*span,base=h+.144
-   for(let [y,w,r,c] of [[.036,.372,.092,0x968673],[.099,.343,.058,0xc9b9a3],[.417,.269,.631,0xc9b098],[.726,.311,.062,0xa8a392],[.788,.377,.087,0xcdbaa8],[.851,.329,.042,0xd4c6ac]])B(a,0,base+y-r*.5,w,w,r,c,6)
+   const turn=leg&&i===0
+   if(!turn)for(let [y,w,r,c] of [[.036,.372,.092,0x968673],[.099,.343,.058,0xc9b9a3],[.417,.269,.631,0xc9b098],[.726,.311,.062,0xa8a392],[.788,.377,.087,0xcdbaa8],[.851,.329,.042,0xd4c6ac]])B(a,0,base+y-r*.5,w,w,r,c,6)
    for(let s of [-1,1]){
-    B(a,s*.138,base+.481,.089,.021,.134,0x886650,6)
+    // Keep an eyelet only where a chain actually lands on this corner.
+    if(!turn)B(a,s*.138,base+.481,.089,.021,.134,0x886650,6)
+    if(turn&&s<0||head&&(i===0&&s<0||i===n&&s>0))continue
     for(let q of [.402,.568]){
      B(a+s*.167,0,base+q-.035,.113,.091,.077,dark)
      if(links)B(a+s*.221,0,base+q-.024,.021,.055,.063,0x1f2a2b,6)
@@ -1698,9 +1708,9 @@ function jwJetty(){
  }
  B(33.234,-88.271,-1.357,4.597,19.196,1.435,0xd1a68b,6)
  for(let i=0;i<4;i++)B(33.238,-80.538-i*3.024,-1.51,3.602,1.433,1.403,0x806e5c)
- jwWaterRail(31.13,-78.919,35.267,-78.919,2,.083,()=>false)
- jwWaterRail(35.267,-78.919,35.267,-97.691,8,.083,i=>i===1||i===5)
- jwWaterRail(31.13,-78.919,31.13,-89.282,5,.083,i=>i===4)
+ jwWaterRail(31.13,-78.919,35.267,-78.919,2,.083,()=>false,false,false,'head')
+ jwWaterRail(35.267,-78.919,35.267,-97.691,8,.083,i=>i===1||i===5,false,false,'leg')
+ jwWaterRail(31.13,-78.919,31.13,-89.282,5,.083,i=>i===4,false,false,'leg')
  jwLifeRing(32.625,-78.46,.162)
  for(let i=0;i<5;i++){
   const v=-119.839-5.614*i,u=13.992
