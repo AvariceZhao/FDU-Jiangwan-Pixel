@@ -291,15 +291,24 @@ function jwEarthBeds(site){
   B(22.507,-14.582,.18,.074,.901,2.11,0x3b4242)
   B(22.554,-14.869,1.136,.039,.093,.113,lintel)
   B(19.39,-30.022,paving,1.064,6.362,.083,0x777771)
+  // Two runners carry the upper row. The uprights fit the gaps
+  // between the lower condensers and bear on the existing plinth.
+  for(let side of [-1,1]){
+   const x=19.39+side*.356
+   B(x,-30.022,1.21,.091,6.318,.056,0x778282,overheadSteel)
+   for(let j=0;j<=5;j++)B(x,-26.857-j*1.266,.15,.072,.053,1.06,0x87918e,6)
+  }
   for(let j=0;j<5;j++)for(let i=0;i<2;i++){
    const z=-27.49-j*1.266,h=.15+i*1.116
    B(19.39,z,h,.844,1.193,1.06,lintel,6)
-   for(let t=-1;t<=1;t++){
-    const w=t===0?.829:.582
-    B(19.832,z,h+.383+t*.283,.044,w,.286,shadow)
+   const cy=h+.53
+   for(let t=-2;t<=2;t++){
+    const w=[.829,.744,.481][Math.abs(t)]
+    B(19.832,z,cy-.087+t*.174,.044,w,.174,shadow)
    }
-   B(19.867,z,h+.414,.039,.247,.243,0x777e7a)
-   for(let t=-2;t<=2;t++)B(19.897,z,h+.534+t*.136,.036,.792,.042,0x818982)
+   B(19.863,z,cy-.106,.037,.204,.212,0x77827f)
+   for(let t=-3;t<=3;t++)B(19.897,z,cy-.013+t*.118,.036,.792,.026,0x929b98)
+   for(let s of [-1,1])B(19.85,z+s*.388,cy-.385,.094,.024,.77,0x8a938f)
   }
   // Low side beds against the solid part of the wall, below the sills.
   function planting(x,z,l){
@@ -836,21 +845,45 @@ function jwBridgeWalk(site){
   }
   last=row
  }
- // The return from the last chain post to the abutment is faced in
- // grey ashlar. Carry the joints down the wall and recess its lower course.
- let run=0,cap
- for(const v of [5.502,6.832,14.407]){
-  const u=shore(v)
-  if(cap)run+=hypot(v-cap[0][1],u-cap[0][0])
-  const lip=(d,h)=>[u+d,v,h,run,-h-.102]
-  const row=[lip(0,.067),lip(.116,.067),lip(.131,.048),lip(.131,-.103),lip(.082,-.103),
-   lip(.082,-.898),lip(.101,-.898),lip(.101,-1.349)]
-  if(cap)for(let i=0;i<7;i++){
-   const c=[stone,0xd8c8ae,0xb8a990,0x766955,0x978b7b,0x797769,0x656955][i]
-   quad(cap[i],row[i],row[i+1],cap[i+1],c,91,2,false)
+ // Recess the lower courses of both returns. The straight railing
+ // cuts across the kink in the west bank, leaving up to 38 cm between
+ // the stone bed and brick terrace. Carry its sill back over the paving.
+ function ashlar(side,stations){
+  let run=0,prev
+  const colors=[stone,0xd8c8ae,0xb8a990,0x766955,0x978b7b,0x797769,0x656955]
+  for(const [v,u] of stations){
+   if(prev)run+=hypot(v-prev[0][1],u-prev[0][0])
+   const lip=(d,h)=>[u+side*d,v,h,run,-h-.102]
+   const row=[lip(0,.067),lip(.116,.067),lip(.131,.048),lip(.131,-.103),lip(.082,-.103),
+    lip(.082,-.898),lip(.101,-.898),lip(.101,-1.349)]
+   if(prev){
+    for(let i=0;i<7;i++){
+     const p=prev[i],q=row[i],r=row[i+1],s=prev[i+1]
+     if(side>0)quad(p,q,r,s,colors[i],91,2,false)
+     else quad(q,p,s,r,colors[i],91,2,false)
+    }
+    if(side>0&&v>14.407){
+     const p=prev[0].slice(0,3),q=row[0].slice(0,3)
+     quad([-15.716,p[1],p[2]-.006],p,q,[-15.716,v,q[2]-.006],0xc5b7a2,91,0)
+    }
+   }
+   prev=row
   }
-  cap=row
+  // Turn each cut face back into the original bank. A sloping overlap
+  // here would leave a diagonal seam across the older courses.
+  const [u,v]=prev[0],back=u-side*.39
+  for(const i of [1,2,4,6]){
+   const end=p=>[p[0],v,p[2],run+side*(u-p[0]),p[4]]
+   const inner=p=>[back,v,p[2],run+.39,p[4]]
+   const p=prev[i],q=prev[i+1]
+   if(side>0)quad(inner(p),inner(q),end(q),end(p),colors[i],91,2,false)
+   else quad(inner(p),end(p),end(q),inner(q),colors[i],91,2,false)
+  }
  }
+ // The west rail and the two bridge abutments have different bearings.
+ ashlar(1,[[5.502,shore(5.502)],[6.832,shore(6.832)],[14.407,shore(14.407)],
+  [17.014,-14.916],[33.348,-14.916],[36.301,-14.814]])
+ ashlar(-1,[[5.502,8.355],[6.254,8.258],[16.524,6.858]])
  // The foot-worn track broadens across the grass west of the bridge. The
  // gravel apron ends in an irregular earth lip instead of a blunt paint cap.
  const rows=[

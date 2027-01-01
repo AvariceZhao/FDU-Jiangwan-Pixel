@@ -311,7 +311,14 @@ ${jwPairGL}
   #ifdef USE_INSTANCING
   // Project indoor paving onto the building axes. Adjacent slabs and
   // rotated quarter-turns use the same origin, including stair landings.
-  if(tone.w==12.&&code.z>.01&&code.y<-.1&&code.y>-10.&&n.y>.8){
+  // A cut-stone tread is local to the door, even at a rotated hall.
+  // Count whole stones on the top face and start at the outer nosing.
+  // Curved paving and adjacent ground sections keep their world grid.
+  if(tone.w==12.&&code.y==-11.&&n.y>.8){
+   float rows=length(instanceMatrix[2].xyz)/.63;
+   float cols=1.+2.*floor(length(instanceMatrix[0].xyz)*.42);
+   st=vec2(position.x*cols+.5,(.5-position.z)*rows);
+  }else if(tone.w==12.&&code.z>.01&&code.y<-.1&&code.y>-10.&&n.y>.8){
    vec2 axis=normalize(instanceMatrix[0].xz);
    st=mat2(axis.x,-axis.y,axis.y,axis.x)*wp.xz;
    // Stone top faces have no other use for the flat panel dimensions.
@@ -427,8 +434,8 @@ float joint(float x,float halfWidth){
 void jwPavingJoints(inout vec3 c,float v,bool room){
   // A negative value is the number of paving tiles per unit. Work on the
   // stone surface itself, with the joints fading below one screen pixel.
-  vec2 grid=room?st*max(.94,-v)+.5:wp.xz*(-v)+vec2(.5,.154);
-  float fw=max(fwidth(grid.x),fwidth(grid.y)),seam=room?.011:.018;
+  vec2 grid=v==-11.?st:room?st*max(.94,-v)+.5:wp.xz*(-v)+vec2(.5,.154);
+  float fw=max(fwidth(grid.x),fwidth(grid.y)),seam=v==-11.?.009:room?.011:.018;
   float mortar=max(joint(grid.x,seam),joint(grid.y,seam));
   float tone=hash(floor(grid))-.5;
   c*=1.+(1.-smoothstep(.16,.92,fw))*(room?.054*tone-.123*mortar:.089*tone-.195*mortar);

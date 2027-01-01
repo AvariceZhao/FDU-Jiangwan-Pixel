@@ -1032,7 +1032,12 @@ function jwBeamSpan(j,w,d){
    for(let i=0;i<=25;i++){
     const u=(i/25-.5)*(w-.26)
     B(u,z,.343,.182,.342,.102,0x86857b)
-    for(let k=0;k<5;k++)B(u,z+s*(.182*k*k/16-.033),.389+.19*k,.126,.112,.227,0xb8bcbb,6)
+    // Keep the curved water-side edge. The inner face stays in line
+    // with the cap and carries all five rails, including at the bend.
+    for(let k=0;k<5;k++){
+     const outer=.182*k*k/16+.023,inner=-.116
+     B(u,z+s*(outer+inner)/2,.389+.19*k,.126,outer-inner,.227,0xb8bcbb,6)
+    }
     B(u,z+s*.079,1.268,.149,.391,.119,0xb3b6b5,6)
    }
    for(let i=0;i<5;i++)B(0,z-s*.131,.484+i*.169,w,.048,.046,0xa6acad,6)
@@ -1407,8 +1412,9 @@ function jwLeeDeck(){
   ring(x,z,h,2.949,w,d,c,6,24,PI-(phi+94)*jwDegree,PI-(phi-94)*jwDegree)
  }
  const rail=(a,b,n,y,lights=[])=>jwWaterRail(...a,...b,n,y,i=>lights.includes(i))
- function arcRail(a,b,r,n,y,lights=[]){
+ function arcRail(a,b,r,n,y,lights=[],corner){
   const pts=fan(a,b,r,n)
+  if(corner)pts[0]=corner
   for(let i=0;i<n;i++)jwWaterRail(...pts[i],...pts[i+1],1,y,k=>lights.includes(i+k),i<n-1)
  }
  arcRail(5.688,29.325,112.398,18,low)
@@ -1424,10 +1430,74 @@ function jwLeeDeck(){
  rail(cp(-.343,107.568),cp(-.343,111.076),2,drop)
  rail(cp(5.687,102.376),cp(5.687,107.678),2,.071)
  arcRail(phi+1.61,-.343,107.439,4,.076,[1])
- arcRail(-17.989,phi-1.593,107.404,8,.076,[1,6])
- rail([-33.218,-102.37],[-53.884,-95.712],9,.076,[2,7])
+ // Turn on one shared stone post. The short globes run up the
+ // straight bank, ending beside the blue davit below the clock tower.
+ const corner=[-33.218,-102.37],tail=[-53.884,-95.712]
+ arcRail(-17.989,phi-1.593,107.404,8,.076,[1,6],corner)
+ jwWaterRail(...tail,...corner,9,.076,()=>false,true)
+ const dx=tail[0]-corner[0],dz=tail[1]-corner[1]
+ at(...corner,atan2(-dz,dx),()=>jwLibraryDavit(hypot(dx,dz)/9))
  jwLeeGarden()
 }
+function jwLibraryDavit(span){
+ const iron=0x293632,blue=0x4c8cb0,edge=0x84b4cd,shade=0x386981
+ for(let j=1;j<=9;j+=2){
+  const x=j*span
+  B(x,0,1.086,.177,.177,.045,iron,6)
+  B(x,0,1.124,.073,.073,.289,iron,6)
+  B(x,0,1.363,.104,.104,.051,0x414442,6)
+  B(x,0,1.406,.152,.152,.029,iron,6)
+  for(const [h,w,d] of [[1.426,.126,.276],[1.447,.199,.235],[1.484,.252,.159],[1.514,.286,.099]])
+   B(x,0,h,w,w,d,0xfff5d5,4)
+  const [u,v]=dot(x,0)
+  lamps.push([u,1.563,v,3.168])
+ }
+ // Low ballast tray on the brick paving. Leave the clear walking lane
+ // behind the stand and carry the short arm beyond the line of chains.
+ at(7.19*span,-.972,0,()=>{
+  B(0,0,0,1.417,.868,.079,0x455153)
+  for(const s of [-1,1]){
+   B(0,s*.422,.032,1.438,.054,.133,iron,6)
+   B(s*.695,0,.033,.048,.815,.139,iron,6)
+   for(let i=-1;i<=1;i++){
+    B(s*.479,i*.258,.078,.354,.239,.188,i===s?0xad9b7d:0x9d9481,6)
+    B(s*.479,i*.258,.265,.341,.223,.013,0xc0b396,6)
+   }
+  }
+  B(0,0,.076,.503,.521,.099,shade,6)
+  B(0,0,.174,.262,.258,.271,blue)
+  for(const s of [-1,1])for(const t of [-1,1])B(s*.188,t*.195,.169,.054,.054,.063,0x555f5c,6)
+  at(0,0,.417,()=>{
+   B(0,0,.43,.152,.159,2.411,blue)
+   for(const s of [-1,1]){
+    B(0,s*.085,.43,.19,.033,2.388,s===1?shade:edge,6)
+    overheadBar(s*.266,0,.184,s*.091,0,.541,.044,shade)
+    B(s*.114,-.036,.863,.056,.387,.258,shade,6)
+   }
+   B(0,-.211,.969,.289,.139,.156,0x515861,6)
+   B(.195,-.216,.941,.114,.041,.043,iron,6)
+   B(.241,-.156,.94,.035,.164,.046,iron,6)
+   B(0,0,2.791,.211,.221,.082,shade,6)
+   B(0,1.045,2.593,.118,2.394,.151,blue,6)
+   for(const y of [2.569,2.741])B(0,1.048,y,.181,2.421,.028,y<2.7?shade:edge,6)
+   overheadBar(0,.068,1.478,0,1.203,2.585,.083,blue)
+   B(0,.037,1.403,.178,.225,.127,edge,6)
+   B(0,1.19,2.528,.171,.226,.052,shade,6)
+   // Feed the winch cable over the mast and the outer sheave. The
+   // lower block hangs free on the water side, above the coping.
+   for(const s of [-1,1])B(s*.061,2.225,2.546,.043,.213,.235,shade,6)
+   overheadBar(0,-.206,1.012,0,-.142,2.816,.014,iron)
+   overheadBar(0,-.151,2.828,0,2.294,2.814,.014,iron)
+   B(0,2.293,1.885,.018,.017,.94,iron,6)
+   B(0,2.293,1.727,.097,.104,.166,0x534d43,6)
+   B(0,2.293,1.764,.106,.112,.045,0xc49342,6)
+   overheadBar(0,2.293,1.748,0,2.293,1.642,.025,iron)
+   overheadBar(0,2.293,1.642,.058,2.293,1.621,.025,iron)
+   overheadBar(.058,2.293,1.621,.091,2.293,1.674,.025,iron)
+  })
+ },.056)
+}
+
 function jwLeeGarden(){
  const cp=jwLeePoint,fan=jwLeeFan
  // Actual outlines of the raised esplanade and its short bridge approach.
